@@ -5,11 +5,13 @@ import type { Aktivasi as Data } from '@kaswar/inti/skema';
 import { api, klien } from '../api.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
-import { Argo, Ikon, kabari, Kepala, Qr, Tombol, useKerja } from '../komponen.tsx';
+import { Argo, Ikon, kabari, Kepala, Tombol, useKerja } from '../komponen.tsx';
 import { segarkanStatus } from './Akun.tsx';
 import { keluar, useWarung } from './Menu.tsx';
 
 const HARGA = 99_000; // yang ditagih tetap dihitung server
+/** DOKU mengembalikan pembeli ke /menu/aktivasi?bayar. Layar bayarnya langsung dibuka lagi supaya statusnya dicek. */
+const dariDoku = () => new URLSearchParams(location.search).has('bayar');
 const gb = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
 const DAPAT: [keyof typeof IKON, string, string][] = [
   ['storefront', 'Kasir dan scan barang', 'Kembalian dan stok dihitung sendiri'], ['qr-code', 'QRIS warungmu sendiri', 'Nominal terisi, bunyi saat uang masuk'], ['notebook', 'Kasbon', 'Utang dan janji bayar tidak lupa lagi'],
@@ -18,7 +20,7 @@ const DAPAT: [keyof typeof IKON, string, string][] = [
 
 /** Dari Menu, saat warungnya masih terbuka. */
 export function Aktivasi() {
-  const { data: w } = useWarung(), [bayar, setBayar] = useState(false);
+  const { data: w } = useWarung(), [bayar, setBayar] = useState(dariDoku);
   if (!w) return <section className="pan" />;
   if (w.aktif) return <section className="pan"><div className="a"><Kepala judul="Aktivasi" balik="/menu" /><div className="px"><img className="koin" src={gb('koin')} alt="" /><h2 className="bs siapa">Aktif seumur hidup</h2><p className="s">{w.nama} sudah dibayar. Tidak ada tagihan lagi.</p></div></div></section>;
   const lunas = async () => { await klien.invalidateQueries({ queryKey: ['warung'] }); kabari('Pembayaran diterima. Warungmu aktif seumur hidup.'); };
@@ -44,21 +46,22 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
 
 export function Bayar({ tutup, lunas }: { tutup: () => void; lunas: () => void }) {
   const { data, error, refetch, isFetching } = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('POST', '/aktivasi'), staleTime: Infinity, gcTime: 0 });
-  const cek = useQuery({ queryKey: ['aktivasi', 'cek'], queryFn: () => api<Data>('GET', '/aktivasi'), enabled: !!data?.qr, refetchInterval: 5000, gcTime: 0 });
-  const selesai = useRef(lunas), sudah = !!(data?.lunas || cek.data?.lunas), habis = !!cek.data && !cek.data.lunas && !cek.data.qr;
+  const cek = useQuery({ queryKey: ['aktivasi', 'cek'], queryFn: () => api<Data>('GET', '/aktivasi'), enabled: !!data?.tautan, refetchInterval: 5000, gcTime: 0 });
+  const selesai = useRef(lunas), sudah = !!(data?.lunas || cek.data?.lunas), habis = !!cek.data && !cek.data.lunas && !cek.data.tautan;
   useEffect(() => { selesai.current = lunas; });
   useEffect(() => { if (sudah) selesai.current(); }, [sudah]);
   return <section className="pan"><div className="a"><Kepala judul="Bayar aktivasi" tutup={tutup} /><div className="px">
     <div className="s">Sekali bayar, seumur hidup</div><div className="bs">{rupiah(HARGA)}</div>
-    {error ? <p className="sr">{error.message}</p> : habis ? <p className="sr">QR ini sudah lewat waktunya. Belum ada uang yang terpotong.</p>
-      : data?.qr ? <><Qr isi={data.qr} label={`QRIS ${rupiah(HARGA)}`} simpan="qris-kaswar" /><p className="sr rapat">Scan pakai aplikasi bank atau dompet digital apa saja. Membayar dari HP ini juga? Simpan gambarnya, lalu buka dari galeri di aplikasi bankmu.</p></> : <p className="sr">Membuat QR</p>}
-  </div></div><div className="kk">{error || habis ? <Tombol t="Buat QR baru" mati={isFetching} tekan={() => { klien.removeQueries({ queryKey: ['aktivasi', 'cek'] }); void refetch(); }} />
-    : <Tombol t={cek.isFetching ? 'Mengecek' : 'Cek pembayaran'} mati={!data?.qr || cek.isFetching} tekan={async () => { const r = await cek.refetch(); if (r.data && !r.data.lunas) kabari('Uangnya belum masuk. Tunggu sebentar lalu cek lagi.'); }} />}</div></section>;
+    {error ? <p className="sr">{error.message}</p> : habis ? <p className="sr">Halaman bayarnya sudah lewat waktunya. Belum ada uang yang terpotong.</p>
+      : data?.tautan ? <div className="tny"><p><b>Pilih cara bayarnya di DOKU</b>Kamu dibawa ke halaman DOKU. Ikuti petunjuknya sampai selesai, lalu kamu kembali ke sini.</p><p><b>Halamannya tertutup?</b>Buka lagi dari sini. Tagihannya tetap yang sama, jadi tidak perlu bayar dua kali.</p></div> : <p className="sr">Menyiapkan pembayaran</p>}
+  </div></div><div className="kk">{error || habis ? <Tombol t="Coba lagi" mati={isFetching} tekan={() => { klien.removeQueries({ queryKey: ['aktivasi', 'cek'] }); void refetch(); }} />
+    : <><Tombol t="Lanjut bayar" mati={!data?.tautan} tekan={() => { location.href = data!.tautan!; }} />
+      <Tombol jenis="sk pol" t={cek.isFetching ? 'Mengecek' : 'Sudah bayar, cek'} mati={!data?.tautan || cek.isFetching} tekan={async () => { const r = await cek.refetch(); if (r.data && !r.data.lunas) kabari('Uangnya belum masuk. Tunggu sebentar lalu cek lagi.'); }} /></>}</div></section>;
 }
 
 /** Popup setelah 30 hari. Hanya tampilannya: penguncian sebenarnya ada di server, jadi menghapusnya tidak membuka apa pun. */
 export function Terkunci({ warung, kasir }: { warung: string; kasir: boolean }) {
-  const [layar, setLayar] = useState<'kunci' | 'jelas' | 'bayar' | 'aktif'>('kunci'), [jalan, kerja] = useKerja();
+  const [layar, setLayar] = useState<'kunci' | 'jelas' | 'bayar' | 'aktif'>(() => dariDoku() ? 'bayar' : 'kunci'), [jalan, kerja] = useKerja();
   if (layar === 'aktif') return <main className="ms slm"><div className="bn"><Ikon n="check-circle-fill" />Pembayaran diterima</div><h1>Warungmu aktif seumur hidup</h1><p>Semua kasir langsung bisa jualan lagi.</p><img src={gb('gas')} alt="" /><Tombol t="Mulai jualan" tekan={() => segarkanStatus()} /></main>;
   if (layar !== 'kunci') return <div className="app sempit">{layar === 'jelas' ? <Penjelasan warung={warung} tutup={() => setLayar('kunci')} bayar={() => setLayar('bayar')} /> : <Bayar tutup={() => setLayar('kunci')} lunas={() => setLayar('aktif')} />}</div>;
   const kabar = `Kaswar di ${warung} sudah lewat 30 hari dan terkunci. Cukup bayar Rp99.000 sekali untuk seumur hidup, dari HP mana saja yang dipakai jaga.`;

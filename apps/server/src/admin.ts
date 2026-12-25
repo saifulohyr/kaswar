@@ -1,6 +1,7 @@
 // Perintah untuk mencoba dan membantu pelanggan, langsung ke database. Hanya bisa dijalankan pemegang DATABASE_URL.
 import { bacaQris } from '@kaswar/inti/qris';
 import { terimaKode } from './akun.ts';
+import { cekKunci } from './aktivasi.ts';
 import { db } from './db.ts';
 
 const [perintah, a = '', b = ''] = process.argv.slice(2);
@@ -13,7 +14,10 @@ const warung = async (sql: string, siapa: string) => {
 if (perintah === 'wa' && nomor(b)) console.log(await terimaKode(a, { wa: nomor(b), bsuid: null }) ? 'Kode diterima. Lihat lagi aplikasinya.' : 'Kode tidak ditemukan atau sudah lewat 15 menit.');
 else if (perintah === 'habiskan' && a) await warung(`mulai_gratis = now() - interval '31 days', aktif_pada = null`, a);
 else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif_pada, now())', a);
-else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar
+else if (perintah === 'doku') {
+  const { diterima, jawaban } = await cekKunci();
+  console.log(diterima ? 'Kunci DOKU diterima.' : `Kunci DOKU DITOLAK atau DOKU sedang tidak menjawab: ${jawaban}`);
+} else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar
   const q = bacaQris(a);
   if ('salah' in q) console.log(q.salah);
   else {
@@ -22,6 +26,7 @@ else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih
   }
 } else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
 npm run admin -- habiskan 08123456789   habiskan masa gratisnya, untuk mencoba kuncinya. Nomornya boleh diganti email Google
-npm run admin -- aktifkan 08123456789   aktifkan tanpa Midtrans, misalnya dibayar langsung
+npm run admin -- aktifkan 08123456789   aktifkan tanpa DOKU, misalnya dibayar langsung
+npm run admin -- doku                   cek apakah kunci DOKU diterima
 npm run admin -- lepas-qris ISI_QR      lepaskan QRIS dari warung lain yang belum bayar`);
 await db.end();

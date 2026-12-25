@@ -24,6 +24,7 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar periksa` | Melihat apakah semuanya jalan |
 | `sudo kaswar perbarui` | Memasang versi terbaru dari GitHub. Kalau versinya rusak, kembali sendiri ke yang lama |
 | `sudo kaswar google` | Memasang kunci masuk Google |
+| `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
 | `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
@@ -42,6 +43,18 @@ Gratis, dan cukup diatur sekali. Selama kuncinya kosong, tombol Google tidak tam
 
 **Setelah Google terpasang dan `WA_NOMOR` masih kosong, tombol WhatsApp disembunyikan.** Pemilik yang dulu daftar lewat WhatsApp harus menyambungkan
 Google dari HP yang masih masuk: Menu, Data warung, Sambungkan dengan Google.
+
+## Pembayaran aktivasi lewat DOKU
+
+Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di server ini".
+
+1. Di DOKU Back Office (mode produksi, bukan sandbox), pastikan minimal satu cara bayar sudah aktif untuk **DOKU Checkout**. Yang disetujui belakangan, misalnya QRIS, muncul sendiri.
+2. Isi **Notification URL** persis: `https://kaswar.my.id/api/doku`
+3. Salin **Client ID** dan **Secret Key**.
+4. Di VPS jalankan `sudo kaswar doku`, lalu tempel keduanya. Secret Key tidak tampil di layar. Jangan dikirim di chat.
+5. Tunggu tulisan **Kunci DOKU diterima**, lalu coba satu pembayaran sungguhan.
+
+Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp99.000.
 
 ## Cadangan
 

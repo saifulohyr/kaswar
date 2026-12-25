@@ -23,7 +23,7 @@ Hanya untuk menjalankan aplikasi. Data warungmu tidak dijual dan tidak dipakai u
 
 - Google, untuk memastikan akun pemilik saat masuk. Kaswar hanya meminta id akun dan alamat email, tidak bisa membuka Gmail, kontak, atau Drive.
 - WhatsApp, untuk memastikan nomor pemilik kalau masuk lewat WhatsApp.
-- Midtrans, untuk pembayaran aktivasi.
+- DOKU, untuk pembayaran aktivasi.
 - Penyedia server tempat data disimpan.
 
 ## Salinan dan penghapusan

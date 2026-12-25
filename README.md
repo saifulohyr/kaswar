@@ -46,7 +46,7 @@ Jalan di browser HP dan laptop, dan bisa dipasang ke layar utama. Perlu internet
 
 ## Keadaan sekarang
 
-Aplikasinya sudah jalan di [kaswar.my.id](https://kaswar.my.id), tapi **belum siap untuk warung sungguhan**. WhatsApp untuk masuk dan Midtrans untuk
+Aplikasinya sudah jalan di [kaswar.my.id](https://kaswar.my.id), tapi **belum siap untuk warung sungguhan**. WhatsApp untuk masuk dan DOKU untuk
 aktivasi belum disambungkan. Daftar lengkapnya ada di [desain teknis](docs/03-desain-teknis.md).
 
 ## Mencoba di komputer sendiri
@@ -70,13 +70,14 @@ Perlu [Node.js](https://nodejs.org) 24 dan database PostgreSQL, misalnya paket g
    ```
 
 <details>
-<summary><b>Mencoba daftar dan bayar tanpa akun WhatsApp dan Midtrans</b></summary>
+<summary><b>Mencoba daftar dan bayar tanpa akun WhatsApp dan DOKU</b></summary>
 
 | Perintah | Gunanya |
 |---|---|
 | `npm run admin -- wa KODE NOMOR` | Berpura-pura nomor itu sudah mengirim kode lewat WhatsApp |
 | `npm run admin -- habiskan NOMOR` | Menghabiskan masa gratis, supaya popup kunci muncul |
 | `npm run admin -- aktifkan NOMOR` | Mengaktifkan warung yang sudah membayar dengan cara lain |
+| `npm run admin -- doku` | Mengecek apakah kunci DOKU diterima |
 | `npm run admin -- lepas-qris ISI_QR` | Melepas QRIS yang dipasang orang lain di warung yang belum bayar |
 
 </details>

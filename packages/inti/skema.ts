@@ -83,7 +83,7 @@ export type Orang = { id: string; nama: string; peran: Peran };
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
 export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
-export type Aktivasi = { lunas: boolean; qr: string | null; habis: string | null };
+export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;
   harga: number; harga_beli?: number | null; stok: number; batas_tipis: number; gambar: string | null;

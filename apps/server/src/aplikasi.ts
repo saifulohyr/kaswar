@@ -29,7 +29,7 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
   'POST /api/masuk/google/mulai', 'POST /api/masuk/google',
   'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
-  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/midtrans', 'GET /api/sehat'];
+  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/doku', 'GET /api/sehat'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
 const TANPA_PIN = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'];
 
@@ -110,7 +110,7 @@ app.get('/api/status', async c => c.json(await status(c.var.hp)));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
 app.post('/api/wa', async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });
-app.post('/api/midtrans', async c => { await aktivasi.terimaMidtrans(await c.req.json<object>().catch(() => ({}))); return c.body(null, 200); });
+app.post('/api/doku', async c => { await aktivasi.terimaDoku(n => c.req.header(n), c.req.path, await c.req.text()); return c.body(null, 200); });
 app.get('/api/aktivasi', async c => c.json(await aktivasi.lihatAktivasi(c.var.hp)));
 app.post('/api/aktivasi', async c => c.json(await aktivasi.mulaiAktivasi(c.var.hp)));
 

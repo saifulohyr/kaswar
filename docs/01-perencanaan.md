@@ -25,7 +25,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: full online, semua data di server |
 | 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | `docs/03-desain-teknis.md` dan `apps/server/db/001_awal.sql` | Selesai, database sudah diuji |
-| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Kode tahap 1 sampai 5 selesai. Berikutnya sambungan WhatsApp, Midtrans, dan server |
+| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Kode tahap 1 sampai 5 selesai. Berikutnya sambungan WhatsApp dan DOKU |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Tes otomatis lolos, uji di warung belum |
 | 6. Rilis | Domain, hosting, akun payment gateway | Belum |
 | 7. Pemeliharaan | Backup harian, pemantauan error, bantuan WhatsApp | Belum |
@@ -43,7 +43,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 4. **Kasbon**: utang per orang, janji bayar, bayar sebagian, pengingat WhatsApp.
 5. **Stok**: scan untuk mendata dan menambah barang, berkurang otomatis saat jualan, tanda menipis, daftar belanja.
 6. **Laporan**: omzet, laba kotor, jam ramai, barang terlaris, setoran per shift.
-7. **Aktivasi**: hitung masa gratis, popup kunci, bayar QRIS, aktif otomatis.
+7. **Aktivasi**: hitung masa gratis, popup kunci, bayar lewat DOKU, aktif otomatis.
 8. **Struk**: printer Bluetooth atau WhatsApp.
 
 Belum dikerjakan di versi pertama: pulsa/token, banyak cabang dalam satu akun, pemasok, akuntansi lengkap.

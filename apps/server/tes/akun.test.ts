@@ -3,21 +3,29 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-// Midtrans palsu. Bentuk jawabannya mengikuti dokumen resmi, tapi belum dicoba ke sandbox sungguhan.
-const pesanan = new Map<string, { transaction_status: string; gross_amount: string }>();
+// DOKU palsu. Bentuk jawabannya mengikuti dokumen resmi, tapi belum dicoba dengan kunci sungguhan.
+const pesanan = new Map<string, { status: string; amount: number | string }>();
+const tandaDoku = (h: (n: string) => string | undefined, path: string, isi?: string, rahasia = 'SK-uji') => 'HMACSHA256=' + createHmac('sha256', rahasia).update(
+  `Client-Id:${h('client-id')}\nRequest-Id:${h('request-id')}\nRequest-Timestamp:${h('request-timestamp')}\nRequest-Target:${path}` + (isi === undefined ? '' : `\nDigest:${createHash('sha256').update(isi).digest('base64')}`)).digest('base64');
 let kaliBuat = 0;
 const palsu = new Hono();
-palsu.post('/v2/charge', async c => {
-  expect(c.req.header('authorization')).toBe('Basic ' + btoa('kunci-uji:'));
-  const { transaction_details: t, payment_type } = await c.req.json<{ transaction_details: { order_id: string; gross_amount: number }; payment_type: string }>();
-  expect([t.gross_amount, payment_type]).toEqual([99000, 'qris']);
+palsu.post('/checkout/v1/payment', async c => {
+  const isi = await c.req.text(), { order: o, payment: p } = JSON.parse(isi);
+  expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/checkout/v1/payment', isi));
+  expect(c.req.header('request-timestamp')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+  expect([o.amount, o.auto_redirect, p]).toEqual([99000, true, { payment_due_date: 1440 }]);
+  expect(o.invoice_number).toMatch(/^[A-Za-z0-9]{1,30}$/);
   kaliBuat++;
-  pesanan.set(t.order_id, { transaction_status: 'pending', gross_amount: '99000.00' });
-  return c.json({ status_code: '201', order_id: t.order_id, transaction_status: 'pending', qr_string: '00020101QR' + t.order_id });
+  pesanan.set(o.invoice_number, { status: 'PENDING', amount: 99000 });
+  return c.json({ message: ['SUCCESS'], response: { payment: { url: 'https://doku.uji/' + o.invoice_number } } });
 });
-palsu.get('/v2/:id/status', c => { const p = pesanan.get(c.req.param('id')); return c.json(p ? { status_code: '200', order_id: c.req.param('id'), ...p } : { status_code: '404' }); });
-const midtrans = serve({ fetch: palsu.fetch, port: 0 });
-Object.assign(process.env, { MIDTRANS_KUNCI: 'kunci-uji', WA_RAHASIA: 'rahasia', WA_TOKEN: 'token', WA_NOMOR: '6281234567890' });
+palsu.get('/orders/v1/status/:id', c => {
+  const id = c.req.param('id'), p = pesanan.get(id);
+  expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/orders/v1/status/' + id));
+  return p ? c.json({ order: { invoice_number: id, amount: p.amount }, transaction: { status: p.status } }) : c.json({ message: ['NOT FOUND'] }, 404);
+});
+const doku = serve({ fetch: palsu.fetch, port: 0 });
+Object.assign(process.env, { DOKU_KLIEN: 'BRN-uji', DOKU_RAHASIA: 'SK-uji', WA_RAHASIA: 'rahasia', WA_TOKEN: 'token', WA_NOMOR: '6281234567890' });
 
 const { app } = await import('../src/aplikasi.ts');
 const { db } = await import('../src/db.ts');
@@ -25,8 +33,8 @@ const { pasangDb } = await import('../src/pasang-db.ts');
 const { buatWarung } = await import('../src/warung-uji.ts');
 const { buatPerangkat } = await import('../src/perangkat.ts');
 
-beforeAll(async () => { process.env.MIDTRANS_ALAMAT = `http://localhost:${(midtrans.address() as { port: number }).port}`; await pasangDb(); });
-afterAll(async () => { midtrans.close(); await db.end(); });
+beforeAll(async () => { process.env.DOKU_ALAMAT = `http://localhost:${(doku.address() as { port: number }).port}`; await pasangDb(); });
+afterAll(async () => { doku.close(); await db.end(); });
 
 /** Satu HP dengan kukinya sendiri. */
 const hp = (kunci?: string) => {
@@ -139,44 +147,52 @@ test('kasir: undangan sekali pakai, tidak bisa masuk ke warung lain, dan langsun
   expect((await hp(w.pemilik)('GET', '/api/status')).status).toBe(401); // kuncinya ikut mati, bukan cuma kukinya
 });
 
-const lapor = (order: string, status = 'settlement', kunci = 'kunci-uji') => app.request('/api/midtrans', { method: 'POST', body: JSON.stringify({
-  order_id: order, status_code: '200', gross_amount: '99000.00', transaction_status: status, signature_key: createHash('sha512').update(`${order}20099000.00${kunci}`).digest('hex') }) });
-const orderDari = (qr: string) => qr.slice('00020101QR'.length);
+const lapor = (order: string, status = 'SUCCESS', rahasia = 'SK-uji', klien = 'BRN-uji') => {
+  const isi = JSON.stringify({ order: { invoice_number: order, amount: 99000 }, transaction: { status } });
+  const h: Record<string, string> = { 'client-id': klien, 'request-id': 'kabar-1', 'request-timestamp': '2026-12-26T03:00:00Z' };
+  return app.request('/api/doku', { method: 'POST', body: isi, headers: { ...h, signature: tandaDoku(n => h[n], '/api/doku', isi, rahasia) } });
+};
+const orderDari = (tautan: string) => tautan.slice('https://doku.uji/'.length);
 
-test('aktivasi: hanya terbuka kalau Midtrans sendiri bilang lunas dan jumlahnya pas', async () => {
+test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas', async () => {
   const w = await buatWarung('Habis', 31), h = hp(w.pemilik), mulai = kaliBuat;
   expect((await h('GET', '/api/barang')).status).toBe(402);
   const qr = await Promise.all(Array.from({ length: 6 }, () => h('POST', '/api/aktivasi')));
-  expect(new Set(qr.map(q => q.isi.qr)).size).toBe(1);
-  expect((await h('POST', '/api/aktivasi')).isi.qr).toBe(qr[0]!.isi.qr);
+  expect(new Set(qr.map(q => q.isi.tautan)).size).toBe(1);
+  expect((await h('POST', '/api/aktivasi')).isi.tautan).toBe(qr[0]!.isi.tautan);
   expect(kaliBuat - mulai).toBe(1);
-  const order = orderDari(qr[0]!.isi.qr), terkunci = async () => expect((await h('GET', '/api/barang')).status).toBe(402);
+  const order = orderDari(qr[0]!.isi.tautan), terkunci = async () => expect((await h('GET', '/api/barang')).status).toBe(402);
 
-  expect((await lapor(order, 'settlement', 'kunci-tebakan')).status).toBe(401); await terkunci();
-  expect((await lapor(order)).status).toBe(200); await terkunci(); // tanda tangan sah, tapi di Midtrans masih pending
-  pesanan.set(order, { transaction_status: 'settlement', gross_amount: '1.00' }); await lapor(order); await terkunci();
-  pesanan.set(order, { transaction_status: 'settlement', gross_amount: '99000.00' });
+  expect((await lapor(order, 'SUCCESS', 'SK-tebakan')).status).toBe(401); await terkunci();
+  expect((await lapor(order, 'SUCCESS', 'SK-uji', 'BRN-lain')).status).toBe(401); await terkunci();
+  expect((await app.request('/api/doku', { method: 'POST', body: '{}' })).status).toBe(401);
+  expect((await lapor(order)).status).toBe(503); await terkunci(); // tanda tangan sah, tapi di DOKU masih pending: minta dikirim lagi
+  expect((await lapor(order, 'PENDING')).status).toBe(200); await terkunci();
+  pesanan.set(order, { status: 'FAILED', amount: 99000 }); await lapor(order, 'FAILED');
+  expect((await h('POST', '/api/aktivasi')).isi.tautan).toBe(qr[0]!.isi.tautan); // gagal sekali masih bisa dicoba lagi di halaman yang sama
+  pesanan.set(order, { status: 'SUCCESS', amount: 1 }); await lapor(order); await terkunci();
+  pesanan.set(order, { status: 'SUCCESS', amount: '99000.00' });
   await Promise.all([lapor(order), lapor(order), h('GET', '/api/aktivasi')]);
   expect((await h('GET', '/api/barang')).status).toBe(200);
   expect((await hp(w.kasir)('GET', '/api/barang')).status).toBe(200);
-  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, qr: null, habis: null });
+  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null });
   expect((await h('GET', '/api/warung')).isi.aktif).toBe(true);
   await db.query(`update warung set mulai_gratis = now() - interval '10 years' where id = $1`, [w.id]);
   expect((await h('GET', '/api/barang')).status).toBe(200); // seumur hidup
 });
 
-test('aktivasi: tanpa webhook pun terbuka, QR kedaluwarsa diganti, dan bayar telat tetap dihitung', async () => {
+test('aktivasi: tanpa webhook pun terbuka, halaman kedaluwarsa diganti, dan bayar telat tetap dihitung', async () => {
   const w = await buatWarung('Habis', 31), h = hp(await buatPerangkat(w.id, null)); // boleh dibayar dari HP mana saja di warung itu
-  const satu = orderDari((await h('POST', '/api/aktivasi')).isi.qr);
-  pesanan.set(satu, { transaction_status: 'expire', gross_amount: '99000.00' });
+  const satu = orderDari((await h('POST', '/api/aktivasi')).isi.tautan);
+  pesanan.set(satu, { status: 'EXPIRED', amount: 99000 });
   await db.query(`update pembayaran set habis = now() - interval '1 minute' where order_id = $1`, [satu]);
-  const dua = orderDari((await h('POST', '/api/aktivasi')).isi.qr);
+  const dua = orderDari((await h('POST', '/api/aktivasi')).isi.tautan);
   expect(dua).not.toBe(satu);
-  pesanan.set(satu, { transaction_status: 'settlement', gross_amount: '99000.00' });
+  pesanan.set(satu, { status: 'SUCCESS', amount: '99000.00' });
   await lapor(satu);
   expect((await h('GET', '/api/aktivasi')).isi.lunas).toBe(true);
 
-  const x = await buatWarung('Habis', 31), g = hp(x.pemilik), tiga = orderDari((await g('POST', '/api/aktivasi')).isi.qr);
-  pesanan.set(tiga, { transaction_status: 'settlement', gross_amount: '99000.00' });
+  const x = await buatWarung('Habis', 31), g = hp(x.pemilik), tiga = orderDari((await g('POST', '/api/aktivasi')).isi.tautan);
+  pesanan.set(tiga, { status: 'SUCCESS', amount: '99000.00' });
   expect((await g('GET', '/api/aktivasi')).isi.lunas).toBe(true);
 });

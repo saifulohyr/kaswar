@@ -61,11 +61,12 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
 
 test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan terbuka setelah lunas', async ({ page, browser, baseURL }) => {
   const w = await buatWarung('Warung Bu Sitti', 31);
-  await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 99000, '00020101contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
-  // Midtrans disambungkan belakangan, jadi jawabannya dipalsukan di sini. Logikanya diuji di akun.test.ts.
+  await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 99000, 'https://doku.uji/contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
+  // DOKU dan halaman bayarnya dipalsukan di sini. Logikanya diuji di akun.test.ts.
   let lunas = false;
-  const jawab = () => ({ json: { lunas, qr: lunas ? null : '00020101contoh', habis: null } });
+  const jawab = () => ({ json: { lunas, tautan: lunas ? null : 'https://doku.uji/contoh', habis: null } });
   await page.route('**/api/aktivasi', r => r.fulfill(jawab()));
+  await page.route('https://doku.uji/contoh', r => r.fulfill({ contentType: 'text/html', body: `<a href="${baseURL}/app/menu/aktivasi?bayar">Kembali</a>` }));
   await hp(page, w.pemilik);
   await page.goto('/app/stok');
   await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
@@ -75,15 +76,16 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await expect(page.locator('.hrw .baca')).toHaveText('Rp90');
   await muat(page);
   await page.getByRole('button', { name: 'Bayar sekali Rp99.000' }).click();
-  await expect(page.getByRole('img', { name: 'QRIS Rp99.000' })).toBeVisible();
-  const unduh = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Simpan gambar QR' }).click();
-  expect((await unduh).suggestedFilename()).toBe('qris-kaswar.png');
-  lunas = true;
+  await muat(page);
+  await page.getByRole('button', { name: 'Lanjut bayar' }).click();
+  await page.getByRole('link', { name: 'Kembali' }).click(); // kembali sebelum uangnya tercatat: layar bayarnya terbuka lagi
+  await expect(page.getByRole('heading', { name: 'Bayar aktivasi' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sudah bayar, cek' }).click();
+  await expect(page.getByText('Uangnya belum masuk')).toBeVisible();
   await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
-  await page.getByRole('button', { name: /Cek pembayaran|Mengecek/ }).click();
+  lunas = true; // tanpa ditekan apa pun, layarnya berubah sendiri
   await page.getByRole('button', { name: 'Mulai jualan' }).click();
-  await expect(page.getByRole('heading', { name: 'Stok' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Aktif seumur hidup' })).toBeVisible();
 
   const x = await buatWarung('Warung lain', 31), kasir = await (await browser.newContext({ baseURL })).newPage();
   await hp(kasir, x.kasir);

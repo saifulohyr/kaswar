@@ -1,35 +1,55 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { HARGA_AKTIVASI, type Aktivasi } from '@kaswar/inti/skema';
 import { db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
 import type { Perangkat } from './perangkat.ts';
 import { cocok } from './whatsapp.ts';
 
-const kunci = () => process.env.MIDTRANS_KUNCI ?? '';
+const klien = () => process.env.DOKU_KLIEN ?? '', rahasia = () => process.env.DOKU_RAHASIA ?? '';
 // Di sandbox orang bisa pura-pura membayar, jadi tidak boleh menyala di server sungguhan.
-const uji = process.env.MIDTRANS_UJI === '1';
-if (uji && process.env.NODE_ENV === 'production') throw new Error('MIDTRANS_UJI tidak boleh dipakai di server sungguhan.');
-const alamat = () => process.env.MIDTRANS_ALAMAT ?? `https://api.${uji ? 'sandbox.' : ''}midtrans.com`;
+const uji = process.env.DOKU_UJI === '1';
+if (uji && process.env.NODE_ENV === 'production') throw new Error('DOKU_UJI tidak boleh dipakai di server sungguhan.');
+const alamat = () => process.env.DOKU_ALAMAT ?? `https://api${uji ? '-sandbox' : ''}.doku.com`;
+const MENIT = 24 * 60; // transfer bank bisa menunggu orangnya ke ATM dulu
 
-type Jawaban = { status_code?: string; order_id?: string; gross_amount?: string; transaction_status?: string; qr_string?: string; actions?: { name?: string; url?: string }[] };
-async function midtrans(method: string, path: string, isi?: unknown): Promise<Jawaban> {
-  if (!kunci()) throw new Tolak(503, 'belum_dipasang', 'Pembayaran belum dipasang di server ini.');
+/** Tanda tangan DOKU. Dipakai untuk permintaan kita (path di DOKU) dan kabar dari mereka (path di server ini). */
+const tandaTangan = (id: string, waktu: string, path: string, isi?: string) => 'HMACSHA256=' + createHmac('sha256', rahasia()).update(
+  [`Client-Id:${klien()}`, `Request-Id:${id}`, `Request-Timestamp:${waktu}`, `Request-Target:${path}`, ...(isi === undefined ? [] : ['Digest:' + createHash('sha256').update(isi).digest('base64')])].join('\n')).digest('base64');
+
+type Jawaban = { order?: { invoice_number?: string; amount?: number | string; status?: string }; transaction?: { status?: string }; response?: { payment?: { url?: string } } };
+const terpasang = () => { if (!klien() || !rahasia()) throw new Tolak(503, 'belum_dipasang', 'Pembayaran belum dipasang di server ini.'); };
+function kirim(method: string, path: string, data?: unknown) {
+  terpasang();
+  const id = randomUUID(), waktu = new Date().toISOString().slice(0, 19) + 'Z', isi = data === undefined ? undefined : JSON.stringify(data);
+  return fetch(alamat() + path, { method, signal: AbortSignal.timeout(15_000), body: isi,
+    headers: { 'Client-Id': klien(), 'Request-Id': id, 'Request-Timestamp': waktu, Signature: tandaTangan(id, waktu, path, isi), 'Content-Type': 'application/json' } });
+}
+/** Menanyakan pesanan yang tidak ada: kunci yang salah ditolak sebelum pesanannya dicari. */
+export async function cekKunci() {
+  const r = await kirim('GET', '/orders/v1/status/KSWcekkunci'), isi = (await r.text()).slice(0, 300);
+  return { diterima: r.status < 500 && ![401, 403].includes(r.status) && !/invalid|signature|unauthori/i.test(isi), jawaban: `${r.status} ${isi}` };
+}
+async function doku(method: string, path: string, data?: unknown): Promise<Jawaban> {
+  terpasang();
   try {
-    const r = await fetch(alamat() + path, { method, signal: AbortSignal.timeout(15_000), body: isi ? JSON.stringify(isi) : undefined,
-      headers: { Authorization: 'Basic ' + Buffer.from(kunci() + ':').toString('base64'), Accept: 'application/json', 'Content-Type': 'application/json' } });
-    return await r.json() as Jawaban;
+    const r = await kirim(method, path, data);
+    if (r.ok) return await r.json() as Jawaban;
+    // Pesanan yang halamannya belum dibuka bisa dijawab tidak ditemukan: belum ada yang dibayar.
+    if (method === 'GET' && (r.status === 404 || r.status === 400)) { if (r.status === 400) console.error('doku', path, await r.text()); return {}; }
+    throw new Error(`${r.status} ${(await r.text()).slice(0, 300)}`);
   } catch (e) {
-    console.error('midtrans', path, e);
-    throw new Tolak(502, 'midtrans', 'Layanan pembayaran sedang tidak bisa dihubungi. Coba lagi sebentar.');
+    console.error('doku', path, e);
+    throw new Tolak(502, 'doku', 'Layanan pembayaran sedang tidak bisa dihubungi. Coba lagi sebentar.');
   }
 }
 
+/** `qr_isi` berisi alamat halaman bayar DOKU. Namanya dibiarkan, supaya versi lama tetap jalan kalau pembaruan dibatalkan. */
 type Bayar = { order_id: string; warung_id: string; jumlah: number; status: string; qr_isi: string | null; habis: string };
 
-/** Satu-satunya jalan mengaktifkan warung: Midtrans sendiri yang ditanya, dan jumlahnya harus pas. */
+/** Satu-satunya jalan mengaktifkan warung: DOKU sendiri yang ditanya, dan jumlahnya harus pas. */
 async function periksa(b: Bayar) {
-  const j = await midtrans('GET', `/v2/${b.order_id}/status`);
-  if (j.order_id === b.order_id && j.transaction_status === 'settlement' && Number(j.gross_amount) === b.jumlah) {
+  const j = await doku('GET', `/orders/v1/status/${b.order_id}`);
+  if (j.order?.invoice_number === b.order_id && j.transaction?.status === 'SUCCESS' && Number(j.order.amount) === b.jumlah) {
     await transaksiPusat(async k => {
       const { rowCount } = await k.query(`update pembayaran set status = 'lunas', lunas_pada = now() where order_id = $1 and status <> 'lunas'`, [b.order_id]);
       const dulu = await k.query('update warung set aktif_pada = now() where id = $1 and aktif_pada is null', [b.warung_id]);
@@ -37,30 +57,31 @@ async function periksa(b: Bayar) {
     });
     return true;
   }
-  if (['expire', 'cancel', 'deny', 'failure'].includes(j.transaction_status ?? '')) await db.query(`update pembayaran set status = 'gagal' where order_id = $1 and status = 'tunggu'`, [b.order_id]);
+  // FAILED tidak dihitung gagal: di halaman yang sama pembeli masih bisa mencoba lagi.
+  if (j.transaction?.status === 'EXPIRED' || j.order?.status === 'ORDER_EXPIRED') await db.query(`update pembayaran set status = 'gagal' where order_id = $1 and status = 'tunggu'`, [b.order_id]);
   return false;
 }
 
 const sudahAktif = async (p: Perangkat) => (await db.query<{ aktif: boolean }>('select aktif_pada is not null aktif from warung where id = $1', [p.warung_id])).rows[0]!.aktif;
-const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select order_id, warung_id, jumlah, status, qr_isi, habis from pembayaran where warung_id = $1 and status = 'tunggu' order by dibuat desc limit 1`, [p.warung_id])).rows[0];
-const LUNAS: Aktivasi = { lunas: true, qr: null, habis: null };
+const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select order_id, warung_id, jumlah, status, qr_isi, habis from pembayaran where warung_id = $1 and status = 'tunggu' and qr_isi is not null order by dibuat desc limit 1`, [p.warung_id])).rows[0];
+const LUNAS: Aktivasi = { lunas: true, tautan: null, habis: null };
 const terakhirTanya = new Map<string, number>();
 
 export async function lihatAktivasi(p: Perangkat): Promise<Aktivasi> {
   if (await sudahAktif(p)) return LUNAS;
   const b = await tertunda(p);
-  if (!b) return { lunas: false, qr: null, habis: null };
-  // Aplikasi bertanya tiap beberapa detik. Midtrans cukup ditanya sekali per 5 detik untuk tiap warung.
-  if (Date.now() - (terakhirTanya.get(p.warung_id) ?? 0) > 5000) {
+  if (!b) return { lunas: false, tautan: null, habis: null };
+  // Aplikasi bertanya tiap beberapa detik. DOKU cukup ditanya sekali per 10 detik untuk tiap warung.
+  if (Date.now() - (terakhirTanya.get(p.warung_id) ?? 0) > 10_000) {
     if (terakhirTanya.size > 5000) terakhirTanya.clear();
     terakhirTanya.set(p.warung_id, Date.now());
     if (await periksa(b)) return LUNAS;
   }
-  return new Date(b.habis) > new Date() ? { lunas: false, qr: b.qr_isi, habis: b.habis } : { lunas: false, qr: null, habis: null };
+  return new Date(b.habis) > new Date() ? { lunas: false, tautan: b.qr_isi, habis: b.habis } : { lunas: false, tautan: null, habis: null };
 }
 
 const sedangDibuat = new Map<string, Promise<Aktivasi>>();
-/** Menekan Bayar berkali-kali mendapat QR yang sama, supaya tidak terbayar dua kali. */
+/** Menekan Bayar berkali-kali mendapat halaman bayar yang sama, supaya tidak terbayar dua kali. */
 export function mulaiAktivasi(p: Perangkat): Promise<Aktivasi> {
   const kerja = sedangDibuat.get(p.warung_id) ?? buat(p).finally(() => sedangDibuat.delete(p.warung_id));
   sedangDibuat.set(p.warung_id, kerja);
@@ -68,28 +89,35 @@ export function mulaiAktivasi(p: Perangkat): Promise<Aktivasi> {
 }
 async function buat(p: Perangkat): Promise<Aktivasi> {
   if (await sudahAktif(p)) return LUNAS;
+  terpasang();
   const lama = await tertunda(p);
   if (lama && await periksa(lama)) return LUNAS;
-  if (lama?.qr_isi && new Date(lama.habis).getTime() - Date.now() > 2 * 60_000) return { lunas: false, qr: lama.qr_isi, habis: lama.habis };
+  if (lama?.qr_isi && new Date(lama.habis).getTime() - Date.now() > 2 * 60_000) return { lunas: false, tautan: lama.qr_isi, habis: lama.habis };
 
-  const order = 'KSW-' + randomBytes(9).toString('hex');
+  const order = 'KSW' + randomBytes(9).toString('hex');
   await db.query('insert into pembayaran (order_id, warung_id, jumlah) values ($1, $2, $3)', [order, p.warung_id, HARGA_AKTIVASI]);
-  const j = await midtrans('POST', '/v2/charge', { payment_type: 'qris', transaction_details: { order_id: order, gross_amount: HARGA_AKTIVASI }, qris: { acquirer: 'gopay' } });
-  const qr = j.qr_string ?? j.actions?.find(a => a.name === 'generate-qr-code')?.url;
-  if (!qr) {
-    console.error('midtrans tidak memberi QR:', j);
+  const j = await doku('POST', '/checkout/v1/payment', {
+    order: { amount: HARGA_AKTIVASI, invoice_number: order, callback_url: `${process.env.ALAMAT ?? 'http://localhost:5173'}/app/menu/aktivasi?bayar`, auto_redirect: true },
+    // Cara bayarnya sengaja tidak dibatasi: DOKU menampilkan semua yang aktif di akunnya, dan yang baru disetujui muncul sendiri.
+    payment: { payment_due_date: MENIT },
+  });
+  const tautan = j.response?.payment?.url;
+  if (!tautan?.startsWith('https://')) {
+    console.error('doku tidak memberi halaman bayar:', j);
     await db.query(`update pembayaran set status = 'gagal' where order_id = $1`, [order]);
-    throw new Tolak(502, 'midtrans', 'QR pembayaran gagal dibuat. Coba lagi sebentar.');
+    throw new Tolak(502, 'doku', 'Halaman pembayaran gagal dibuat. Coba lagi sebentar.');
   }
-  // Masa berlaku bawaan QRIS GoPay 15 menit.
-  const { rows } = await db.query<{ habis: string }>(`update pembayaran set qr_isi = $2, habis = now() + interval '15 minutes' where order_id = $1 returning habis`, [order, qr]);
-  return { lunas: false, qr, habis: rows[0]!.habis };
+  const { rows } = await db.query<{ habis: string }>(`update pembayaran set qr_isi = $2, habis = now() + make_interval(mins => $3) where order_id = $1 returning habis`, [order, tautan, MENIT]);
+  return { lunas: false, tautan, habis: rows[0]!.habis };
 }
 
-export async function terimaMidtrans(n: Jawaban & { signature_key?: string }) {
-  const benar = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${kunci()}`).digest('hex');
-  if (!kunci() || !cocok(String(n.signature_key), benar)) throw new Tolak(401, 'tanda_tangan', 'Tanda tangan salah.');
-  // Isi kiriman ini tidak dipercaya. Statusnya ditanyakan ulang ke Midtrans.
-  const b = (await db.query<Bayar>('select order_id, warung_id, jumlah, status, qr_isi, habis from pembayaran where order_id = $1', [n.order_id])).rows[0];
-  if (b && b.status !== 'lunas') await periksa(b);
+/** Kabar dari DOKU. `kepala` membaca header, `mentah` isi persis seperti yang dikirim. */
+export async function terimaDoku(kepala: (n: string) => string | undefined, path: string, mentah: string) {
+  const benar = tandaTangan(kepala('request-id') ?? '', kepala('request-timestamp') ?? '', path, mentah);
+  if (!klien() || !rahasia() || kepala('client-id') !== klien() || !cocok(kepala('signature') ?? '', benar)) throw new Tolak(401, 'tanda_tangan', 'Tanda tangan salah.');
+  // Isi kiriman ini tidak dipercaya. Statusnya ditanyakan ulang ke DOKU.
+  const n = JSON.parse(mentah) as Jawaban;
+  const b = (await db.query<Bayar>('select order_id, warung_id, jumlah, status, qr_isi, habis from pembayaran where order_id = $1', [n.order?.invoice_number])).rows[0];
+  // Status di DOKU bisa terlambat sekitar semenit dari kabarnya. Jawaban selain 2xx membuat kabarnya dikirim lagi.
+  if (b && b.status !== 'lunas' && !await periksa(b) && n.transaction?.status === 'SUCCESS') throw new Tolak(503, 'belum_pasti', 'Belum tercatat lunas. Kirim lagi nanti.');
 }
