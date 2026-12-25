@@ -21,8 +21,8 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 
 | Tahap | Hasil | Status |
 |---|---|---|
-| 1. Perencanaan dan kebutuhan | Dokumen ini | Draf, menunggu persetujuan |
-| 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Menunggu persetujuan alur dan menu |
+| 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Teknologi dan biaya menunggu persetujuan |
+| 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
@@ -179,14 +179,9 @@ Batasannya:
 
 Uang disimpan sebagai bilangan bulat rupiah. Setiap tabel dibatasi per warung.
 
-## Usulan teknologi
+## Teknologi dan biaya
 
-- **Next.js + TypeScript**: landing page dan aplikasi dalam satu proyek.
-- **PWA**: bisa dipasang di HP Android tanpa Play Store dan mencatat transaksi saat offline.
-- **PostgreSQL**: transaksi, stok, dan kasbon butuh data yang konsisten.
-- **Midtrans atau Xendit**: hanya untuk aktivasi Rp99.000, supaya warung terbuka otomatis setelah bayar.
-- **QRIS pembeli**: dibuat sendiri dari QR statis warung, tanpa gateway.
-- **Aplikasi Android kecil (Kotlin)**: hanya untuk meneruskan notifikasi uang masuk.
+Lihat `docs/02-teknologi-dan-biaya.md`. Halaman dengan simulasi: `docs/biaya/index.html`.
 
 ## Urutan pembuatan
 
