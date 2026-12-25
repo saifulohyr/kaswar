@@ -53,7 +53,7 @@ export const TombolGoogle = ({ t = 'Lanjut dengan Google', mati, tekan }: { t?: 
 function Selamat({ cara }: { cara: Cara }) {
   const [jalan, kerja] = useKerja();
   return <main className="ms slm"><img className="lgo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Kaswar" /><img src={gb('gas')} alt="" />
-    <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp99.000, sekali bayar seumur hidup.</p>
+    <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp105.000, sekali bayar seumur hidup.</p>
     {cara.google ? <><TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />{cara.wa && <Tombol jenis="sk pol" t="Pakai WhatsApp" mati={jalan} tekan={() => kerja(mulai)} />}</>
       : <><Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></>}</main>;
 }
@@ -90,7 +90,7 @@ function Daftar({ email }: { email: string | null }) {
     <label>Alamat singkat<input value={f.alamat} maxLength={120} onChange={e => isi({ alamat: e.target.value })} placeholder="Boleh kosong" /></label>
     <label>Namamu<input value={f.pemilik} maxLength={30} onChange={e => isi({ pemilik: e.target.value })} placeholder="Nama pemilik" /></label>
     <IsiPin label="Buat PIN" n={f.pin} ubah={pin => isi({ pin })} />
-    <p className="s">Setelah 30 hari aplikasi terkunci sampai diaktifkan. Bayarnya Rp99.000, sekali untuk seumur hidup.</p>
+    <p className="s">Setelah 30 hari aplikasi terkunci sampai diaktifkan. Bayarnya Rp105.000, sekali untuk seumur hidup.</p>
   </div></div><div className="kk"><Tombol t={jalan ? 'Menyimpan' : 'Mulai gratis 30 hari'} mati={!siap || jalan} /></div></form></Halaman>;
 }
 

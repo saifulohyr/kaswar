@@ -63,7 +63,8 @@ export const kasirBaru = z.object({ nama: teks(30), pin });
 export const ubahKasir = z.object({ pin });
 export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().max(120) });
 
-export const HARGA_AKTIVASI = 99_000;
+/** Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
+export const HARGA_AKTIVASI = 105_000;
 
 export type Daftar = z.infer<typeof daftar>;
 export type IsiBarang = z.infer<typeof isiBarang>;

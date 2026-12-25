@@ -176,11 +176,11 @@ test('habis 30 hari: terkunci saat itu juga, menghapus popup tidak membuka data'
   await page.getByRole('button', { name: 'Uang pas' }).click();
   await db.query(`update warung set mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
   await page.getByRole('button', { name: 'Selesai' }).click();
-  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
   await page.evaluate(() => document.querySelector('.kci')!.remove());
   expect(await page.evaluate(async () => (await fetch('/api/barang')).status)).toBe(402);
   await page.goto('/app/jual').catch(() => {});
-  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
   expect(await jumlahTransaksi(w)).toBe(0);
 });
 

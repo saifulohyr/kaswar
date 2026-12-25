@@ -61,7 +61,7 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
 
 test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan terbuka setelah lunas', async ({ page, browser, baseURL }) => {
   const w = await buatWarung('Warung Bu Sitti', 31);
-  await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 99000, 'https://doku.uji/contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
+  await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 105000, 'https://doku.uji/contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
   // DOKU dan halaman bayarnya dipalsukan di sini. Logikanya diuji di akun.test.ts.
   let lunas = false;
   const jawab = () => ({ json: { lunas, tautan: lunas ? null : 'https://doku.uji/contoh', habis: null } });
@@ -69,13 +69,13 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await page.route('https://doku.uji/contoh', r => r.fulfill({ contentType: 'text/html', body: `<a href="${baseURL}/app/menu/aktivasi?bayar">Kembali</a>` }));
   await hp(page, w.pemilik);
   await page.goto('/app/stok');
-  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Lihat yang kamu dapat' }).click();
   await page.getByRole('button', { name: '3 tahun' }).click();
-  await expect(page.locator('.hrw .baca')).toHaveText('Rp90');
+  await expect(page.locator('.hrw .baca')).toHaveText('Rp96');
   await muat(page);
-  await page.getByRole('button', { name: 'Bayar sekali Rp99.000' }).click();
+  await page.getByRole('button', { name: 'Bayar sekali Rp105.000' }).click();
   await muat(page);
   await page.getByRole('button', { name: 'Lanjut bayar' }).click();
   await page.getByRole('link', { name: 'Kembali' }).click(); // kembali sebelum uangnya tercatat: layar bayarnya terbuka lagi

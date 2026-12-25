@@ -9,7 +9,7 @@ import { Argo, Ikon, kabari, Kepala, Tombol, useKerja } from '../komponen.tsx';
 import { segarkanStatus } from './Akun.tsx';
 import { keluar, useWarung } from './Menu.tsx';
 
-const HARGA = 99_000; // yang ditagih tetap dihitung server
+const HARGA = 105_000; // yang ditagih tetap dihitung server
 /** DOKU mengembalikan pembeli ke /menu/aktivasi?bayar. Layar bayarnya langsung dibuka lagi supaya statusnya dicek. */
 const dariDoku = () => new URLSearchParams(location.search).has('bayar');
 const gb = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
@@ -29,9 +29,9 @@ export function Aktivasi() {
 
 export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; sampai?: string | null; tutup: () => void; bayar: () => void }) {
   const [th, setTh] = useState(1);
-  const tanya = [['Beneran tidak bayar lagi?', 'Benar. Satu warung cukup bayar Rp99.000 satu kali, lalu dipakai seumur hidup.'],
+  const tanya = [['Beneran tidak bayar lagi?', 'Benar. Satu warung cukup bayar Rp105.000 satu kali, lalu dipakai seumur hidup.'],
     ...(sampai ? [['Harus bayar sekarang?', `Tidak harus. Gratis sampai ${new Date(sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}, setelah itu aplikasi terkunci sampai dibayar.`]] : []),
-    ['Kalau ganti HP?', 'Tetap aktif. Masuk saja pakai akun yang sama.'], ['Punya dua warung?', 'Tiap warung Rp99.000, juga sekali bayar.']];
+    ['Kalau ganti HP?', 'Tetap aktif. Masuk saja pakai akun yang sama.'], ['Punya dua warung?', 'Tiap warung Rp105.000, juga sekali bayar.']];
   return <section className="pan"><div className="a">
     <div className="biru lgn"><Kepala judul="Aktivasi" tutup={tutup} /><div className="px"><p className="hd">Sekali bayar,<br />seumur hidup</p><img src={gb('koin')} alt="" /><small>cuma</small><div className="bs"><Argo n={HARGA} dariNol /></div><p className="kc">Untuk {warung} dan semua kasirnya.</p></div></div>
     <div className="lb px">
@@ -64,9 +64,9 @@ export function Terkunci({ warung, kasir }: { warung: string; kasir: boolean }) 
   const [layar, setLayar] = useState<'kunci' | 'jelas' | 'bayar' | 'aktif'>(() => dariDoku() ? 'bayar' : 'kunci'), [jalan, kerja] = useKerja();
   if (layar === 'aktif') return <main className="ms slm"><div className="bn"><Ikon n="check-circle-fill" />Pembayaran diterima</div><h1>Warungmu aktif seumur hidup</h1><p>Semua kasir langsung bisa jualan lagi.</p><img src={gb('gas')} alt="" /><Tombol t="Mulai jualan" tekan={() => segarkanStatus()} /></main>;
   if (layar !== 'kunci') return <div className="app sempit">{layar === 'jelas' ? <Penjelasan warung={warung} tutup={() => setLayar('kunci')} bayar={() => setLayar('bayar')} /> : <Bayar tutup={() => setLayar('kunci')} lunas={() => setLayar('aktif')} />}</div>;
-  const kabar = `Kaswar di ${warung} sudah lewat 30 hari dan terkunci. Cukup bayar Rp99.000 sekali untuk seumur hidup, dari HP mana saja yang dipakai jaga.`;
+  const kabar = `Kaswar di ${warung} sudah lewat 30 hari dan terkunci. Cukup bayar Rp105.000 sekali untuk seumur hidup, dari HP mana saja yang dipakai jaga.`;
   return <main className="kci" role="alertdialog" aria-labelledby="kci"><div><img src={gb('gembok')} alt="" />
     {kasir ? <><h1 id="kci">Gratisnya sudah 30 hari</h1><p>Aplikasi terkunci sampai pemilik mengaktifkannya. Catatan warung tetap aman.</p><a className="tb" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(kabar)}`}>Kabari pemilik</a><Tombol jenis="sk pol" t="Pemilik ada di sini, bayar" tekan={() => setLayar('jelas')} /></>
-      : <><h1 id="kci">Seumur hidup, cuma Rp99.000</h1><p>Gratis 30 harinya sudah selesai. Bayar sekali untuk {warung}, tidak ada tagihan lagi. Catatanmu tetap aman.</p><Tombol t="Bayar sekali Rp99.000" tekan={() => setLayar('bayar')} /><Tombol jenis="sk pol" t="Lihat yang kamu dapat" tekan={() => setLayar('jelas')} /></>}
+      : <><h1 id="kci">Seumur hidup, cuma Rp105.000</h1><p>Gratis 30 harinya sudah selesai. Bayar sekali untuk {warung}, tidak ada tagihan lagi. Catatanmu tetap aman.</p><Tombol t="Bayar sekali Rp105.000" tekan={() => setLayar('bayar')} /><Tombol jenis="sk pol" t="Lihat yang kamu dapat" tekan={() => setLayar('jelas')} /></>}
     <Tombol jenis="sk pol tipis" t="Keluar" mati={jalan} tekan={() => kerja(keluar)} /></div></main>;
 }

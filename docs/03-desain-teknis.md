@@ -157,7 +157,7 @@ dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
 | Bagian | Kode | Yang masih harus disambungkan atau dicoba |
 |---|---|---|
 | Daftar dan masuk lewat WhatsApp | Selesai | Akun WhatsApp Cloud API dan nomor khusus |
-| Aktivasi Rp99.000 | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
+| Aktivasi Rp105.000 | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
 | Jualan, stok, label QR, kasbon, shift, laporan | Selesai | Kamera di HP Android dan iPhone sungguhan |
 | QRIS bernominal | Selesai, QR-nya terbaca pembaca QR lain | Bayar sungguhan dari beberapa aplikasi bank |
 | Kaswar Notif | Selesai, dicoba mengirim ke server lokal | HP Android sungguhan, **tulisan notifikasi asli dari tiap penyedia QRIS**, kunci tanda tangan APK |

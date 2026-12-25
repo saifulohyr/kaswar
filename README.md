@@ -6,7 +6,7 @@
 
 <p align="center">
   Aplikasi kasir untuk warung Madura. Jualan, kasbon, stok, dan QRIS di satu tempat.<br>
-  Gratis 30 hari, lalu Rp99.000 sekali bayar per warung.
+  Gratis 30 hari, lalu Rp105.000 sekali bayar per warung.
 </p>
 
 <p align="center">

@@ -13,10 +13,10 @@ palsu.post('/checkout/v1/payment', async c => {
   const isi = await c.req.text(), { order: o, payment: p } = JSON.parse(isi);
   expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/checkout/v1/payment', isi));
   expect(c.req.header('request-timestamp')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-  expect([o.amount, o.auto_redirect, p]).toEqual([99000, true, { payment_due_date: 1440 }]);
+  expect([o.amount, o.auto_redirect, p]).toEqual([105000, true, { payment_due_date: 1440 }]);
   expect(o.invoice_number).toMatch(/^[A-Za-z0-9]{1,30}$/);
   kaliBuat++;
-  pesanan.set(o.invoice_number, { status: 'PENDING', amount: 99000 });
+  pesanan.set(o.invoice_number, { status: 'PENDING', amount: 105000 });
   return c.json({ message: ['SUCCESS'], response: { payment: { url: 'https://doku.uji/' + o.invoice_number } } });
 });
 palsu.get('/orders/v1/status/:id', c => {
@@ -148,7 +148,7 @@ test('kasir: undangan sekali pakai, tidak bisa masuk ke warung lain, dan langsun
 });
 
 const lapor = (order: string, status = 'SUCCESS', rahasia = 'SK-uji', klien = 'BRN-uji') => {
-  const isi = JSON.stringify({ order: { invoice_number: order, amount: 99000 }, transaction: { status } });
+  const isi = JSON.stringify({ order: { invoice_number: order, amount: 105000 }, transaction: { status } });
   const h: Record<string, string> = { 'client-id': klien, 'request-id': 'kabar-1', 'request-timestamp': '2026-12-26T03:00:00Z' };
   return app.request('/api/doku', { method: 'POST', body: isi, headers: { ...h, signature: tandaDoku(n => h[n], '/api/doku', isi, rahasia) } });
 };
@@ -168,10 +168,10 @@ test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas'
   expect((await app.request('/api/doku', { method: 'POST', body: '{}' })).status).toBe(401);
   expect((await lapor(order)).status).toBe(503); await terkunci(); // tanda tangan sah, tapi di DOKU masih pending: minta dikirim lagi
   expect((await lapor(order, 'PENDING')).status).toBe(200); await terkunci();
-  pesanan.set(order, { status: 'FAILED', amount: 99000 }); await lapor(order, 'FAILED');
+  pesanan.set(order, { status: 'FAILED', amount: 105000 }); await lapor(order, 'FAILED');
   expect((await h('POST', '/api/aktivasi')).isi.tautan).toBe(qr[0]!.isi.tautan); // gagal sekali masih bisa dicoba lagi di halaman yang sama
   pesanan.set(order, { status: 'SUCCESS', amount: 1 }); await lapor(order); await terkunci();
-  pesanan.set(order, { status: 'SUCCESS', amount: '99000.00' });
+  pesanan.set(order, { status: 'SUCCESS', amount: '105000.00' });
   await Promise.all([lapor(order), lapor(order), h('GET', '/api/aktivasi')]);
   expect((await h('GET', '/api/barang')).status).toBe(200);
   expect((await hp(w.kasir)('GET', '/api/barang')).status).toBe(200);
@@ -184,15 +184,15 @@ test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas'
 test('aktivasi: tanpa webhook pun terbuka, halaman kedaluwarsa diganti, dan bayar telat tetap dihitung', async () => {
   const w = await buatWarung('Habis', 31), h = hp(await buatPerangkat(w.id, null)); // boleh dibayar dari HP mana saja di warung itu
   const satu = orderDari((await h('POST', '/api/aktivasi')).isi.tautan);
-  pesanan.set(satu, { status: 'EXPIRED', amount: 99000 });
+  pesanan.set(satu, { status: 'EXPIRED', amount: 105000 });
   await db.query(`update pembayaran set habis = now() - interval '1 minute' where order_id = $1`, [satu]);
   const dua = orderDari((await h('POST', '/api/aktivasi')).isi.tautan);
   expect(dua).not.toBe(satu);
-  pesanan.set(satu, { status: 'SUCCESS', amount: '99000.00' });
+  pesanan.set(satu, { status: 'SUCCESS', amount: '105000.00' });
   await lapor(satu);
   expect((await h('GET', '/api/aktivasi')).isi.lunas).toBe(true);
 
   const x = await buatWarung('Habis', 31), g = hp(x.pemilik), tiga = orderDari((await g('POST', '/api/aktivasi')).isi.tautan);
-  pesanan.set(tiga, { status: 'SUCCESS', amount: '99000.00' });
+  pesanan.set(tiga, { status: 'SUCCESS', amount: '105000.00' });
   expect((await g('GET', '/api/aktivasi')).isi.lunas).toBe(true);
 });

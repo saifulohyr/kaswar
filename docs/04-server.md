@@ -54,7 +54,7 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 4. Di VPS jalankan `sudo kaswar doku`, lalu tempel keduanya. Secret Key tidak tampil di layar. Jangan dikirim di chat.
 5. Tunggu tulisan **Kunci DOKU diterima**, lalu coba satu pembayaran sungguhan.
 
-Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp99.000.
+Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
 
 ## Cadangan
 
