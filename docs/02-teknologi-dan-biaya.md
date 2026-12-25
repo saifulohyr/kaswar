@@ -161,7 +161,7 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Cadangan 20% | Rp699.000 sampai 985.000 | |
 | **Total lengkap** | **Rp4.194.000 sampai 5.909.000** | |
 
-Belum termasuk langganan Claude, internet, dan waktu pemilik proyek.
+Belum termasuk langganan alat bantu, internet, dan waktu pemilik proyek.
 
 ## Biaya tiap bulan
 
