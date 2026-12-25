@@ -37,6 +37,7 @@ warung dibaca.
 |---|---|---|
 | Bahasa | TypeScript di aplikasi dan server | Aturan uang ditulis sekali |
 | Aplikasi kasir | React + Vite, PWA | Dipasang dari browser di HP dan laptop |
+| Landing page dan artikel | Astro, hasilnya HTML jadi | Cepat dibuka dan langsung terbaca Google |
 | Tampilan | CSS dari prototipe | Desain sudah jadi |
 | Server | Node.js + Hono | Kecil dan mudah dites |
 | Database | PostgreSQL, data dipisah per warung (RLS) | Uang, stok, dan kasbon disimpan dalam satu transaksi database |
@@ -135,12 +136,12 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Kebutuhan | Biaya | Catatan |
 |---|---|---|
 | Server Jakarta, 2 bulan | Rp233.000 sampai 309.000 | Rp105.000 sampai 139.000 per bulan ditambah PPN 11%. Satu daftar lain menulis Rp209.000 |
-| Domain setahun | Rp210.000 sampai 370.000 | .com sekitar Rp209.900, .id sekitar $19,95 |
+| Domain kaswar.my.id setahun | Rp11.000 sampai 39.000 | Tahun pertama mulai Rp9.900, perpanjangan sampai Rp35.000, ditambah PPN. Pindah ke .com sebelum dijual luas |
 | Nomor WhatsApp khusus | Rp50.000 | (taksiran) |
 | Akun Meta, Midtrans, Backblaze | Rp0 | Midtrans perorangan cukup KTP |
 | NIB perorangan lewat OSS | Rp0 | Bayar hanya kalau memakai jasa pengurusan |
 | Pendaftaran PSE Komdigi | Belum dipastikan | Wajib untuk layanan yang beroperasi di Indonesia. Tanyakan ke helpdesk Komdigi |
-| **Jumlah wajib** | **Rp493.000 sampai 729.000** | |
+| **Jumlah wajib** | **Rp294.000 sampai 398.000** | |
 
 ### Bisa menyusul
 
@@ -154,8 +155,8 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Daftar merek, tarif UMK, 1 kelas | Rp500.000 | Setelah nama pasti |
 | Akun Google Play | Rp461.000 | Saat membagikan APK sudah merepotkan |
 | **Jumlah** | **Rp3.201.000 sampai 4.526.000** | |
-| Cadangan 20% | Rp739.000 sampai 1.051.000 | |
-| **Total lengkap** | **Rp4.433.000 sampai 6.306.000** | |
+| Cadangan 20% | Rp699.000 sampai 985.000 | |
+| **Total lengkap** | **Rp4.194.000 sampai 5.909.000** | |
 
 Belum termasuk langganan Claude, internet, dan waktu pemilik proyek.
 
@@ -163,16 +164,16 @@ Belum termasuk langganan Claude, internet, dan waktu pemilik proyek.
 
 | Warung aktif | Per bulan | Isi |
 |---|---|---|
-| Sampai 300 | Rp148.000 sampai 185.000 | Server ditambah PPN, dan domain Rp31.000 |
-| 300 sampai 1.000 | Rp310.000 (taksiran) | Server lebih besar |
-| 1.000 sampai 3.000 | Rp650.000 (taksiran) | Aplikasi dan database dipisah |
+| Sampai 300 | Rp120.000 sampai 158.000 | Server ditambah PPN, dan domain Rp3.000 |
+| 300 sampai 1.000 | Rp280.000 (taksiran) | Server lebih besar |
+| 1.000 sampai 3.000 | Rp620.000 (taksiran) | Aplikasi dan database dipisah |
 
 Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) kalau sudah ramai.
 
 - **Impas**: 2 warung yang bayar tiap bulan.
 - **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Dokumen Midtrans yang ditemukan masih menulis 0,7% (Rp693). Tanyakan juga biaya pencairan.
 - **Pajak**: PPh final 0,5% dari omzet. Usaha orang pribadi bebas sampai omzet Rp500 juta setahun.
-- Sisihkan **Rp30.000 dari tiap Rp99.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup sekitar 4 tahun.
+- Sisihkan **Rp30.000 dari tiap Rp99.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
 
 ## Tahap pembuatan
 
@@ -202,7 +203,7 @@ kasbon, QRIS), `docs`.
 | Meta menolak atau menunda akun | Dicoba di awal, cadangannya kode berbayar |
 | Tulisan notifikasi penyedia QRIS berubah | Mulai dari dua penyedia, polanya diperbarui dari server |
 | Android membatasi APK di luar toko | Daftar verifikasi developer dan pindah ke Google Play |
-| Nama "Toko Madura" terlalu umum untuk merek | Cek DJKI sebelum membeli domain |
+| Nama Kaswar mirip KasWarung (kaswarung.com), aplikasi kasir yang sudah ada | Cek DJKI sebelum membeli domain dan mencetak promosi. Pendaftaran merek bisa ditolak kalau terlalu mirip |
 
 ## Sumber
 
@@ -218,7 +219,8 @@ kasbon, QRIS), `docs`.
 - WhatsApp: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing dan https://chatmaxima.com/whatsapp-api-pricing/indonesia/
 - Verifikasi developer Android: https://creuto.com/android-developer-verification-sideloading-enterprise
 - Google Play: https://support.google.com/googleplay/android-developer/answer/14151465
-- Domain: https://freedom251.com/?p=838370 dan https://www.dynadot.com/id/domain/id
+- Domain .my.id: https://www.domainesia.com/tips/domain-murah/ dan https://www.jagoanhosting.com/blog/domain-my-id-murah/
+- Aplikasi bernama mirip: https://kaswarung.com/en/knowledge-base/cashier-app
 - Merek: https://izin.co.id/blog/berapa-biaya-daftar-merek-di-indonesia/
 - Pajak UMKM: https://www.pajak.go.id/en/node/119950
 - Printer: https://www.tokopedia.com/exds/mini-portable-thermal-printer-bluetooth-eppos-ep5821-58mm-rechargeable

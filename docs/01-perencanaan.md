@@ -1,4 +1,4 @@
-# Toko Madura: dokumen perencanaan
+# Kaswar: dokumen perencanaan
 
 POS untuk warung Madura, dipakai di HP dan laptop/tablet.
 Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
@@ -7,6 +7,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 
 | Hal | Keputusan |
 |---|---|
+| Nama | Kaswar, singkatan dari Kasir Warung. Domain kaswar.my.id. Logo di `docs/merek/` |
 | Masa gratis | 30 hari, semua fitur terbuka, untuk pemilik dan semua kasir |
 | Harga | Rp99.000 sekali bayar, berlaku selamanya |
 | Dihitung per | Warung. Semua kasir di warung itu ikut aktif. Cabang kedua = warung baru |
@@ -109,7 +110,7 @@ stateDiagram-v2
 - Data warung terkunci tidak dihapus.
 - Halaman Aktivasi menjelaskan isi, biaya setelah bayar (Rp0), dan hitungan per hari: Rp99.000 dibagi lama pemakaian.
   Halaman ini tetap bisa dibuka saat terkunci.
-- "Seumur hidup" berarti selama warung itu memakai Toko Madura dan layanannya berjalan. Tulis ini di halaman Syarat.
+- "Seumur hidup" berarti selama warung itu memakai Kaswar dan layanannya berjalan. Tulis ini di halaman Syarat.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.
 
 - Mendaftar ulang dengan nomor baru dipersulit: QRIS yang sudah dipakai warung lain ditolak sampai warung barunya bayar.
@@ -125,7 +126,7 @@ menekan Selesai lagi setelah tersambung tidak membuat transaksi ganda.
    merchant untuk dicek, dan menolak QR yang rusak.
 2. Saat pembeli memilih QRIS, sistem membuat QR baru dari QR itu: tanda statis (tag 01 = 11) diganti dinamis (12),
    nominal belanja disisipkan (tag 54), lalu kode pemeriksa (CRC, tag 63) dihitung ulang.
-3. Pembeli scan, nominalnya sudah terisi, dan uang langsung masuk ke akun QRIS warung. Toko Madura tidak memegang uangnya.
+3. Pembeli scan, nominalnya sudah terisi, dan uang langsung masuk ke akun QRIS warung. Kaswar tidak memegang uangnya.
 4. Begitu uang masuk, kasir mendapat notifikasi dan transaksi selesai otomatis. Kalau notifikasi tidak datang,
    kasir mengecek sendiri lalu menekan "Sudah dicek, uang masuk". Stok baru berkurang setelah transaksi selesai.
 
@@ -141,7 +142,7 @@ Batasannya:
 
 ### Notifikasi uang masuk
 
-PWA tidak bisa membaca notifikasi aplikasi lain, jadi perlu aplikasi Android kecil, "Toko Madura Notif", yang
+PWA tidak bisa membaca notifikasi aplikasi lain, jadi perlu aplikasi Android kecil, "Kaswar Notif", yang
 dipasang di HP penerima notifikasi QRIS (biasanya HP pemilik).
 
 1. Pemilik memberi izin akses notifikasi dan memilih aplikasi QRIS yang dipakai.
