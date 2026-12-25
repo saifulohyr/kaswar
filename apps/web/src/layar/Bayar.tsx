@@ -47,7 +47,7 @@ export function Bayar() {
   const tambah = (n: number) => setUang(u => Math.min(u + n, 1_000_000_000));
   return <section className="pan">
     <div className="a">
-      <div className="biru"><Kepala judul="Bayar" tutup={() => (k?.cara === 'qris' && !jalan ? void kerja(async () => { await urungkan(k.id); pindah('/jual'); }) : pindah('/jual'))} /><div className="px"><div className="t5">{(k?.isi.length ?? h.n)} barang</div><div className="bs bsr"><Argo n={total} /></div></div></div>
+      <div className="biru melar"><Kepala judul="Bayar" tutup={() => (k?.cara === 'qris' && !jalan ? void kerja(async () => { await urungkan(k.id); pindah('/jual'); }) : pindah('/jual'))} /><div className="px"><div className="t5">{(k?.isi.length ?? h.n)} barang</div><div className="bs bsr"><Argo n={total} /></div></div></div>
       <div className="lb px">
         <div className="sg trg cara">{(['tunai', 'qris', 'kasbon'] as const).map(c => <button key={c} className={c === cara ? 'on' : ''} aria-pressed={c === cara} onClick={() => ganti(c)}>{CARA[c]}</button>)}</div>
         {cara === 'tunai' && <><div className="br"><span>Uang pembeli</span><b className="u20">{rupiah(diterima)}</b></div>

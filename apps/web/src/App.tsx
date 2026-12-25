@@ -36,16 +36,21 @@ function Dua({ kiri, kanan, isi }: { kiri: ReactNode; kanan?: ReactNode; isi?: R
 export function App() {
   const s = useStatus(), terbuka = s.data?.terbuka;
   const belum = (s.error as { galat?: string } | null)?.galat === 'belum_masuk';
-  return <>{belum ? <BelumMasuk /> : !s.data ? (s.error ? <Putus galat={s.error.message} /> : <div className="ms" />)
+  return <>{belum ? <BelumMasuk /> : !s.data ? (s.error ? <Putus galat={s.error.message} /> : <Memuat />)
     : !terbuka ? <Terkunci warung={s.data.warung} kasir={s.data.peran === 'kasir'} /> : s.data.peran ? <Isi key={s.data.orang} pemilik={s.data.peran === 'pemilik'} /> : <SiapaJaga warung={s.data.warung} />}<Kabar /></>;
 }
 
+/** Bentuknya sama dengan layar yang akan muncul, supaya refresh tidak berkedip merah. */
+const Memuat = () => {
+  const lebar = useLebar(), [di] = useLocation();
+  return <div className={'app' + (lebar ? ' dua' : '')}>{lebar && <nav className="nv" />}<section className="pan">{/\/(beranda)?$/.test(di) && <div className="a"><div className="biru muat" /><div className="lb" /></div>}</section>{lebar ? <section className="pan" /> : <nav className="nv"><button /></nav>}</div>;
+};
 const Putus = ({ galat }: { galat: string }) => <Pesan judul={galat}><Tombol t="Coba lagi" tekan={() => klien.refetchQueries()} /></Pesan>;
 
 function Isi({ pemilik }: { pemilik: boolean }) {
   const { data, error } = useBarang(), { data: shift } = useShift();
   useEffect(() => { if (data) keranjang.buang(new Set(data.map(b => b.id))); }, [data]);
-  if (!data) return error ? <Putus galat={error.message} /> : <div className="ms" />;
+  if (!data) return error ? <Putus galat={error.message} /> : <Memuat />;
   const jual = (x: ReactNode) => (shift === null && !x) ? <Dua kiri={<BukaShift />} /> : <Dua kiri={<Jual />} kanan={x} isi={<Keranjang lebar />} />, stok = (x: ReactNode) => <Dua kiri={<Stok />} kanan={x} isi={<Belanja />} />;
   const beranda = (x: ReactNode) => <Dua kiri={<Beranda />} kanan={x} isi={pemilik ? <Laporan /> : <LayarShift />} />, kasbon = (x: ReactNode) => <Dua kiri={<Kasbon />} kanan={x} isi={<OrangBaru />} />;
   const menu = (x: ReactNode) => (pemilik ? <Dua kiri={<Menu />} kanan={x} /> : <Redirect to="/menu" replace />);
