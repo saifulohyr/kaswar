@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { hash as argon, verify } from '@node-rs/argon2';
 import type { Daftar, DataWarung, Orang, Tunggu } from '@kaswar/inti/skema';
+import { bacaQris } from '@kaswar/inti/qris';
 import type { PoolClient } from 'pg';
 import { dalamWarung, db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
@@ -77,16 +78,16 @@ export async function masukWarung(tiket: string | undefined, pinBaru?: string) {
 
 // --- undangan untuk HP kasir ---
 
-export async function buatUndangan(warung: string, menit = 15) {
+export async function buatUndangan(warung: string, menit = 15, jenis = 'kasir') {
   const kunci = kunciBaru();
   await db.query('delete from undangan where habis < now()');
-  await db.query(`insert into undangan (kunci_hash, warung_id, habis) values ($1, $2, now() + $3 * interval '1 minute')`, [hash(kunci), warung, menit]);
+  await db.query(`insert into undangan (kunci_hash, warung_id, habis, jenis) values ($1, $2, now() + $3 * interval '1 minute', $4)`, [hash(kunci), warung, menit, jenis]);
   return kunci;
 }
-export const pakaiUndangan = (kunci: string) => transaksiPusat(async k => {
-  const u = (await k.query<{ warung_id: string }>('delete from undangan where kunci_hash = $1 and habis > now() returning warung_id', [hash(kunci)])).rows[0];
+export const pakaiUndangan = (kunci: string, jenis = 'kasir') => transaksiPusat(async k => {
+  const u = (await k.query<{ warung_id: string }>('delete from undangan where kunci_hash = $1 and habis > now() and jenis = $2 returning warung_id', [hash(kunci), jenis])).rows[0];
   if (!u) throw new Tolak(401, 'undangan_habis', 'Tautannya sudah dipakai atau sudah lewat waktunya. Minta tautan baru ke pemilik.');
-  return buatPerangkat(u.warung_id, null, k);
+  return buatPerangkat(u.warung_id, null, k, jenis);
 });
 
 // --- orang dan PIN ---
@@ -125,6 +126,15 @@ export const hapusKasir = (m: Masuk, id: string) => dalamWarung(m.warung_id, k =
 
 // --- data warung ---
 
-export const lihatWarung = async (m: Masuk) => (await db.query<DataWarung>(
-  `select w.nama, w.alamat, a.wa, w.aktif_pada is not null aktif, w.mulai_gratis + interval '30 days' gratis_sampai from warung w join akun a on a.id = w.akun_id where w.id = $1`, [m.warung_id])).rows[0]!;
+export async function lihatWarung(m: Masuk): Promise<DataWarung> {
+  const qris = m.qris_isi ? bacaQris(m.qris_isi) : null;
+  const { rows } = await db.query<Omit<DataWarung, 'qris'>>(
+  `select w.nama, w.alamat, a.wa, w.aktif_pada is not null aktif, w.mulai_gratis + interval '30 days' gratis_sampai from warung w join akun a on a.id = w.akun_id where w.id = $1`, [m.warung_id]);
+  return { ...rows[0]!, qris: qris && 'id' in qris ? qris : null };
+}
+export async function pasangQris(m: Masuk, isi: string | null) {
+  const q = isi === null ? null : bacaQris(isi);
+  if (q && 'salah' in q) throw new Tolak(400, 'qris_salah', q.salah);
+  await db.query('update warung set qris_isi = $2, qris_id = $3 where id = $1', [m.warung_id, isi, q?.id ?? null]);
+}
 export const ubahWarung = (m: Masuk, d: { nama: string; alamat: string }) => db.query('update warung set nama = $2, alamat = $3 where id = $1', [m.warung_id, d.nama, d.alamat]);

@@ -13,7 +13,7 @@ const test = dasar.extend<{ w: W; galat: string[] }>({
   galat: [async ({ page }, pakai) => { const g: string[] = []; page.on('pageerror', e => g.push(e.message)); await pakai(g); expect(g).toEqual([]); }, { auto: true }],
 });
 
-const masuk = async (page: Page, kunci: string) => { await hp(page, kunci); await page.goto('/app/'); await expect(page.getByRole('heading', { name: 'Jual apa?' })).toBeVisible(); };
+const masuk = async (page: Page, kunci: string) => { await hp(page, kunci); await page.goto('/app/jual'); await expect(page.getByRole('heading', { name: 'Jual apa?' })).toBeVisible(); };
 const stok = async (w: W, nama: string) => (await db.query('select stok from barang where warung_id = $1 and nama = $2', [w.id, nama])).rows[0]?.stok;
 const jumlahTransaksi = async (w: W) => (await db.query('select count(*)::int n from transaksi where warung_id = $1', [w.id])).rows[0].n;
 const barang = (page: Page, nama: string) => page.locator('.gd button', { hasText: nama });
@@ -45,7 +45,7 @@ test('internet putus setelah server mencatat: kirim lagi tidak mendobel, juga se
   await page.getByRole('button', { name: 'Selesai' }).click();
   await expect(page.getByRole('button', { name: 'Kirim lagi' })).toBeVisible();
   await page.unroute('**/api/transaksi');
-  await page.goto('/app/');
+  await page.goto('/app/jual');
   await barang(page, 'Mi kuah').click(); // tidak boleh tercampur dengan belanja yang belum pasti
   await page.getByRole('button', { name: 'Kirim lagi' }).click();
   await expect(page.getByText('Belanja Rp9.000, dibayar Rp9.000')).toBeVisible();
@@ -151,8 +151,8 @@ test('riwayat: pemilik membatalkan, stok kembali', async ({ page, w }) => {
   await page.getByRole('button', { name: 'Uang pas' }).click();
   await page.getByRole('button', { name: 'Selesai' }).click();
   await page.getByRole('button', { name: 'Pembeli berikutnya' }).click();
-  await page.getByRole('button', { name: 'Riwayat' }).click();
-  await page.getByRole('button', { name: /Tunai/ }).click();
+  await page.goto('/app/riwayat');
+  await page.locator('.r', { hasText: 'Tunai' }).click();
   await page.getByRole('button', { name: 'Batalkan transaksi' }).click();
   expect(await stok(w, 'Gula ¼ kg')).toBe(5);
   await page.getByRole('button', { name: 'Tekan sekali lagi' }).click();
@@ -164,9 +164,9 @@ test('habis 30 hari: terkunci saat itu juga, menghapus popup tidak membuka data'
   await masuk(page, w.pemilik);
   await barang(page, 'Mi goreng').click();
   await expect(page.getByText(/hari lagi|sisa.*hari/i)).toHaveCount(0);
-  await db.query(`update warung set mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
   await page.getByRole('button', { name: 'Bayar', exact: true }).click();
   await page.getByRole('button', { name: 'Uang pas' }).click();
+  await db.query(`update warung set mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
   await page.getByRole('button', { name: 'Selesai' }).click();
   await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
   await page.evaluate(() => document.querySelector('.kci')!.remove());

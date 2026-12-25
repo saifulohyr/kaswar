@@ -13,7 +13,7 @@ export function useBelanja() {
 }
 /** Belanja yang belum pasti tercatat harus dibereskan dulu, supaya tidak tertukar dengan yang baru. */
 export function tertahan(kirim: unknown) {
-  if (kirim) { kabari('Belanja sebelumnya belum pasti tercatat. Kirim lagi dulu.'); pindah('/jual/bayar'); }
+  if (kirim) { kabari((kirim as { cara?: string }).cara === 'qris' ? 'Masih ada QRIS yang menunggu dibayar.' : 'Belanja sebelumnya belum pasti tercatat. Kirim lagi dulu.'); pindah('/jual/bayar'); }
   return !!kirim;
 }
 

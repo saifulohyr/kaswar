@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { angka, bacaJumlah, barcodeSah, idBaru, nilai, rupiah, total } from '../index.ts';
-import { jualTunai } from '../skema.ts';
+import { struk, strukPrinter } from '../struk.ts';
+import { jual, orangBaru } from '../skema.ts';
 
 test('uang selalu bulat, juga untuk kiloan', () => {
   expect(nilai({ harga: 14000, jumlah: 0.25 })).toBe(3500);
@@ -22,8 +23,19 @@ test('barcode kemasan', () => {
   for (const k of ['4006381333932', '123', 'TM-0001', '']) expect(barcodeSah(k)).toBe(false);
 });
 test('kiriman ngawur ditolak', () => {
-  const id = idBaru(), b = { id, total: 1, diterima: 1, isi: [{ barang_id: id, jumlah: 1 }] };
-  expect(jualTunai.safeParse(b).success).toBe(true);
-  for (const jumlah of [0, -1, 1e9, 0.0001, NaN]) expect(jualTunai.safeParse({ ...b, isi: [{ barang_id: id, jumlah }] }).success).toBe(false);
-  expect(jualTunai.safeParse({ ...b, isi: [b.isi[0], b.isi[0]] }).success).toBe(false);
+  const id = idBaru(), b = { id, total: 1, cara: 'tunai', diterima: 1, orang_id: null, isi: [{ barang_id: id, jumlah: 1 }] };
+  expect(jual.safeParse(b).success).toBe(true);
+  for (const jumlah of [0, -1, 1e9, 0.0001, NaN]) expect(jual.safeParse({ ...b, isi: [{ barang_id: id, jumlah }] }).success).toBe(false);
+  expect(jual.safeParse({ ...b, isi: [b.isi[0], b.isi[0]] }).success).toBe(false);
+  const o = { id, nama: 'Bu Tini', wa: '', janji: null };
+  for (const [wa, jadi] of [['', null], ['0812-3456 789', '628123456789'], ['+62 8123456789', '628123456789'], ['8123456789', '628123456789']]) expect(orangBaru.parse({ ...o, wa }).wa).toBe(jadi);
+  expect(orangBaru.safeParse({ ...o, wa: '123' }).success).toBe(false);
+});
+test('struk muat di kertas 58 mm', () => {
+  const baris = struk({ id: '', waktu: '2026-12-25T10:00:00Z', cara: 'tunai', status: 'selesai', total: 1234567, diterima: 2000000, kasir: 'Ani', orang_id: null, orang: null,
+    isi: [{ barang_id: '', nama: 'Minyak goreng kemasan isi ulang dua liter ekstra', jumlah: 1.25, harga: 987654 }] }, { nama: 'Warung Bu Sitti yang di ujung gang dekat masjid', alamat: 'Jl. Trunojoyo 7' });
+  expect(baris.filter(b => b.length > 32)).toEqual([]);
+  expect(baris).toContain('Total                Rp1.234.567');
+  expect(baris).toContain('  1,25 x 987.654       1.234.568');
+  expect([...strukPrinter(['Kopi é'])]).toEqual([27, 64, ...new TextEncoder().encode('Kopi e\n\n\n\n')]);
 });

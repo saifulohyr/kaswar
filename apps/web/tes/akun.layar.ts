@@ -22,7 +22,7 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
   await page.getByLabel('Buat PIN').fill('4821');
   await muat(page);
   await page.getByRole('button', { name: 'Mulai gratis 30 hari' }).click();
-  await expect(page.getByText('Belum ada barang')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Warung Bu Sitti' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: /^Kasir/ }).click();
@@ -40,7 +40,7 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
   await pin(dewi, '9999');
   await expect(dewi.getByText('PIN salah.')).toBeVisible();
   await dewi.keyboard.type('1111', { delay: 80 });
-  await expect(dewi.getByRole('heading', { name: 'Jual apa?' })).toBeVisible();
+  await expect(dewi.getByText('Uang di laci seharusnya')).toBeVisible();
   await dewi.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(dewi.getByRole('button', { name: /^Data warung/ })).toHaveCount(0);
   await dewi.goto('/app/menu/kasir');

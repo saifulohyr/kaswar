@@ -11,6 +11,7 @@ export async function buatWarung(nama = 'Warung uji', hariLalu = 0) {
   const id = await satu(`insert into warung (akun_id, nama, mulai_gratis) values ($1, $2, now() - $3 * interval '1 day')`, [akun, nama, hariLalu]);
   const orang = async (n: string, p: string, pin: string) => satu(`insert into kasir (warung_id, nama, peran, pin_hash) values ($1, $2, $3, $4)`, [id, n, p, await buatPin(pin)]);
   const [idPemilik, idKasir] = await Promise.all([orang('Pemilik', 'pemilik', '1234'), orang('Ani', 'kasir', '5678')]);
+  await db.query('insert into shift (warung_id, kasir_id, uang_awal) values ($1, $2, 0)', [id, idPemilik]);
   return { id, wa, idPemilik, idKasir, pemilik: await buatPerangkat(id, idPemilik), kasir: await buatPerangkat(id, idKasir) };
 }
 

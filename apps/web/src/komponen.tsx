@@ -48,6 +48,14 @@ export function Qr({ isi, label, simpan }: { isi: string; label: string; simpan?
   return <><div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#111" d={data.map((b, j) => b.map((h, i) => (h ? `M${i} ${j}h1v1h-1z` : '')).join('')).join('')} /></svg></div>
     {simpan && <button className="sk ikn" onClick={unduh}><Ikon n="download-simple" />Simpan gambar QR</button>}</>;
 }
+export const jam = (w: string) => {
+  const d = new Date(w), j = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? j : `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}, ${j}`;
+};
+/** Kotak uang yang memberi titik sendiri saat diketik. */
+export const IsiUang = ({ label, n, ubah, contoh = 'Rp' }: { label: string; n: number | undefined; ubah: (n: number | undefined) => void; contoh?: string }) => (
+  <label>{label}<input inputMode="numeric" value={n === undefined ? '' : angka(n)} placeholder={contoh} onChange={e => { const s = e.target.value.replace(/\D/g, '').slice(0, 8); ubah(s ? Number(s) : undefined); }} /></label>
+);
 export const Keterangan = ({ children }: { children: ReactNode }) => <p className="sr">{children}</p>;
 
 export const Cari = ({ isi, ubah, scan }: { isi: string; ubah: (s: string) => void; scan: string }) => (
@@ -79,7 +87,7 @@ let ketikan = '', ketukAkhir = 0, semula: [HTMLInputElement, string] | undefined
 /** Alat scan USB/Bluetooth mengetik kodenya sangat cepat lalu menekan Enter. */
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.timeStamp - ketukAkhir > 60 || !ketikan) { ketikan = ''; semula = e.target instanceof HTMLInputElement ? [e.target, e.target.value] : undefined; }
+  if (e.timeStamp - ketukAkhir > 100 || !ketikan) { ketikan = ''; semula = e.target instanceof HTMLInputElement ? [e.target, e.target.value] : undefined; }
   ketukAkhir = e.timeStamp;
   if (e.key.length === 1) { ketikan += e.key; return; }
   if (e.key !== 'Enter' || ketikan.length < 6 || !penerima.length) return;

@@ -21,7 +21,7 @@ const stok = async (id: string, w = W) => (await db.query('select stok from bara
 const tambah = async (x: Partial<Barang> = {}, w = W) => { const b = barangBaru(x), r = await minta(w.pemilik, 'POST', '/api/barang', b); expect(r.status).toBe(201); return b; };
 const jual = (kunci: string, isi: [{ id: string; harga: number }, number][], x = {}) => {
   const total = isi.reduce((n, [b, j]) => n + Math.round(b.harga * j), 0);
-  return { id: randomUUID(), total, diterima: total, isi: isi.map(([b, jumlah]) => ({ barang_id: b.id, jumlah })), ...x, kunci };
+  return { id: randomUUID(), total, cara: 'tunai', diterima: total, orang_id: null, isi: isi.map(([b, jumlah]) => ({ barang_id: b.id, jumlah })), ...x, kunci };
 };
 const kirim = ({ kunci, ...j }: ReturnType<typeof jual>) => minta(kunci, 'POST', '/api/transaksi', j);
 
@@ -126,7 +126,7 @@ test('warung lain tidak bisa membaca atau mengubah', async () => {
 test('setiap alamat server menolak warung terkunci, HP asing, HP tanpa PIN, dan kasir di alamat pemilik', async () => {
   const K = await buatWarung('Terkunci', 30.01), id = randomUUID(), tanpaPin = await buatPerangkat(W.id, null);
   const alamat = [...new Set(app.routes.filter(r => r.method !== 'ALL').map(r => `${r.method} ${r.path}`))].filter(a => !TANPA_MASUK.includes(a));
-  expect(alamat.length).toBeGreaterThan(22);
+  expect(alamat.length).toBeGreaterThan(38);
   const bolehTanpaPin = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'], khususPemilik: string[] = [];
   for (const a of alamat) {
     const [method, path] = a.split(' ') as [string, string], p = path.replace(':id', id).replace(':kode', '123');
@@ -136,9 +136,9 @@ test('setiap alamat server menolak warung terkunci, HP asing, HP tanpa PIN, dan 
     if (!bolehTanpaPin.includes(a)) expect([a, (await minta(tanpaPin, method, p, isi)).isi.galat]).toEqual([a, 'belum_pin']);
     if (!TETAP_TERBUKA.includes(a) && a !== 'POST /api/ganti-orang' && (await minta(W.kasir, method, p, isi)).isi?.galat === 'bukan_pemilik') khususPemilik.push(a);
   }
-  expect(khususPemilik.sort()).toEqual(['DELETE /api/barang/:id', 'DELETE /api/kasir/:id', 'GET /api/warung', 'PATCH /api/kasir/:id', 'PATCH /api/warung', 'POST /api/kasir',
-    'POST /api/perangkat/keluarkan', 'POST /api/transaksi/:id/batal', 'POST /api/undangan']);
-  expect((await minta(K.pemilik, 'GET', '/api/status')).isi).toEqual({ terbuka: false, warung: 'Terkunci', orang: 'Pemilik', peran: 'pemilik' }); // tidak ada hitung mundur
+  expect(khususPemilik.sort()).toEqual(['DELETE /api/barang/:id', 'DELETE /api/kasir/:id', 'DELETE /api/notif', 'DELETE /api/qris', 'GET /api/laporan', 'GET /api/notif', 'GET /api/setoran', 'GET /api/warung', 'PATCH /api/kasir/:id', 'PATCH /api/warung', 'POST /api/kasir', 'POST /api/notif',
+    'POST /api/perangkat/keluarkan', 'POST /api/undangan', 'PUT /api/qris']);
+  expect((await minta(K.pemilik, 'GET', '/api/status')).isi).toEqual({ terbuka: false, warung: 'Terkunci', alamat: '', orang: 'Pemilik', peran: 'pemilik', qris: false, notif: false }); // tidak ada hitung mundur
   const H = await buatWarung('Hampir', 29.99);
   expect((await minta(H.kasir, 'GET', '/api/barang')).status).toBe(200);
 });

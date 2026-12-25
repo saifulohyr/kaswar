@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, klien } from './api.ts';
 import { App } from './App.tsx';
+import { SambungNotif } from './layar/Atur.tsx';
 import { kabari } from './komponen.tsx';
 import './gaya.css';
 
@@ -13,4 +14,5 @@ if (kunci) {
   history.replaceState(null, '', location.pathname);
   await api('POST', '/masuk/undangan', { kunci }).catch(e => kabari((e as Error).message));
 }
-createRoot(document.getElementById('app')!).render(<StrictMode><QueryClientProvider client={klien}><App /></QueryClientProvider></StrictMode>);
+const notif = /^#notif=([\w-]+)$/.exec(location.hash)?.[1];
+createRoot(document.getElementById('app')!).render(<StrictMode><QueryClientProvider client={klien}>{notif ? <SambungNotif kunci={notif} /> : <App />}</QueryClientProvider></StrictMode>);

@@ -28,6 +28,17 @@ export function terbang(dari: HTMLElement | null) {
 }
 
 let suara: AudioContext | undefined;
+/** Uang masuk: dua nada naik, lebih keras dari bunyi scan. */
+export function kring() {
+  try {
+    suara ??= new AudioContext();
+    [880, 1320].forEach((f, i) => {
+      const o = suara!.createOscillator(), g = suara!.createGain(), t = suara!.currentTime + i * 0.16;
+      o.frequency.value = f; g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(g).connect(suara!.destination); o.start(t); o.stop(t + 0.5);
+    });
+  } catch { /* tanpa suara tidak apa-apa */ }
+}
 export function bip() {
   try {
     suara ??= new AudioContext();

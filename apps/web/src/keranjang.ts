@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { idBaru } from '@kaswar/inti';
-import type { JualTunai, StokMasuk, Transaksi } from '@kaswar/inti/skema';
+import type { Jual, StokMasuk, Transaksi } from '@kaswar/inti/skema';
 
 // Isian yang belum selesai disimpan di HP, jadi tidak hilang kalau aplikasinya tertutup.
 type Isi = {
   isi: Record<string, number>;
   ketuk: string[];
   /** Sedang dikirim, atau jawabannya tidak sampai. Isi dan id-nya dikunci supaya kiriman ulang tidak tercatat dua kali. */
-  kirim?: JualTunai;
+  kirim?: Jual;
   masuk: { id: string; barang_id: string; jumlah: number }[];
   kirimStok?: StokMasuk;
   terakhir?: Transaksi;
@@ -40,7 +40,7 @@ export const keranjang = {
   batalKetuk: () => { const b = kini.ketuk.at(-1) ?? Object.keys(kini.isi).at(-1); if (b) setel(b, (kini.isi[b] ?? 0) - 1, kini.ketuk.slice(0, -1)); },
   kosongkan: () => { if (!kini.kirim) keranjang.selesai(); },
   selesai: (terakhir?: Transaksi) => ubah({ isi: {}, ketuk: [], kirim: undefined, terakhir }),
-  tandaiKirim: (kirim?: JualTunai) => ubah({ kirim }),
+  tandaiKirim: (kirim?: Jual) => ubah({ kirim }),
   buang: (ada: Set<string>) => {
     const lepas = (id: string) => !ada.has(id);
     if (!kini.kirim && Object.keys(kini.isi).some(lepas)) ubah({ isi: Object.fromEntries(Object.entries(kini.isi).filter(([b]) => ada.has(b))) });

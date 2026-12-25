@@ -24,7 +24,7 @@ test('kamera membaca barcode dan menghitungnya sekali tiap muncul', async ({ bas
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`] });
   const page = await (await browser.newContext({ baseURL, permissions: ['camera'], viewport: { width: 412, height: 839 } })).newPage();
   await hp(page, w.pemilik, baseURL);
-  await page.goto('/app/');
+  await page.goto('/app/jual');
   await page.getByRole('button', { name: 'Scan barcode' }).click();
   const jumlah = () => page.evaluate(id => JSON.parse(localStorage.getItem('kaswar.belanja') ?? '{}').isi?.[id] ?? 0, b.id as string);
   await expect.poll(jumlah, { timeout: 20_000 }).toBeGreaterThan(0);

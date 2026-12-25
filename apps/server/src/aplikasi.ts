@@ -9,7 +9,10 @@ import * as aktivasi from './aktivasi.ts';
 import * as barang from './barang.ts';
 import { Tolak } from './galat.ts';
 import { batasi } from './batasi.ts';
-import { cabut, cabutLain, cariPerangkat, gantiOrang, type Masuk, type Perangkat } from './perangkat.ts';
+import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, notifHidup, notifMasuk, type Masuk, type Perangkat } from './perangkat.ts';
+import * as kasbon from './kasbon.ts';
+import * as laporan from './laporan.ts';
+import * as shift from './shift.ts';
 import * as transaksi from './transaksi.ts';
 import { cekLanggananWhatsapp, terimaWhatsapp } from './whatsapp.ts';
 
@@ -22,6 +25,7 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 // Alamat dibagi menurut syaratnya. Alamat baru yang lupa didaftar di sini otomatis kena syarat paling ketat:
 // HP tersambung, warung terbuka, dan PIN sudah dimasukkan.
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
+  'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
   'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/midtrans'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
 const TANPA_PIN = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'];
@@ -40,7 +44,8 @@ const pemilik = (c: Context<Env>) => {
   if (c.var.masuk.peran !== 'pemilik') throw new Tolak(403, 'bukan_pemilik', 'Hanya pemilik yang bisa membuka ini.');
   return c.var.masuk;
 };
-const status = ({ terbuka, warung, orang, peran }: Perangkat): Status => ({ terbuka, warung, orang, peran });
+const status = async (p: Perangkat): Promise<Status> => ({ terbuka: p.terbuka, warung: p.warung, alamat: p.alamat, orang: p.orang, peran: p.peran, qris: !!p.qris_isi, notif: p.terbuka && notifHidup(await lihatNotif(p.warung_id)) });
+const kunciNotif = (c: Context) => notifMasuk(/^Bearer ([\w-]+)$/.exec(c.req.header('authorization') ?? '')?.[1]);
 
 export const app = new Hono<Env>();
 
@@ -49,6 +54,8 @@ app.onError((e, c) => {
   const { code, constraint } = e as { code?: string; constraint?: string };
   if (constraint === 'satu_kode') return c.json({ galat: 'kode_dipakai', pesan: 'Barcode ini sudah dipakai barang lain.' }, 409);
   if (constraint === 'nama_kasir') return c.json({ galat: 'nama_dipakai', pesan: 'Sudah ada kasir dengan nama itu.' }, 409);
+  if (constraint === 'nama_orang') return c.json({ galat: 'nama_dipakai', pesan: 'Nama itu sudah ada di daftar kasbon. Buka namanya, atau tambahkan pembeda.' }, 409);
+  if ((e as Error).message === 'qris_sudah_dipakai') return c.json({ galat: 'qris_dipakai', pesan: 'QRIS ini sudah dipakai warung lain di Kaswar. Aktifkan dulu warungmu, atau hubungi bantuan.' }, 409);
   if (code === '23505') return c.json({ galat: 'sudah_tercatat', pesan: 'Data ini sudah tercatat.' }, 409);
   console.error(c.req.method, c.req.path, e);
   return c.json({ galat: 'server', pesan: 'Server sedang bermasalah. Coba lagi sebentar.' }, 500);
@@ -88,7 +95,7 @@ app.post('/api/keluar', async c => {
   deleteCookie(c, KUKI, kuki);
   return c.body(null, 204);
 });
-app.get('/api/status', c => c.json(status(c.var.hp)));
+app.get('/api/status', async c => c.json(await status(c.var.hp)));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
 app.post('/api/wa', async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });
@@ -122,7 +129,37 @@ app.get('/api/katalog/:kode', async c => c.json(await barang.cariKatalog(c.var.m
 app.post('/api/stok', async c => { await barang.stokMasuk(c.var.masuk, await baca(c, skema.stokMasuk)); return c.body(null, 204); });
 
 app.get('/api/transaksi', async c => c.json(await transaksi.riwayat(c.var.masuk)));
-app.post('/api/transaksi', async c => c.json(await transaksi.jualTunai(c.var.masuk, await baca(c, skema.jualTunai))));
+app.post('/api/transaksi', async c => c.json(await transaksi.jual(c.var.masuk, await baca(c, skema.jual))));
+app.get('/api/transaksi/:id', async c => c.json(await transaksi.lihat(c.var.masuk, idnya(c))));
+app.post('/api/transaksi/:id/dicek', async c => c.json(await transaksi.dicek(c.var.masuk, idnya(c))));
 app.post('/api/transaksi/:id/batal', async c => c.json(await transaksi.batalkan(c.var.masuk, idnya(c))));
+
+app.get('/api/shift', async c => c.json(await shift.lihat(c.var.masuk)));
+app.post('/api/shift', async c => c.json(await shift.buka(c.var.masuk, await baca(c, skema.bukaShift))));
+app.post('/api/shift/tutup', async c => c.json(await shift.tutup(c.var.masuk, await baca(c, skema.tutupShift))));
+app.post('/api/kas-keluar', async c => { await shift.kasKeluar(c.var.masuk, await baca(c, skema.kasKeluar)); return c.body(null, 204); });
+app.get('/api/setoran', async c => c.json(await shift.setoran(pemilik(c))));
+
+app.get('/api/kasbon', async c => c.json(await kasbon.daftar(c.var.masuk)));
+app.post('/api/kasbon', async c => { await kasbon.tambah(c.var.masuk, await baca(c, skema.orangBaru)); return c.body(null, 204); });
+app.get('/api/kasbon/:id', async c => c.json(await kasbon.catatan(c.var.masuk, idnya(c))));
+app.patch('/api/kasbon/:id', async c => { await kasbon.ubah(c.var.masuk, idnya(c), await baca(c, skema.ubahOrang)); return c.body(null, 204); });
+app.post('/api/kasbon/:id/utang', async c => { await kasbon.utang(c.var.masuk, idnya(c), await baca(c, skema.catatUtang)); return c.body(null, 204); });
+app.post('/api/kasbon/:id/bayar', async c => { await kasbon.bayar(c.var.masuk, idnya(c), await baca(c, skema.bayarKasbon)); return c.body(null, 204); });
+
+app.get('/api/laporan', async c => {
+  const r = skema.RENTANG.find(r => r === c.req.query('rentang')) ?? 'hari', z = skema.ZONA.find(z => z === c.req.query('zona')) ?? 'Asia/Jakarta';
+  return c.json(await laporan.laporan(pemilik(c), r, z));
+});
+
+app.put('/api/qris', async c => { await akun.pasangQris(pemilik(c), (await baca(c, skema.pasangQris)).isi); return c.body(null, 204); });
+app.delete('/api/qris', async c => { await akun.pasangQris(pemilik(c), null); return c.body(null, 204); });
+app.get('/api/uang-masuk', async c => c.json(await transaksi.daftarUang(c.var.masuk)));
+app.get('/api/notif', async c => c.json(await lihatNotif(pemilik(c).warung_id)));
+app.post('/api/notif', async c => c.json({ kunci: await akun.buatUndangan(pemilik(c).warung_id, 15, 'notif') }));
+app.delete('/api/notif', async c => { await cabutNotif(pemilik(c).warung_id); return c.body(null, 204); });
+app.post('/api/notif/sambung', batasi(30), async c => c.json({ kunci: await akun.pakaiUndangan((await baca(c, skema.undangan)).kunci, 'notif') }));
+app.post('/api/notif/hidup', async c => { await kunciNotif(c); return c.body(null, 204); });
+app.post('/api/uang-masuk', async c => { await transaksi.terimaUang(await kunciNotif(c), await baca(c, skema.uangMasuk)); return c.body(null, 204); });
 
 app.all('/api/*', () => { throw new Tolak(404, 'tidak_ada', 'Alamat ini tidak ada.'); });

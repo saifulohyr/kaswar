@@ -1,26 +1,29 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { Redirect, Route, Router, Switch, useLocation } from 'wouter';
-import { klien, useBarang, useStatus } from './api.ts';
+import { klien, useBarang, useShift, useStatus } from './api.ts';
 import { pindah } from './gerak.ts';
 import { keranjang } from './keranjang.ts';
 import { Ikon, Kabar, Tombol } from './komponen.tsx';
 import { BelumMasuk, Pesan, SiapaJaga } from './layar/Akun.tsx';
 import { Aktivasi, Terkunci } from './layar/Aktivasi.tsx';
+import { Bantuan, Notif, Printer, Qris } from './layar/Atur.tsx';
 import { BarangBaru, UbahBarang } from './layar/Barang.tsx';
 import { Bayar, Selesai } from './layar/Bayar.tsx';
 import { Jual, Keranjang } from './layar/Jual.tsx';
+import { BayarKasbon, Kasbon, Orang, OrangBaru, UbahOrang } from './layar/Kasbon.tsx';
 import { Kasir, KasirBaru, Menu, UbahKasir, Warung } from './layar/Menu.tsx';
 import { DetailTransaksi, Riwayat } from './layar/Riwayat.tsx';
 import { Scan } from './layar/Scan.tsx';
 import { Belanja, Stok } from './layar/Stok.tsx';
+import { Beranda, BukaShift, KasKeluar, Laporan, LayarShift, Setoran } from './layar/Uang.tsx';
 
 const mq = matchMedia('(min-width:1000px)');
 const useLebar = () => useSyncExternalStore(f => { mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, () => mq.matches);
 
-const TAB = [['/riwayat', 'Riwayat', 'receipt'], ['/jual', 'Jual', 'storefront'], ['/stok', 'Stok', 'package'], ['/menu', 'Menu', 'list']] as const;
+const TAB = [['/beranda', 'Beranda', 'house'], ['/kasbon', 'Kasbon', 'notebook'], ['/jual', 'Jual', 'plus'], ['/stok', 'Stok', 'package'], ['/menu', 'Menu', 'list']] as const;
 function Navigasi() {
-  const [di] = useLocation();
-  return <nav className="nv">{TAB.map(([ke, t, i]) => { const on = di.startsWith(ke); return <button key={ke} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => pindah(ke)}><Ikon n={on ? `${i}-fill` : i} />{t}</button>; })}</nav>;
+  const [di] = useLocation(), kini = TAB.find(([ke]) => di.startsWith(ke))?.[0] ?? '/beranda';
+  return <nav className="nv">{TAB.map(([ke, t, i]) => { const on = ke === kini; return <button key={ke} className={(ke === '/jual' ? 'jl' : '') + (on ? ' on' : '')} aria-current={on ? 'page' : undefined} onClick={() => pindah(ke)}><i><Ikon n={i === 'plus' ? i : on ? `${i}-fill` : i} /></i>{t}</button>; })}</nav>;
 }
 
 /** HP menampilkan satu layar, laptop dua: daftar di kiri dan rinciannya di kanan. */
@@ -40,10 +43,11 @@ export function App() {
 const Putus = ({ galat }: { galat: string }) => <Pesan judul={galat}><Tombol t="Coba lagi" tekan={() => klien.refetchQueries()} /></Pesan>;
 
 function Isi({ pemilik }: { pemilik: boolean }) {
-  const { data, error } = useBarang();
+  const { data, error } = useBarang(), { data: shift } = useShift();
   useEffect(() => { if (data) keranjang.buang(new Set(data.map(b => b.id))); }, [data]);
   if (!data) return error ? <Putus galat={error.message} /> : <div className="ms" />;
-  const jual = (x: ReactNode) => <Dua kiri={<Jual />} kanan={x} isi={<Keranjang lebar />} />, stok = (x: ReactNode) => <Dua kiri={<Stok />} kanan={x} isi={<Belanja />} />;
+  const jual = (x: ReactNode) => (shift === null && !x) ? <Dua kiri={<BukaShift />} /> : <Dua kiri={<Jual />} kanan={x} isi={<Keranjang lebar />} />, stok = (x: ReactNode) => <Dua kiri={<Stok />} kanan={x} isi={<Belanja />} />;
+  const beranda = (x: ReactNode) => <Dua kiri={<Beranda />} kanan={x} isi={pemilik ? <Laporan /> : <LayarShift />} />, kasbon = (x: ReactNode) => <Dua kiri={<Kasbon />} kanan={x} isi={<OrangBaru />} />;
   const menu = (x: ReactNode) => (pemilik ? <Dua kiri={<Menu />} kanan={x} /> : <Redirect to="/menu" replace />);
   return <Router base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Switch>
     <Route path="/jual">{jual(null)}</Route>
@@ -56,14 +60,28 @@ function Isi({ pemilik }: { pemilik: boolean }) {
     <Route path="/stok/belanja">{stok(<Belanja />)}</Route>
     <Route path="/stok/baru">{stok(<BarangBaru />)}</Route>
     <Route path="/stok/:id">{p => stok(<UbahBarang key={p.id} id={p.id} />)}</Route>
+    <Route path="/beranda">{beranda(null)}</Route>
+    <Route path="/shift">{beranda(<LayarShift />)}</Route>
+    <Route path="/kas-keluar">{beranda(<KasKeluar />)}</Route>
+    <Route path="/laporan">{pemilik ? beranda(<Laporan />) : <Redirect to="/beranda" replace />}</Route>
+    <Route path="/laporan/setoran">{pemilik ? beranda(<Setoran />) : <Redirect to="/beranda" replace />}</Route>
+    <Route path="/kasbon">{kasbon(null)}</Route>
+    <Route path="/kasbon/baru">{kasbon(<OrangBaru />)}</Route>
+    <Route path="/kasbon/:id">{p => kasbon(<Orang key={p.id} id={p.id} />)}</Route>
+    <Route path="/kasbon/:id/ubah">{p => kasbon(<UbahOrang key={p.id} id={p.id} />)}</Route>
+    <Route path="/kasbon/:id/bayar">{p => kasbon(<BayarKasbon key={p.id} id={p.id} />)}</Route>
     <Route path="/riwayat"><Dua kiri={<Riwayat />} /></Route>
     <Route path="/riwayat/:id">{p => <Dua kiri={<Riwayat />} kanan={<DetailTransaksi key={p.id} id={p.id} />} />}</Route>
-    <Route path="/menu"><Dua kiri={<Menu />} /></Route>
+    <Route path="/menu"><Dua kiri={<Menu />} isi={<Bantuan />} /></Route>
     <Route path="/menu/kasir">{menu(<Kasir />)}</Route>
     <Route path="/menu/kasir/baru">{menu(<KasirBaru />)}</Route>
     <Route path="/menu/kasir/:id">{p => menu(<UbahKasir key={p.id} id={p.id} />)}</Route>
     <Route path="/menu/warung">{menu(<Warung />)}</Route>
+    <Route path="/menu/qris">{menu(<Qris />)}</Route>
+    <Route path="/menu/notif">{menu(<Notif />)}</Route>
+    <Route path="/menu/printer"><Dua kiri={<Menu />} kanan={<Printer />} /></Route>
+    <Route path="/menu/bantuan"><Dua kiri={<Menu />} kanan={<Bantuan />} /></Route>
     <Route path="/menu/aktivasi">{menu(<Aktivasi />)}</Route>
-    <Route><Redirect to="/jual" replace /></Route>
+    <Route><Redirect to="/beranda" replace /></Route>
   </Switch></Router>;
 }
