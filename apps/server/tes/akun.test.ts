@@ -139,12 +139,22 @@ test('kasir: undangan sekali pakai, tidak bisa masuk ke warung lain, dan langsun
   await p('PATCH', `/api/kasir/${lain.idKasir}`, { pin: '9999' }); await p('DELETE', `/api/kasir/${lain.idKasir}`); await p('DELETE', `/api/kasir/${w.idPemilik}`);
   expect((await hp(lain.kasir)('GET', '/api/status')).isi.peran).toBe('kasir');
   await p('DELETE', `/api/kasir/${dewi.id}`);
-  expect((await k('GET', '/api/barang')).isi.galat).toBe('belum_pin');
+  expect((await k('GET', '/api/status')).status).toBe(401); // HP-nya ikut putus, tidak bisa mencoba PIN orang lain
+  const l = hp(await buatPerangkat(w.id, null));
+  expect((await l('GET', '/api/status')).status).toBe(200);
   await p('POST', '/api/perangkat/keluarkan');
-  expect((await k('GET', '/api/status')).status).toBe(401);
+  expect((await l('GET', '/api/status')).status).toBe(401);
   expect((await p('GET', '/api/status')).isi.peran).toBe('pemilik');
   await p('POST', '/api/keluar');
   expect((await hp(w.pemilik)('GET', '/api/status')).status).toBe(401); // kuncinya ikut mati, bukan cuma kukinya
+});
+
+test('HP yang 60 hari tidak dipakai harus masuk lagi, yang dipakai terus tidak', async () => {
+  const w = await buatWarung(), h = hp(w.pemilik), sejak = (n: number) => db.query(`update perangkat set terakhir = now() - $2 * interval '1 day' where warung_id = $1 and kasir_id = $3`, [w.id, n, w.idPemilik]);
+  await sejak(59); expect((await h('GET', '/api/status')).status).toBe(200);
+  const { rows } = await db.query(`select terakhir > now() - interval '1 minute' baru from perangkat where warung_id = $1 and kasir_id = $2`, [w.id, w.idPemilik]);
+  expect(rows).toEqual([{ baru: true }]); // hitungannya mulai lagi dari hari ini
+  await sejak(61); expect((await h('GET', '/api/status')).status).toBe(401);
 });
 
 const lapor = (order: string, status = 'SUCCESS', rahasia = 'SK-uji', klien = 'BRN-uji') => {

@@ -92,6 +92,7 @@ export type Barang = {
 export type Transaksi = {
   id: string; waktu: string; cara: 'tunai' | 'qris' | 'kasbon'; status: 'tunggu' | 'selesai' | 'batal';
   total: number; diterima: number | null; kasir: string; orang_id: string | null; orang: string | null;
+  /** Yang menekan "Sudah dicek", selama belum ada kabar uang masuk yang cocok. */ dicek: string | null;
   isi: { barang_id: string; nama: string; jumlah: number; harga: number }[];
 };
 /** Rincian satu transaksi. qr hanya ada selama menunggu dibayar. uang: ada kiriman uang yang pas tapi belum jelas milik siapa. */

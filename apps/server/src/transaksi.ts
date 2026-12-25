@@ -8,9 +8,10 @@ import type { Masuk } from './perangkat.ts';
 import { shiftSekarang } from './shift.ts';
 
 const PILIH = `select t.id, t.waktu, t.cara, t.status, t.total, t.diterima, k.nama kasir, t.orang_id, o.nama orang,
+    case when not exists (select 1 from uang_masuk u where u.warung_id = t.warung_id and u.transaksi_id = t.id) then d.nama end dicek,
     (select json_agg(json_build_object('barang_id', i.barang_id, 'nama', i.nama, 'jumlah', i.jumlah, 'harga', i.harga) order by i.nama, i.barang_id)
        from transaksi_barang i where i.warung_id = t.warung_id and i.transaksi_id = t.id) isi
-  from transaksi t join kasir k on k.id = t.kasir_id left join orang o on o.id = t.orang_id`;
+  from transaksi t join kasir k on k.id = t.kasir_id left join orang o on o.id = t.orang_id left join kasir d on d.id = t.dicek_oleh`;
 const ambil = async (k: PoolClient, id: string) => (await k.query<Transaksi>(`${PILIH} where t.id = $1`, [id])).rows[0];
 const harusAda = async (k: PoolClient, id: string) => {
   const t = await ambil(k, id);
@@ -88,7 +89,10 @@ export const dicek = (m: Masuk, id: string) => dalamWarung(m.warung_id, async k 
   await bergantian(k);
   const t = await harusAda(k, id);
   if (t.status === 'batal') throw new Tolak(409, 'sudah_batal', 'Transaksi ini sudah dibatalkan.');
-  if (t.status === 'tunggu') await selesaikan(k, id, await uangLepas(k, t.total));
+  if (t.status === 'tunggu') {
+    await selesaikan(k, id, await uangLepas(k, t.total));
+    await k.query('update transaksi set dicek_oleh = $2 where id = $1', [id, m.kasir_id]);
+  }
   return (await ambil(k, id))!;
 });
 

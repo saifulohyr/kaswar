@@ -110,7 +110,7 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |
 | `GET, POST /api/aktivasi` | Perangkat yang sudah masuk | Terbuka |
 | `GET /api/orang`, `POST /api/pin`, `POST /api/ganti-orang` | Perangkat | Tertutup |
-| `/api/barang`, `/api/barang/:id/foto`, `/api/katalog/:kode`, `/api/stok` | Kasir. Harga beli dan hapus hanya pemilik | Tertutup |
+| `/api/barang`, `/api/barang/:id/foto`, `/api/katalog/:kode`, `/api/stok` | Kasir. Harga beli, mengubah harga jual, koreksi stok, dan hapus hanya pemilik | Tertutup |
 | `/api/transaksi`, `/api/transaksi/:id`, `.../dicek` | Kasir | Tertutup |
 | `POST /api/transaksi/:id/batal` | Pemilik | Tertutup |
 | `/api/kasbon`, `/api/kasbon/:id`, `.../utang`, `.../bayar` | Kasir | Tertutup |

@@ -146,9 +146,15 @@ test('barang: ubah, foto sendiri, dan hak kasir', async ({ page, w, browser, bas
   await masuk(lain, w.kasir);
   await lain.goto('/app/stok');
   await lain.getByRole('button', { name: /Telur/ }).click();
-  await expect(lain.getByLabel('Harga jual')).toBeVisible();
+  await expect(lain.getByLabel('Harga jual')).toBeDisabled();
+  await expect(lain.getByLabel('Stok sekarang')).toBeDisabled();
+  await expect(lain.getByText('hanya bisa diubah pemilik')).toBeVisible();
   await expect(lain.getByLabel('Harga beli')).toHaveCount(0);
   await expect(lain.getByRole('button', { name: 'Hapus barang' })).toHaveCount(0);
+  await lain.getByLabel('Nama barang').fill('Telur ayam');
+  await muat(lain);
+  await lain.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(lain.locator('.r', { hasText: 'Telur ayam' })).toBeVisible();
   await lain.close();
 });
 

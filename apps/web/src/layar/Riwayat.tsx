@@ -11,7 +11,7 @@ import { cetak, usePrinter } from '../printer.ts';
 
 const RUPA = { tunai: 'money', qris: 'qr-code', kasbon: 'notebook' } as const;
 export const BarisTransaksi = ({ t }: { t: Transaksi }) => <button className="r" onClick={() => pindah(`/riwayat/${t.id}`)}><span className="bl"><Ikon n={RUPA[t.cara]} /></span>
-  <div><b>{t.status === 'batal' ? 'Dibatalkan' : t.status === 'tunggu' ? 'QRIS belum dibayar' : t.orang ? `Kasbon ${t.orang}` : CARA[t.cara]}</b>{jam(t.waktu)}, {t.isi.length} barang</div>
+  <div><b>{t.status === 'batal' ? 'Dibatalkan' : t.status === 'tunggu' ? 'QRIS belum dibayar' : t.orang ? `Kasbon ${t.orang}` : CARA[t.cara]}</b>{jam(t.waktu)}, {t.isi.length} barang{t.dicek && `, dicek ${t.dicek}`}</div>
   <strong className={t.status === 'batal' ? 'coret' : t.status === 'selesai' && t.cara !== 'kasbon' ? 'hj' : ''}>{angka(t.total)}</strong></button>;
 
 const SARING = ['Semua', 'Tunai', 'QRIS', 'Kasbon'];
@@ -36,6 +36,7 @@ export function DetailTransaksi({ id }: { id: string }) {
   return <section className="pan"><div className="a"><Kepala judul="Transaksi" balik="/riwayat" /><div className="px">
     <div className="s">{jam(t.waktu)}, kasir {t.kasir}, {t.cara === 'qris' ? 'QRIS' : CARA[t.cara].toLowerCase()}{t.orang && ` ${t.orang}`}</div><div className={'bs' + (t.status === 'batal' ? ' coret' : '')}>{rupiah(t.total)}</div>
     {t.status === 'batal' && <p className="kot mrh"><b>Dibatalkan.</b> Stoknya sudah dikembalikan.</p>}{t.status === 'tunggu' && <p className="kot"><b>Belum dibayar.</b> Stoknya belum berkurang.</p>}
+    {t.status === 'selesai' && t.dicek && <p className="kot"><b>Dicek sendiri oleh {t.dicek}.</b> Belum ada kabar uang masuk yang cocok. Samakan dengan mutasi QRIS warung.</p>}
     <div className="kot">{t.isi.map(b => <div className="br" key={b.barang_id}><span>{b.nama} x {angka(b.jumlah)}</span><b>{angka(nilai(b))}</b></div>)}
       <div className="br jm"><span>Total</span><b>{rupiah(t.total)}</b></div>
       {t.diterima !== null && <><div className="br"><span>Dibayar</span><b>{rupiah(t.diterima)}</b></div><div className="br"><span>Kembalian</span><b>{rupiah(t.diterima - t.total)}</b></div></>}</div>

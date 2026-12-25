@@ -49,7 +49,7 @@ export function SambungNotif({ kunci }: { kunci: string }) {
     <div className="kk"><a className="sk tgh" href={PASANG_NOTIF}>1. Pasang aplikasinya</a><a className="tb" href={buka}>2. Sambungkan HP ini</a></div></section></div>;
 }
 
-const CONTOH: Transaksi = { id: '', waktu: new Date().toISOString(), cara: 'tunai', status: 'selesai', total: 7000, diterima: 10000, kasir: 'Contoh', orang_id: null, orang: null, isi: [{ barang_id: '', nama: 'Mi goreng', jumlah: 2, harga: 3500 }] };
+const CONTOH: Transaksi = { id: '', waktu: new Date().toISOString(), cara: 'tunai', status: 'selesai', total: 7000, diterima: 10000, kasir: 'Contoh', orang_id: null, orang: null, dicek: null, isi: [{ barang_id: '', nama: 'Mi goreng', jumlah: 2, harga: 3500 }] };
 export function Printer() {
   const s = useStatus().data!, printer = usePrinter(), [jalan, kerja] = useKerja(), isi = struk(CONTOH, { nama: s.warung, alamat: s.alamat });
   const pilih = () => void kerja(async () => { try { await pilihPrinter(); kabari('Printer tersambung'); } catch (e) { if ((e as Error).name !== 'NotFoundError') throw e; } }); // NotFoundError: orangnya menutup daftar

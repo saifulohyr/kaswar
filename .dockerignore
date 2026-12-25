@@ -6,6 +6,7 @@
 docs
 apps/notif
 apps/*/tes
+apps/server/src/warung-uji.ts
 apps/situs/public/gambar
 test-results
 playwright-report

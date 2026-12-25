@@ -53,7 +53,7 @@ export function UbahKasir({ id }: { id: string }) {
   if (!o) return <section className="pan" />;
   return <section className="pan"><div className="a"><Kepala judul={o.nama} balik="/menu/kasir" /><div className="px fm"><IsiPin label="Ganti PIN" n={pin} ubah={setPin} /></div></div>
     <div className="kk"><Tombol t="Simpan PIN" mati={pin.length < 4 || jalan} tekan={() => kerja(async () => { await api('PATCH', `/kasir/${id}`, { pin }); kabari(`PIN ${o.nama} sudah diganti`); pindah('/menu/kasir'); })} />
-      {o.peran === 'kasir' && <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk menghapus' : 'Hapus kasir'} mati={jalan} tekan={() => (yakin ? kerja(async () => { await api('DELETE', `/kasir/${id}`); await klien.invalidateQueries({ queryKey: ['orang'] }); kabari(`${o.nama} tidak bisa masuk lagi`); pindah('/menu/kasir'); }) : setYakin(true))} />}</div></section>;
+      {o.peran === 'kasir' && <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk menghapus' : 'Hapus kasir'} mati={jalan} tekan={() => (yakin ? kerja(async () => { await api('DELETE', `/kasir/${id}`); await klien.invalidateQueries({ queryKey: ['orang'] }); kabari(`${o.nama} dihapus dan HP-nya sudah diputus`); pindah('/menu/kasir'); }) : setYakin(true))} />}</div></section>;
 }
 
 export function Warung() {
