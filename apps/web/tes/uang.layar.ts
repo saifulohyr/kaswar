@@ -96,7 +96,7 @@ test('QRIS: pasang dari foto, selesai sendiri saat uang masuk, dan bisa ganti ca
 test('kasbon: orang baru saat bayar, ingatkan, dan bayar sebagian', async ({ page, w }) => {
   await hp(page, w.kasir);
   await bayar(page, 'Minyak 1 L');
-  await page.getByRole('button', { name: 'Kasbon', exact: true }).last().click();
+  await page.locator('.cara').getByRole('button', { name: 'Kasbon' }).click();
   await expect(page.getByRole('button', { name: /^Catat kasbon/ })).toBeDisabled();
   await page.getByRole('button', { name: /Orang baru/ }).click();
   await page.getByLabel('Nama').fill('Pak Rahmat');
