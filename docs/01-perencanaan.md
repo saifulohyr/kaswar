@@ -25,7 +25,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: full online, semua data di server |
 | 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | `docs/03-desain-teknis.md` dan `apps/server/db/001_awal.sql` | Selesai, database sudah diuji |
-| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Belum |
+| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Tahap 1 selesai: kasir tunai, scan, dan stok |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
 | 6. Rilis | Domain, hosting, akun payment gateway | Belum |
 | 7. Pemeliharaan | Backup harian, pemantauan error, bantuan WhatsApp | Belum |

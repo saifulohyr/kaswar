@@ -42,7 +42,7 @@ warung dibaca.
 | Landing page dan artikel | Astro, hasilnya HTML jadi | Cepat dibuka dan langsung terbaca Google |
 | Tampilan | CSS dari prototipe | Desain sudah jadi |
 | Server | Node.js + Hono | Kecil dan mudah dites |
-| Database | PostgreSQL. Neon gratis selama pembuatan, lalu di VPS mulai warung kedua. Data dipisah per warung (RLS) | Uang, stok, dan kasbon disimpan dalam satu transaksi database |
+| Database | PostgreSQL. Neon gratis selama pembuatan, lalu di VPS mulai warung pertama. Data dipisah per warung (RLS) | Uang, stok, dan kasbon disimpan dalam satu transaksi database |
 | Kabar langsung ke layar | Server-Sent Events | Tidak perlu layanan tambahan |
 | Tempat jalan | Satu VPS di Jakarta (2 vCPU, 4 GB), Docker Compose, Caddy | Tagihan tetap, dekat dengan pemakai, bisa pindah penyedia |
 | Backup | Backblaze B2, terenkripsi | 10 GB pertama gratis, terpisah dari server utama |

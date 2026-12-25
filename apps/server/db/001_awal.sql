@@ -107,6 +107,16 @@ create table barang (
 );
 create unique index satu_kode on barang (warung_id, kode) where kode is not null and dihapus is null;
 
+-- Foto dipisah supaya daftar barang tetap ringan. Isinya sudah diperkecil di HP.
+create table foto_barang (
+  warung_id uuid not null,
+  barang_id uuid not null,
+  jenis text not null,
+  isi bytea not null,
+  primary key (warung_id, barang_id),
+  foreign key (warung_id, barang_id) references barang (warung_id, id)
+);
+
 create table orang (
   id uuid primary key default gen_random_uuid(),
   warung_id uuid not null references warung,
@@ -226,9 +236,9 @@ do $$ begin
 end $$;
 grant kaswar_app to current_user;
 grant usage on schema public to kaswar_app;
-grant select on katalog_barang to kaswar_app;
+grant select, insert on katalog_barang to kaswar_app;
 do $$ declare t text; begin
-  foreach t in array array['kasir','barang','orang','shift','transaksi','transaksi_barang',
+  foreach t in array array['kasir','barang','foto_barang','orang','shift','transaksi','transaksi_barang',
                            'mutasi_stok','bayar_kasbon','kas_keluar','uang_masuk'] loop
     execute format('grant select, insert, update on %I to kaswar_app', t);
     execute format('alter table %I enable row level security', t);

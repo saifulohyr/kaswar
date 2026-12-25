@@ -43,16 +43,16 @@ Perkiraan waktu menyala, dengan 120 permintaan database per warung per hari yang
 
 Keputusannya:
 
-1. **Selama membuat dan menguji, sampai satu warung pertama: Neon gratis.**
-2. **Mulai warung kedua: PostgreSQL di VPS yang sudah disewa.** Tambahan biayanya Rp0. Yang diganti hanya alamat database, datanya dipindah dengan
-   `pg_dump` dan `pg_restore`. Neon tetap dipakai sebagai database uji.
+1. **Selama membuat dan menguji: Neon gratis.**
+2. **Mulai warung pertama: PostgreSQL di VPS**, karena VPS itu memang harus disewa untuk servernya. Tambahan biayanya Rp0 dan yang
+   diganti hanya alamat database. Neon tetap dipakai sebagai database uji.
 3. Pilihan lain adalah Neon berbayar. Kalau menyala terus, sekitar 180 CU-jam x $0,106 ditambah penyimpanan, kira-kira Rp360.000 per bulan
    sebelum pajak. Lebih mahal dari VPS yang sudah mencakup database.
 
 Supaya pindahnya mudah, tidak ada fitur khusus Neon yang dipakai. Tanda hidup dari aplikasi Notif disimpan di memori server, bukan di database,
 supaya database bisa tidur.
 
-Alamat database berisi kata sandi. Disimpan di GitHub Secrets dan di server, tidak pernah di repositori atau di chat.
+Alamat database berisi kata sandi. Disimpan di file `.env` dan di server, tidak pernah di repositori atau di chat.
 
 ## Database
 
@@ -61,7 +61,7 @@ Rancangannya ada di `apps/server/db/001_awal.sql` dan sudah dijalankan di Postgr
 | Kelompok | Tabel |
 |---|---|
 | Pusat, hanya diakses bagian akun dan pembayaran | `akun`, `warung`, `verifikasi`, `pembayaran`, `perangkat` |
-| Milik warung | `kasir`, `barang`, `orang`, `shift`, `transaksi`, `transaksi_barang`, `mutasi_stok`, `bayar_kasbon`, `kas_keluar`, `uang_masuk` |
+| Milik warung | `kasir`, `barang`, `foto_barang`, `orang`, `shift`, `transaksi`, `transaksi_barang`, `mutasi_stok`, `bayar_kasbon`, `kas_keluar`, `uang_masuk` |
 | Bersama | `katalog_barang` |
 
 Aturan yang dijaga database, bukan hanya oleh kode:
@@ -110,6 +110,7 @@ melepas QRIS setelah pemiliknya menghubungi bantuan.
 | `POST /api/warung` | Pemilik | Terbuka |
 | `POST /api/pin` | Kasir | Tertutup |
 | `GET, POST, PATCH /api/barang`, `POST /api/stok`, `GET /api/katalog/:kode` | Kasir. Harga beli dan hapus hanya pemilik | Tertutup |
+| `PUT, GET /api/barang/:id/foto` | Kasir | Tertutup |
 | `POST /api/transaksi`, `GET /api/transaksi` | Kasir | Tertutup |
 | `POST /api/transaksi/:id/dicek` | Kasir, untuk QRIS yang dicek manual | Tertutup |
 | `POST /api/transaksi/:id/batal` | Pemilik | Tertutup |
@@ -149,13 +150,18 @@ Situs dan aplikasi memakai satu domain: `kaswar.my.id` dan `kaswar.my.id/app`.
 - Selesai ditekan dua kali, internet putus di tengah, dan dua kasir menjual barang yang sama.
 - QRIS buatan server dibaca pembaca QR lain dan dicoba dengan aplikasi bank.
 
-## Urutan mengerjakan tahap 1
+## Keadaan tahap 1
 
-1. Kerangka repositori, tes otomatis, dan perubahan database.
-2. `packages/inti`: hitungan uang, jumlah kiloan, kembalian.
-3. Server: barang, stok, transaksi tunai, dan pemeriksa kunci.
-4. Aplikasi: layar jual, scan, keranjang, bayar tunai, stok, barang baru.
-5. Uji dua kasir bersamaan, lalu tahap 1 ditunjukkan untuk dicoba.
+Sudah jadi: jual tunai, scan kamera dan alat scan, keranjang, isi stok, barang baru dan ubah barang, foto barang, daftar belanja,
+riwayat, dan pembatalan oleh pemilik. Pemeriksa kunci 30 hari sudah jalan di server dan di database.
+
+Yang sengaja masih sementara:
+
+- Masuk memakai tautan dari `npm run warung-uji`, diganti verifikasi WhatsApp dan PIN di tahap 2.
+- Tombol Bayar Rp99.000 di popup kunci belum tersambung ke Midtrans, dikerjakan di tahap 2.
+- Shift dibuka otomatis dengan uang awal 0, layarnya dibuat di tahap 3.
+
+Belum diuji: database Neon sungguhan, kamera HP sungguhan, dan iPhone. Kamera diuji dengan video berisi barcode di Chromium.
 
 ## Sumber
 

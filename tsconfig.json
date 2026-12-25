@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "es2024", "module": "nodenext", "moduleResolution": "nodenext",
+    "lib": ["es2024", "dom", "dom.iterable"], "jsx": "react-jsx",
+    "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true, "noUnusedParameters": true,
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true,
+    "noEmit": true, "skipLibCheck": true, "types": ["node", "vite/client"]
+  },
+  "include": ["apps/*/src", "apps/*/tes", "apps/web/*.ts", "packages/*/*.ts", "packages/*/tes", "*.ts"]
+}
