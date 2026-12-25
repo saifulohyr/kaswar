@@ -19,7 +19,7 @@ Diperbarui 25 Desember 2026. Dokumen ini jadi pegangan saat menulis kode. Kebutu
 | Scan | barcode-detector | 3.2 |
 | Gambar QR | uqr | 0.1 |
 | Tes | Vitest, Playwright | 5.1, 1.66 |
-| Aplikasi Notif | Kotlin, tanpa pustaka tambahan | ditentukan di tahap 4 |
+| Aplikasi Notif | Java, tanpa pustaka tambahan. Android 7 ke atas | Android Gradle Plugin 8.13 |
 | Tempat jalan | VPS Jakarta, Docker Compose, Caddy | |
 
 Versi dicek di npm pada tanggal di atas dan dikunci di `package-lock.json`.
@@ -49,8 +49,8 @@ Keputusannya:
 3. Pilihan lain adalah Neon berbayar. Kalau menyala terus, sekitar 180 CU-jam x $0,106 ditambah penyimpanan, kira-kira Rp360.000 per bulan
    sebelum pajak. Lebih mahal dari VPS yang sudah mencakup database.
 
-Supaya pindahnya mudah, tidak ada fitur khusus Neon yang dipakai. Tanda hidup dari aplikasi Notif disimpan di memori server, bukan di database,
-supaya database bisa tidur.
+Supaya pindahnya mudah, tidak ada fitur khusus Neon yang dipakai. Tanda hidup dari aplikasi Notif masuk ke database
+tiap 15 menit, jadi di Neon gratis database lebih sering terbangun. Di VPS tidak berpengaruh.
 
 Alamat database berisi kata sandi. Disimpan di file `.env` dan di server, tidak pernah di repositori atau di chat.
 
@@ -85,7 +85,7 @@ Aturan yang dijaga database, bukan hanya oleh kode:
 | Kecepatan, satu warung | 1.554 transaksi per detik di komputer uji |
 
 Uji pertama menemukan kesalahan: dua kiriman kembar di saat yang sama memunculkan error. Kunci utamanya sudah diganti, dan ujinya lolos.
-Uji ini belum memakai Neon sungguhan. Jarak ke Singapura akan membuat tiap transaksi lebih lambat, jadi diukur lagi di tahap 1.
+Uji ini belum memakai Neon sungguhan. Jarak ke Singapura akan membuat tiap transaksi lebih lambat, jadi diukur lagi saat Neon disambungkan.
 
 ## Kunci dua lapis
 
@@ -95,33 +95,32 @@ Uji ini belum memakai Neon sungguhan. Jarak ke Singapura akan membuat tiap trans
 
 Yang masih harus dijaga: pemilik server dan pemegang alamat database bisa melihat semuanya. Karena itu akses keduanya dibatasi.
 
-Seseorang bisa memasukkan QRIS milik warung lain untuk menghalangi warung itu mencoba gratis. Karena itu perlu halaman admin kecil untuk
-melepas QRIS setelah pemiliknya menghubungi bantuan.
+Seseorang bisa memasukkan QRIS milik warung lain untuk menghalangi warung itu mencoba gratis. Pemilik aslinya menghubungi bantuan, lalu
+QRIS-nya dilepas dengan `npm run admin -- lepas-qris ISI_QR`.
 
 ## Alamat server
 
+Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecuali didaftarkan sebagai pengecualian di file itu.
+
 | Alamat | Siapa | Saat terkunci |
 |---|---|---|
-| `POST /api/masuk`, `GET /api/masuk/:kode` | Semua | Terbuka |
-| `POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
-| `POST /api/midtrans` | Midtrans, tanda tangan diperiksa dan statusnya ditanya ulang | Terbuka |
+| `/api/masuk/...` | Semua. Tiket WhatsApp, daftar warung, dan tautan undangan | Terbuka |
+| `GET, POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
+| `POST /api/midtrans` | Midtrans, statusnya ditanyakan ulang ke Midtrans | Terbuka |
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |
-| `POST /api/aktivasi` | Pemilik | Terbuka |
-| `POST /api/warung` | Pemilik | Terbuka |
-| `POST /api/pin` | Kasir | Tertutup |
-| `GET, POST, PATCH /api/barang`, `POST /api/stok`, `GET /api/katalog/:kode` | Kasir. Harga beli dan hapus hanya pemilik | Tertutup |
-| `PUT, GET /api/barang/:id/foto` | Kasir | Tertutup |
-| `POST /api/transaksi`, `GET /api/transaksi` | Kasir | Tertutup |
-| `POST /api/transaksi/:id/dicek` | Kasir, untuk QRIS yang dicek manual | Tertutup |
+| `GET, POST /api/aktivasi` | Perangkat yang sudah masuk | Terbuka |
+| `GET /api/orang`, `POST /api/pin`, `POST /api/ganti-orang` | Perangkat | Tertutup |
+| `/api/barang`, `/api/barang/:id/foto`, `/api/katalog/:kode`, `/api/stok` | Kasir. Harga beli dan hapus hanya pemilik | Tertutup |
+| `/api/transaksi`, `/api/transaksi/:id`, `.../dicek` | Kasir | Tertutup |
 | `POST /api/transaksi/:id/batal` | Pemilik | Tertutup |
-| `GET, POST /api/kasbon`, `POST /api/kasbon/:id/bayar` | Kasir | Tertutup |
-| `POST /api/shift/buka`, `POST /api/shift/tutup`, `POST /api/kas-keluar` | Kasir | Tertutup |
-| `GET /api/laporan` | Kasir melihat laci, pemilik melihat omzet dan laba | Tertutup |
-| `GET, POST /api/kasir`, `PATCH /api/pengaturan` | Pemilik | Tertutup |
-| `POST /api/uang-masuk` | Aplikasi Notif, ditandatangani | Tertutup |
-| `GET /api/kabar` | Perangkat, sambungan tetap (Server-Sent Events) | Tertutup, langsung diputus |
+| `/api/kasbon`, `/api/kasbon/:id`, `.../utang`, `.../bayar` | Kasir | Tertutup |
+| `/api/shift`, `/api/shift/tutup`, `/api/kas-keluar` | Kasir | Tertutup |
+| `GET /api/uang-masuk` | Kasir | Tertutup |
+| `/api/laporan`, `/api/setoran`, `/api/kasir`, `/api/undangan`, `/api/perangkat/keluarkan`, `/api/warung`, `/api/qris`, `/api/notif` | Pemilik | Tertutup |
+| `POST /api/notif/sambung`, `POST /api/notif/hidup`, `POST /api/uang-masuk` | Aplikasi Notif, memakai kunci HP itu sendiri | Tertutup |
 
-Kabar ke layar dikirim dari memori server, karena servernya hanya satu.
+Layar QRIS menanyakan statusnya tiap 2,5 detik selama menunggu uang. Rencana awalnya sambungan tetap (Server-Sent Events), tapi bertanya
+berkala lebih sederhana dan lebih tahan internet yang putus-sambung.
 
 ## Alur jualan
 
@@ -150,18 +149,23 @@ Situs dan aplikasi memakai satu domain: `kaswar.my.id` dan `kaswar.my.id/app`.
 - Selesai ditekan dua kali, internet putus di tengah, dan dua kasir menjual barang yang sama.
 - QRIS buatan server dibaca pembaca QR lain dan dicoba dengan aplikasi bank.
 
-## Keadaan tahap 1
+## Keadaan sekarang
 
-Sudah jadi: jual tunai, scan kamera dan alat scan, keranjang, isi stok, barang baru dan ubah barang, foto barang, daftar belanja,
-riwayat, dan pembatalan oleh pemilik. Pemeriksa kunci 30 hari sudah jalan di server dan di database.
+Kode tahap 1 sampai 5 sudah ditulis dan lolos tes otomatis: 28 tes server dan database, 19 alur layar yang masing-masing dijalankan di ukuran HP
+dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
 
-Yang sengaja masih sementara:
+| Bagian | Kode | Yang masih harus disambungkan atau dicoba |
+|---|---|---|
+| Daftar dan masuk lewat WhatsApp | Selesai | Akun WhatsApp Cloud API dan nomor khusus |
+| Aktivasi Rp99.000 | Selesai | Akun Midtrans, mulai dari sandbox |
+| Jualan, stok, label QR, kasbon, shift, laporan | Selesai | Kamera di HP Android dan iPhone sungguhan |
+| QRIS bernominal | Selesai, QR-nya terbaca pembaca QR lain | Bayar sungguhan dari beberapa aplikasi bank |
+| Kaswar Notif | Selesai, dicoba mengirim ke server lokal | HP Android sungguhan, **tulisan notifikasi asli dari tiap penyedia QRIS**, kunci tanda tangan APK |
+| Struk | Selesai | Printer Bluetooth 58 mm sungguhan |
+| Landing page, panduan, syarat, privasi | Selesai | Domain, nomor bantuan (`VITE_WA_BANTUAN`), dan syaratnya dibaca pemilik usaha |
+| Server, backup, pemantau | Belum | Tahap 6 |
 
-- Masuk memakai tautan dari `npm run warung-uji`, diganti verifikasi WhatsApp dan PIN di tahap 2.
-- Tombol Bayar Rp99.000 di popup kunci belum tersambung ke Midtrans, dikerjakan di tahap 2.
-- Shift dibuka otomatis dengan uang awal 0, layarnya dibuat di tahap 3.
-
-Belum diuji: database Neon sungguhan, kamera HP sungguhan, dan iPhone. Kamera diuji dengan video berisi barcode di Chromium.
+Pembaca notifikasi baru diuji dengan kalimat karangan. Kalau tulisannya tidak jelas, aplikasi memilih diam dan kasir mengecek manual.
 
 ## Sumber
 

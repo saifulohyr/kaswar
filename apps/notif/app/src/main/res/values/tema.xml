@@ -1,0 +1,1 @@
+<resources><style name="Tema" parent="android:Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#B01F18</item><item name="android:windowBackground">@android:color/white</item></style></resources>

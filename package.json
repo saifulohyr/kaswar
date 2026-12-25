@@ -3,17 +3,19 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.23.4"
   },
   "workspaces": [
     "apps/server",
+    "apps/situs",
     "apps/web",
     "packages/*"
   ],
   "scripts": {
     "dev:web": "npm run dev -w @kaswar/web",
+    "dev:situs": "npm run dev -w @kaswar/situs",
     "dev:server": "npm run dev -w @kaswar/server",
-    "build": "npm run build -w @kaswar/web",
+    "build": "npm run build -w @kaswar/web && npm run build -w @kaswar/situs",
     "start": "npm start -w @kaswar/server",
     "db": "npm run db -w @kaswar/server",
     "warung-uji": "npm run warung-uji -w @kaswar/server",

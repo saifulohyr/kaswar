@@ -144,7 +144,7 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
     await muat(page);
   }
   await page.goto('/app/menu/notif');
-  await page.getByRole('button', { name: 'Sambungkan HP' }).click();
+  await page.getByRole('button', { name: 'Sambungkan HP', exact: true }).click();
   await page.goto((await page.getByRole('link', { name: 'HP ini yang menerima' }).getAttribute('href'))!);
   await page.reload();
   await expect(page.getByRole('link', { name: '2. Sambungkan HP ini' })).toHaveAttribute('href', /^intent:\/\/sambung\?server=http.*&kunci=[\w-]{43}#Intent;scheme=kaswarnotif;/);

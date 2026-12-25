@@ -1,0 +1,8 @@
+---
+import Nav from '../../tata/Nav.astro';
+import Tata from '../../tata/Tata.astro';
+const tulisan = Object.values(import.meta.glob<{ url: string; frontmatter: { judul: string; jelas: string } }>('./*.md', { eager: true }));
+---
+<Tata judul="Panduan mengurus warung | Kaswar" jelas="Panduan singkat untuk warung: mencatat kasbon, menerima QRIS dengan nominal terisi, dan menghitung setoran tiap shift.">
+<main class="pita baca"><Nav /><h1>Panduan mengurus warung</h1><div class="dft">{tulisan.map(t => <a href={t.url}><b>{t.frontmatter.judul}</b><span>{t.frontmatter.jelas}</span></a>)}</div></main>
+</Tata>

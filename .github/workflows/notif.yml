@@ -1,0 +1,21 @@
+name: Aplikasi Notif
+on:
+  push: { paths: ['apps/notif/**', '.github/workflows/notif.yml'] }
+  pull_request: { paths: ['apps/notif/**', '.github/workflows/notif.yml'] }
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: gradle testDebugUnitTest lintDebug assembleDebug
+        working-directory: apps/notif
+      # APK uji. Yang untuk warung harus ditandatangani dengan kunci sendiri, dikerjakan saat pemasangan server.
+      - uses: actions/upload-artifact@v4
+        with: { name: kaswar-notif-uji, path: apps/notif/app/build/outputs/apk/debug/app-debug.apk }

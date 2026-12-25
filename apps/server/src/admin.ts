@@ -1,4 +1,5 @@
 // Perintah untuk mencoba dan membantu pelanggan, langsung ke database. Hanya bisa dijalankan pemegang DATABASE_URL.
+import { bacaQris } from '@kaswar/inti/qris';
 import { terimaKode } from './akun.ts';
 import { db } from './db.ts';
 
@@ -11,7 +12,15 @@ const warung = async (sql: string, wa: string) => {
 if (perintah === 'wa' && nomor(b)) console.log(await terimaKode(a, { wa: nomor(b), bsuid: null }) ? 'Kode diterima. Lihat lagi aplikasinya.' : 'Kode tidak ditemukan atau sudah lewat 15 menit.');
 else if (perintah === 'habiskan' && a) await warung(`mulai_gratis = now() - interval '31 days', aktif_pada = null`, a);
 else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif_pada, now())', a);
-else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
+else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar
+  const q = bacaQris(a);
+  if ('salah' in q) console.log(q.salah);
+  else {
+    const { rows } = await db.query<{ nama: string }>('update warung set qris_isi = null, qris_id = null where qris_id = $1 and aktif_pada is null returning nama', [q.id]);
+    console.log(rows.length ? `QRIS dilepas dari: ${rows.map(r => r.nama).join(', ')}` : 'Tidak ada warung gratis yang memakai QRIS itu.');
+  }
+} else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
 npm run admin -- habiskan 08123456789   habiskan masa gratisnya, untuk mencoba kuncinya
-npm run admin -- aktifkan 08123456789   aktifkan tanpa Midtrans, misalnya dibayar langsung`);
+npm run admin -- aktifkan 08123456789   aktifkan tanpa Midtrans, misalnya dibayar langsung
+npm run admin -- lepas-qris ISI_QR      lepaskan QRIS dari warung lain yang belum bayar`);
 await db.end();

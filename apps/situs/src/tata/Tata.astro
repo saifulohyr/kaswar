@@ -1,0 +1,16 @@
+---
+import '@fontsource-variable/host-grotesk';
+import '../gaya.css';
+interface Props { judul: string; jelas: string; data?: object[] }
+const { judul, jelas, data } = Astro.props;
+const alamat = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/', Astro.site), gambar = new URL('/bagikan.jpg', Astro.site);
+---
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{judul}</title><meta name="description" content={jelas}><link rel="canonical" href={alamat}>
+<link rel="icon" href="/ikon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple.png"><meta name="theme-color" content="#ff5147"><link rel="sitemap" href="/sitemap-index.xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Kaswar"><meta property="og:locale" content="id_ID"><meta property="og:title" content={judul}><meta property="og:description" content={jelas}><meta property="og:url" content={alamat}><meta property="og:image" content={gambar}><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+{data && <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replace(/</g, '\\u003c')} />}
+</head><body><slot />
+<footer class="pita kaki"><div><span>Kaswar, kasir warung.</span><a href="/panduan">Panduan</a><a href="/syarat">Syarat</a><a href="/privasi">Privasi</a><a href="/app/">Masuk</a></div></footer>
+</body></html>

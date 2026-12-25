@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test as dasar, type Page } from '@playwright/test';
 import { db } from '../../server/src/db.ts';
+import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import { hp } from './hp.ts';
 import { buatWarung, CONTOH } from '../../server/src/warung-uji.ts';
 
@@ -18,6 +21,11 @@ const stok = async (w: W, nama: string) => (await db.query('select stok from bar
 const jumlahTransaksi = async (w: W) => (await db.query('select count(*)::int n from transaksi where warung_id = $1', [w.id])).rows[0].n;
 const barang = (page: Page, nama: string) => page.locator('.gd button', { hasText: nama });
 const muat = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const bacaQr = async (gambar: string) => {
+  const wasm = readFileSync(fileURLToPath(import.meta.resolve('zxing-wasm/reader/zxing_reader.wasm')));
+  prepareZXingModule({ overrides: { wasmBinary: wasm.buffer as ArrayBuffer } });
+  return (await readBarcodes(Buffer.from(gambar.split(',')[1]!, 'base64')))[0]?.text;
+};
 const alatScan = async (page: Page, kode: string) => page.keyboard.type(kode + '\n', { delay: 2 });
 
 test('jual tunai: ketuk, bayar, kembalian, stok berkurang', async ({ page, w }) => {
@@ -174,4 +182,30 @@ test('habis 30 hari: terkunci saat itu juga, menghapus popup tidak membuka data'
   await page.goto('/app/jual').catch(() => {});
   await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
   expect(await jumlahTransaksi(w)).toBe(0);
+});
+
+test('barang tanpa barcode dibuatkan label QR, lalu labelnya bisa di-scan untuk jualan', async ({ page, w, isMobile }) => {
+  await masuk(page, w.kasir);
+  await page.goto('/app/stok');
+  await page.getByRole('button', { name: /Label QR/ }).click();
+  await page.getByRole('button', { name: /Beras.*Buat/ }).click();
+  await expect(page.getByRole('img', { name: 'Label Beras' })).toBeVisible();
+  await muat(page);
+  const { kode } = (await db.query(`select kode from barang where warung_id = $1 and nama = 'Beras'`, [w.id])).rows[0];
+  expect(kode).toMatch(/^KW-[0-9A-F]{8}$/);
+  expect(await page.evaluate(async () => { // gambarnya dibaca pembaca QR sungguhan
+    const svg = document.querySelector('.lembar svg')!, i = new Image(), c = document.createElement('canvas'), x = c.getContext('2d')!;
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', '300'); svg.setAttribute('height', '300');
+    i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.outerHTML); await i.decode();
+    c.width = c.height = 340; x.fillStyle = '#fff'; x.fillRect(0, 0, 340, 340); x.drawImage(i, 20, 20); return c.toDataURL();
+  }).then(bacaQr)).toBe(kode);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.lembar figure')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cetak label' })).toBeHidden();
+  expect((await page.pdf({ format: 'A4' })).toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1); // tidak ada halaman kosong
+  await page.emulateMedia({ media: 'screen' });
+  await page.goto('/app/jual');
+  await expect(barang(page, 'Beras')).toBeVisible();
+  await alatScan(page, kode);
+  await expect(isMobile ? page.locator('.kr') : page.getByLabel('Jumlah Beras')).toBeVisible();
 });

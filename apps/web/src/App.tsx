@@ -14,7 +14,7 @@ import { BayarKasbon, Kasbon, Orang, OrangBaru, UbahOrang } from './layar/Kasbon
 import { Kasir, KasirBaru, Menu, UbahKasir, Warung } from './layar/Menu.tsx';
 import { DetailTransaksi, Riwayat } from './layar/Riwayat.tsx';
 import { Scan } from './layar/Scan.tsx';
-import { Belanja, Stok } from './layar/Stok.tsx';
+import { Belanja, Label, Stok } from './layar/Stok.tsx';
 import { Beranda, BukaShift, KasKeluar, Laporan, LayarShift, Setoran } from './layar/Uang.tsx';
 
 const mq = matchMedia('(min-width:1000px)');
@@ -58,6 +58,7 @@ function Isi({ pemilik }: { pemilik: boolean }) {
     <Route path="/stok">{stok(null)}</Route>
     <Route path="/stok/scan">{stok(<Scan key="stok" mode="stok" />)}</Route>
     <Route path="/stok/belanja">{stok(<Belanja />)}</Route>
+    <Route path="/stok/label">{stok(<Label />)}</Route>
     <Route path="/stok/baru">{stok(<BarangBaru />)}</Route>
     <Route path="/stok/:id">{p => stok(<UbahBarang key={p.id} id={p.id} />)}</Route>
     <Route path="/beranda">{beranda(null)}</Route>
