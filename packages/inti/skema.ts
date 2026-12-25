@@ -48,6 +48,7 @@ export const catatUtang = z.object({ id: z.uuid(), jumlah: uang.min(1) });
 export const bayarKasbon = catatUtang.extend({ cara: z.enum(['tunai', 'qris']) });
 
 export const RENTANG = ['hari', 'minggu', 'bulan'] as const;
+export const tanggal = z.iso.date().nullable();
 export const ZONA = ['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura'] as const;
 export const pasangQris = z.object({ isi: z.string().max(512) });
 export const uangMasuk = z.object({ id: z.uuid(), jumlah: uang.min(1), waktu: z.number().int() });
