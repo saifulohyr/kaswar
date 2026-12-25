@@ -20,7 +20,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Tahap | Hasil | Status |
 |---|---|---|
 | 1. Perencanaan dan kebutuhan | Dokumen ini | Draf, menunggu persetujuan |
-| 2. Desain UI | File Figma: fondasi, 17 layar HP, 7 layar desktop, landing page | Draf, menunggu persetujuan |
+| 2. Desain UI | File Figma: fondasi, 17 layar HP, 7 layar desktop, 4 layar aplikasi notifikasi, landing page | Draf, menunggu persetujuan |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
