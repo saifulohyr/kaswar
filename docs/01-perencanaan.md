@@ -92,7 +92,9 @@ stateDiagram-v2
   menolak kecuali status warung, pembayaran, dan keluar akun. Menghapus popup lewat browser tidak membuka data.
 - Status berubah jadi aktif hanya dari notifikasi payment gateway yang tanda tangannya sah.
   Tombol "Cek lagi" menanyakan ulang ke gateway, tidak mengaktifkan sendiri.
-- Pengingat dikirim 7, 3, dan 1 hari sebelum habis.
+- **Tidak ada pengingat** sebelum masa gratis habis: tidak ada hitung mundur, spanduk, atau pesan. Popup langsung
+  muncul setelah hari ke-30. Aturan 30 hari lalu Rp99.000 tetap ditulis di landing page dan layar daftar, dan
+  tanggal berakhirnya bisa dilihat di Menu > Aktivasi.
 - Pemilik melihat tombol bayar. Kasir melihat tombol untuk mengabari pemilik.
 - Data warung terkunci tidak dihapus.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.
