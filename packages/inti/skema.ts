@@ -56,6 +56,7 @@ const pin = z.string().regex(/^\d{4}$/);
 export const daftar = z.object({ warung: teks(60), alamat: z.string().trim().max(120), pemilik: teks(30), pin });
 export const masukWarung = z.object({ pin_baru: pin.optional() });
 export const undangan = z.object({ kunci: z.string().min(20).max(100) });
+export const jawabGoogle = z.object({ code: z.string().min(1).max(2000), state: z.string().min(1).max(200) });
 export const pakaiPin = z.object({ kasir_id: z.uuid(), pin });
 export const kasirBaru = z.object({ nama: teks(30), pin });
 export const ubahKasir = z.object({ pin });
@@ -77,8 +78,10 @@ type Peran = 'pemilik' | 'kasir';
 /** orang dan peran kosong: HP sudah tersambung ke warung, tapi belum ada yang memasukkan PIN. */
 export type Status = { terbuka: boolean; warung: string; alamat: string; orang: string | null; peran: Peran | null; qris: boolean; /** Notifikasi uang masuk terpasang dan masih memberi kabar. */ notif: boolean };
 export type Orang = { id: string; nama: string; peran: Peran };
-export type Tunggu = { keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null };
-export type DataWarung = { nama: string; alamat: string; wa: string | null; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
+/** Cara masuk yang sudah dipasang di server ini. */
+export type Cara = { google: boolean; wa: boolean };
+export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
+export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
 export type Aktivasi = { lunas: boolean; qr: string | null; habis: string | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;

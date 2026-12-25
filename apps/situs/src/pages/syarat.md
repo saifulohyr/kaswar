@@ -6,7 +6,7 @@ tanggal: 2026-12-25
 ---
 ## Masa gratis
 
-Setiap nomor WhatsApp mendapat satu masa gratis selama 30 hari untuk satu warung. Semua fitur terbuka sejak hari pertama.
+Setiap akun pemilik mendapat satu masa gratis selama 30 hari untuk satu warung. Semua fitur terbuka sejak hari pertama.
 
 ## Setelah 30 hari
 
@@ -24,7 +24,7 @@ Kaswar memakai QRIS milik warungmu sendiri. Uang pembeli masuk langsung ke akunm
 
 ## Tanggung jawabmu
 
-- Menjaga PIN dan nomor WhatsApp pemilik.
+- Menjaga PIN dan akun Google atau nomor WhatsApp pemilik.
 - Memasang hanya QRIS milik warungmu sendiri.
 - Meminta izin sebelum mencatat nomor WhatsApp orang yang kasbon.
 

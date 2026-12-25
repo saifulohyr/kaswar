@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import type { Orang, Tunggu } from '@kaswar/inti/skema';
+import type { Cara, Orang, Status, Tunggu } from '@kaswar/inti/skema';
 import { api, klien } from '../api.ts';
 import { Ikon, kabari, Kepala, Keterangan, Qr, Tombol, useKerja } from '../komponen.tsx';
 
@@ -14,19 +14,39 @@ export function BelumMasuk() {
   const { data, error, refetch } = useTiket();
   if (!data) return error ? <Pesan judul={error.message}><Tombol t="Coba lagi" tekan={() => refetch()} /></Pesan> : <div className="ms" />;
   if (data.keadaan === 'tunggu') return <TungguWa t={data} />;
-  if (data.keadaan === 'cocok') return data.warung ? <Sambungkan /> : <Daftar />;
-  return <Selamat />;
+  if (data.keadaan === 'cocok') return data.warung ? <Sambungkan /> : <Daftar email={data.email} />;
+  return <Selamat cara={data.cara} />;
 }
 
 const useTiket = () => useQuery({ queryKey: ['tiket'], queryFn: () => api<Tunggu>('GET', '/masuk/tunggu'), staleTime: 0, refetchInterval: q => (q.state.data?.keadaan === 'tunggu' ? 2500 : false) });
 const mulai = async () => klien.setQueryData(['tiket'], await api<Tunggu>('POST', '/masuk/mulai'));
-const batal = () => klien.setQueryData<Tunggu>(['tiket'], { keadaan: 'kosong' });
+const batal = () => klien.setQueryData<Tunggu>(['tiket'], t => t && { keadaan: 'kosong', cara: t.cara });
 
-function Selamat() {
+// --- Google: halaman ini ditinggalkan, lalu Google mengembalikan pemakai ke /app/google ---
+
+export const keGoogle = async () => { location.href = (await api<{ url: string }>('POST', '/masuk/google/mulai')).url; };
+let lupaPin = false;
+/** Tujuannya terlihat dari keadaan HP: belum tersambung berarti masuk, belum PIN berarti lupa PIN, pemilik berarti menyambungkan akunnya. */
+export async function kembaliDariGoogle() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
+  history.replaceState(null, '', import.meta.env.BASE_URL);
+  if (!code || !state) return kabari('Masuk lewat Google dibatalkan.');
+  try {
+    await api('POST', '/masuk/google', { code, state });
+    const s = await api<Status>('GET', '/status').catch(() => null);
+    if (s?.peran === 'pemilik') { history.replaceState(null, '', `${import.meta.env.BASE_URL}menu/warung`); await api('POST', '/warung/google'); kabari('Akun Google tersambung'); }
+    else lupaPin = !!s && !s.peran;
+  } catch (e) { kabari((e as Error).message); }
+}
+export const TombolGoogle = ({ t = 'Lanjut dengan Google', mati, tekan }: { t?: string; mati: boolean; tekan: () => void }) => <button type="button" className="goo" disabled={mati} onClick={tekan}>
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>{t}</button>;
+
+function Selamat({ cara }: { cara: Cara }) {
   const [jalan, kerja] = useKerja();
   return <main className="ms slm"><img className="lgo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Kaswar" /><img src={gb('gas')} alt="" />
     <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp99.000, sekali bayar seumur hidup.</p>
-    <Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></main>;
+    {cara.google ? <><TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />{cara.wa && <Tombol jenis="sk pol" t="Pakai WhatsApp" mati={jalan} tekan={() => kerja(mulai)} />}</>
+      : <><Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></>}</main>;
 }
 
 function TungguWa({ t }: { t: Extract<Tunggu, { keadaan: 'tunggu' }> }) {
@@ -51,11 +71,12 @@ export const IsiPin = ({ label, n, ubah }: { label: string; n: string; ubah: (s:
   <label>{label}<input inputMode="numeric" autoComplete="off" value={n} onChange={e => ubah(angkaPin(e.target.value))} placeholder="4 angka" /></label>
 );
 
-function Daftar() {
+function Daftar({ email }: { email: string | null }) {
   const [f, setF] = useState({ warung: '', alamat: '', pemilik: '', pin: '' }), [jalan, kerja] = useKerja();
   const isi = (x: Partial<typeof f>) => setF({ ...f, ...x }), siap = f.warung.trim() && f.pemilik.trim() && f.pin.length === 4;
   const kirim = (e: FormEvent) => { e.preventDefault(); if (siap) void kerja(async () => { await api('POST', '/masuk/daftar', f); kabari('Selamat datang, semua fitur gratis 30 hari'); await segarkanStatus(); }); };
   return <Halaman><form className="pan" onSubmit={kirim} autoComplete="off"><div className="a"><Kepala judul="Warungmu" tutup={batal} /><div className="px fm">
+    {email && <p className="s">Akun Google: <b>{email}</b>. Sudah pernah daftar pakai akun lain? Tekan kembali, lalu pilih akun itu.</p>}
     <label>Nama warung<input value={f.warung} maxLength={60} onChange={e => isi({ warung: e.target.value })} placeholder="Contoh: Warung Bu Sitti" /></label>
     <label>Alamat singkat<input value={f.alamat} maxLength={120} onChange={e => isi({ alamat: e.target.value })} placeholder="Boleh kosong" /></label>
     <label>Namamu<input value={f.pemilik} maxLength={30} onChange={e => isi({ pemilik: e.target.value })} placeholder="Nama pemilik" /></label>
@@ -67,8 +88,8 @@ function Daftar() {
 /** HP sudah tersambung, tinggal memilih orang dan memasukkan PIN. */
 export function SiapaJaga({ warung }: { warung: string }) {
   const { data, error, refetch } = useQuery({ queryKey: ['orang'], queryFn: () => api<Orang[]>('GET', '/orang') });
-  const [siapa, setSiapa] = useState<Orang>(), [lupa, setLupa] = useState(false);
-  if (lupa) return <LupaPin tutup={() => { batal(); setLupa(false); }} />;
+  const [siapa, setSiapa] = useState<Orang>(), [lupa, setLupa] = useState(lupaPin);
+  if (lupa) return <LupaPin tutup={() => { batal(); lupaPin = false; setLupa(false); }} />;
   if (siapa) return <Pin o={siapa} tutup={() => setSiapa(undefined)} lupa={() => setLupa(true)} />;
   return <Halaman><section className="pan"><div className="a"><Kepala judul={warung} /><div className="px"><h2 className="bs siapa">Siapa yang jaga?</h2>
     {data ? <div className="or">{data.map(o => <button key={o.id} onClick={() => setSiapa(o)}><span className="av">{inisial(o.nama)}</span><b>{o.nama}</b>{o.peran === 'pemilik' ? 'Pemilik' : 'Kasir'}</button>)}</div>
@@ -103,10 +124,11 @@ function Pin({ o, tutup, lupa }: { o: Orang; tutup: () => void; lupa: () => void
 function LupaPin({ tutup }: { tutup: () => void }) {
   const { data } = useTiket(), [pin, setPin] = useState(''), [jalan, kerja] = useKerja();
   if (data?.keadaan === 'tunggu') return <TungguWa t={data} />;
+  if (data?.keadaan === 'cocok' && !data.warung) return <Pesan judul="Akun ini belum punya warung"><Tombol t="Coba akun lain" tekan={batal} /></Pesan>;
   if (data?.keadaan === 'cocok') return <Halaman><section className="pan"><div className="a"><Kepala judul="PIN baru" tutup={tutup} /><div className="px fm"><IsiPin label={`PIN baru pemilik ${data.warung ?? ''}`} n={pin} ubah={setPin} /></div></div>
     <div className="kk"><Tombol t="Simpan" mati={pin.length < 4 || jalan} tekan={() => kerja(async () => { await api('POST', '/masuk/warung', { pin_baru: pin }); await klien.invalidateQueries(); })} /></div></section></Halaman>;
-  return <Halaman><section className="pan"><div className="a"><Kepala judul="Lupa PIN" tutup={tutup} /><div className="px"><p>Kirim satu kode dari WhatsApp pemilik, lalu buat PIN baru.</p></div></div>
-    <div className="kk"><Tombol t="Lanjut" mati={jalan} tekan={() => kerja(mulai)} /></div></section></Halaman>;
+  return <Halaman><section className="pan"><div className="a"><Kepala judul="Lupa PIN" tutup={tutup} /><div className="px"><p>{data?.cara.google ? 'Masuk pakai akun Google pemilik, lalu buat PIN baru.' : 'Kirim satu kode dari WhatsApp pemilik, lalu buat PIN baru.'}</p></div></div>
+    <div className="kk">{data?.cara.google && <TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />}{data && (data.cara.wa || !data.cara.google) && <Tombol jenis={data.cara.google ? 'sk' : 'tb'} t={data.cara.google ? 'Pakai WhatsApp' : 'Lanjut'} mati={jalan} tekan={() => kerja(mulai)} />}</div></section></Halaman>;
 }
 
 export const Pesan = ({ judul, children }: { judul: string; children?: ReactNode }) => <main className="ms tengah"><img src={gb('gas')} alt="" /><h1>{judul}</h1>{children}</main>;

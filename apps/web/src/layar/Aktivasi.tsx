@@ -29,7 +29,7 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
   const [th, setTh] = useState(1);
   const tanya = [['Beneran tidak bayar lagi?', 'Benar. Satu warung cukup bayar Rp99.000 satu kali, lalu dipakai seumur hidup.'],
     ...(sampai ? [['Harus bayar sekarang?', `Tidak harus. Gratis sampai ${new Date(sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}, setelah itu aplikasi terkunci sampai dibayar.`]] : []),
-    ['Kalau ganti HP?', 'Tetap aktif. Masuk saja pakai WhatsApp yang sama.'], ['Punya dua warung?', 'Tiap warung Rp99.000, juga sekali bayar.']];
+    ['Kalau ganti HP?', 'Tetap aktif. Masuk saja pakai akun yang sama.'], ['Punya dua warung?', 'Tiap warung Rp99.000, juga sekali bayar.']];
   return <section className="pan"><div className="a">
     <div className="biru lgn"><Kepala judul="Aktivasi" tutup={tutup} /><div className="px"><p className="hd">Sekali bayar,<br />seumur hidup</p><img src={gb('koin')} alt="" /><small>cuma</small><div className="bs"><Argo n={HARGA} dariNol /></div><p className="kc">Untuk {warung} dan semua kasirnya.</p></div></div>
     <div className="lb px">

@@ -61,6 +61,6 @@ export function Printer() {
 }
 
 const TANYA = [['QRIS sudah dibayar tapi layar belum selesai', 'Cek uangnya di aplikasi QRIS, lalu tekan Sudah dicek.'], ['Salah memasukkan barang', 'Buka Riwayat, pilih transaksinya, lalu minta pemilik membatalkan.'],
-  ['Internet mati', 'Aplikasi butuh internet untuk jualan. Keranjangmu tetap ada, tekan Selesai lagi setelah tersambung.'], ['Ganti HP', 'Masuk pakai nomor WhatsApp yang sama. Datanya tetap ada.'], ['Lupa PIN', 'Kasir minta pemilik menggantinya di Menu, Kasir. Pemilik menekan Lupa PIN di layar PIN.']] as const;
+  ['Internet mati', 'Aplikasi butuh internet untuk jualan. Keranjangmu tetap ada, tekan Selesai lagi setelah tersambung.'], ['Ganti HP', 'Masuk pakai akun yang sama. Datanya tetap ada.'], ['Lupa PIN', 'Kasir minta pemilik menggantinya di Menu, Kasir. Pemilik menekan Lupa PIN di layar PIN.']] as const;
 export const Bantuan = () => <section className="pan"><div className="a"><Kepala judul="Bantuan" balik="/menu" /><div className="px"><div className="tny">{TANYA.map(([a, b]) => <p key={a}><b>{a}</b>{b}</p>)}</div></div></div>
   {import.meta.env.VITE_WA_BANTUAN && <div className="kk"><a className="tb" target="_blank" rel="noreferrer" href={`https://wa.me/${import.meta.env.VITE_WA_BANTUAN}`}>Tanya lewat WhatsApp</a></div>}</section>;

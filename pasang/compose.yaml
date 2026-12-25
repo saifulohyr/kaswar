@@ -19,6 +19,9 @@ services:
     build: { context: .., dockerfile: pasang/Dockerfile, target: aplikasi, args: { VITE_WA_BANTUAN: '${VITE_WA_BANTUAN:-}' } }
     environment: # hanya yang dipakai. Sandi pusat database dan sandi cadangan tidak sampai ke sini
       DATABASE_URL: 'postgresql://kaswar:${SANDI_DB}@db:5432/kaswar'
+      ALAMAT: 'https://${DOMAIN}'
+      GOOGLE_ID: '${GOOGLE_ID:-}'
+      GOOGLE_RAHASIA: '${GOOGLE_RAHASIA:-}'
       WA_NOMOR: '${WA_NOMOR:-}'
       WA_RAHASIA: '${WA_RAHASIA:-}'
       WA_TOKEN: '${WA_TOKEN:-}'

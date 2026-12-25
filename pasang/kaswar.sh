@@ -33,6 +33,8 @@ SANDI_PUSAT=$(acak)
 SANDI_CADANGAN=$(acak)
 
 # Diisi saat akunnya sudah ada, lalu jalankan: kaswar perbarui
+GOOGLE_ID=
+GOOGLE_RAHASIA=
 WA_NOMOR=
 WA_RAHASIA=
 WA_TOKEN=
@@ -82,6 +84,19 @@ perbarui() {
   fi
 }
 
+# Mengisi kunci masuk Google tanpa membuka .env. Rahasianya tidak tampil saat ditempel.
+google() {
+  local id rahasia baru=$RUMAH/.env.baru
+  read -rp 'Tempel Client ID, lalu Enter: ' id </dev/tty
+  [[ $id =~ ^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$ ]] || gagal 'Client ID berakhiran .apps.googleusercontent.com. Salin lagi dari Google.'
+  read -rsp 'Tempel Client secret, lalu Enter (tidak akan terlihat): ' rahasia </dev/tty; echo
+  [[ $rahasia =~ ^[A-Za-z0-9_-]{10,}$ ]] || gagal 'Client secret kosong atau tidak lengkap. Salin lagi dari Google.'
+  ( umask 077; grep -v '^GOOGLE_' "$RUMAH/.env" >"$baru"; printf '\nGOOGLE_ID=%s\nGOOGLE_RAHASIA=%s\n' "$id" "$rahasia" >>"$baru" )
+  mv "$baru" "$RUMAH/.env"
+  dc up -d --wait
+  periksa
+}
+
 pulihkan() {
   local f=${1:-}
   [[ -n $f && -e $RUMAH/cadangan/$f ]] || { ls -1t "$RUMAH/cadangan"; gagal 'tulis nama file cadangannya, salah satu dari daftar di atas.'; }
@@ -104,11 +119,12 @@ utama() {
     pasang) pasang "$@" ;;
     perbarui) perbarui "$@" ;;
     periksa) periksa ;;
+    google) google ;;
     admin) dc exec -T aplikasi node src/admin.ts "$@" ;;
     cadangkan) dc exec -T cadangan bash /cadangan.sh sekali ;;
     pulihkan) pulihkan "$@" ;;
     log) dc logs --tail 100 "${1:-aplikasi}" ;;
-    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | admin ... | cadangkan | pulihkan FILE | log' ;;
+    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | admin ... | cadangkan | pulihkan FILE | log' ;;
   esac
 }
 utama "$@"

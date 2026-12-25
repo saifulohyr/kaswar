@@ -60,7 +60,7 @@ test('daftar lewat WhatsApp, lalu masuk lagi dari HP lain', async () => {
   expect((await a('POST', '/api/masuk/daftar', DATA)).status).toBe(401); // kodenya belum dikirim
   const kode = await verifikasi(a, { from: wa, from_user_id: 'ID.' + wa });
   await kirimWa(kode, { from: nomor() }); // pengirim kedua tidak bisa merebut
-  expect((await a('GET', '/api/masuk/tunggu')).isi).toEqual({ keadaan: 'cocok', warung: null });
+  expect((await a('GET', '/api/masuk/tunggu')).isi).toEqual({ cara: { google: false, wa: true }, keadaan: 'cocok', warung: null, email: null });
   expect((await a('POST', '/api/masuk/daftar', DATA)).status).toBe(204);
   expect((await a('GET', '/api/status')).isi).toEqual({ terbuka: true, warung: 'Warung Bu Sitti', alamat: '', orang: 'Bu Sitti', peran: 'pemilik', qris: false, notif: false });
   expect((await a('POST', '/api/masuk/daftar', DATA)).status).toBe(401); // tiket sekali pakai
@@ -68,7 +68,7 @@ test('daftar lewat WhatsApp, lalu masuk lagi dari HP lain', async () => {
 
   const b = hp();
   await verifikasi(b, { from: wa, from_user_id: 'ID.' + wa });
-  expect((await b('GET', '/api/masuk/tunggu')).isi).toEqual({ keadaan: 'cocok', warung: 'Warung Bu Sitti' });
+  expect((await b('GET', '/api/masuk/tunggu')).isi).toMatchObject({ keadaan: 'cocok', warung: 'Warung Bu Sitti' });
   expect((await b('POST', '/api/masuk/daftar', DATA)).isi.galat).toBe('sudah_punya');
   expect((await b('POST', '/api/masuk/warung', {})).status).toBe(204);
   expect((await b('GET', '/api/status')).isi.peran).toBeNull();

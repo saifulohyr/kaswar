@@ -6,7 +6,7 @@ tanggal: 2026-12-25
 ---
 ## Yang disimpan
 
-- **Pemilik:** nomor WhatsApp atau id WhatsApp, nama, serta nama dan alamat warung.
+- **Pemilik:** id akun Google dan alamat email, atau nomor WhatsApp dan id WhatsApp, sesuai cara masuk yang dipilih. Juga nama, serta nama dan alamat warung.
 - **Kasir:** nama dan PIN. PIN disimpan dalam bentuk acak yang tidak bisa dibaca kembali.
 - **Catatan warung:** barang, foto barang, transaksi, stok, shift, dan isi QRIS warung.
 - **Orang yang kasbon:** nama, nomor WhatsApp kalau diisi, jumlah utang, dan janji bayarnya.
@@ -21,7 +21,8 @@ Hanya untuk menjalankan aplikasi. Data warungmu tidak dijual dan tidak dipakai u
 
 ## Pihak lain yang terlibat
 
-- WhatsApp, untuk memastikan nomor pemilik saat masuk.
+- Google, untuk memastikan akun pemilik saat masuk. Kaswar hanya meminta id akun dan alamat email, tidak bisa membuka Gmail, kontak, atau Drive.
+- WhatsApp, untuk memastikan nomor pemilik kalau masuk lewat WhatsApp.
 - Midtrans, untuk pembayaran aktivasi.
 - Penyedia server tempat data disimpan.
 

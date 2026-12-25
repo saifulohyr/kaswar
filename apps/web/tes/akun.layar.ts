@@ -91,3 +91,25 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await expect(kasir.getByRole('link', { name: 'Kabari pemilik' })).toBeVisible();
   await kasir.context().close();
 });
+
+test('Google: tombolnya membuka Google, lalu kembali ke formulir daftar', async ({ page }) => {
+  // Google-nya dipalsukan di browser. Pemeriksaan jawabannya diuji di google.test.ts.
+  const cara = { google: true, wa: false };
+  let kembali: unknown, sudah = false;
+  const cocok = { cara, keadaan: 'cocok', warung: null, email: 'sitti@contoh.test' };
+  await page.route('**/api/masuk/tunggu', r => r.fulfill({ json: sudah ? cocok : { cara, keadaan: 'kosong' } }));
+  await page.route('**/api/masuk/google/mulai', r => r.fulfill({ json: { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=s' } }));
+  await page.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/html', body: '<a href="http://localhost:3100/app/google?code=k&state=s">Pilih akun</a>' }));
+  await page.route('**/api/masuk/google', r => { kembali = r.request().postDataJSON(); sudah = true; return r.fulfill({ json: cocok }); });
+  await page.goto('/app/');
+  await expect(page.getByRole('button', { name: 'Pakai WhatsApp' })).toHaveCount(0);
+  await muat(page);
+  await page.getByRole('button', { name: 'Lanjut dengan Google' }).click();
+  await page.getByRole('link', { name: 'Pilih akun' }).click();
+  await expect(page.getByText('sitti@contoh.test')).toBeVisible();
+  await expect(page.getByLabel('Nama warung')).toBeVisible();
+  expect(kembali).toEqual({ code: 'k', state: 's' });
+  expect(new URL(page.url()).search).toBe('');
+  await page.goto('/app/google?error=access_denied');
+  await expect(page.getByText('Masuk lewat Google dibatalkan.')).toBeVisible();
+});
