@@ -14,6 +14,8 @@ Akibatnya:
 - Tanpa internet, aplikasi tidak bisa dipakai jualan.
 - Kalau server mati, semua warung berhenti bersamaan. Karena itu backup dan pemulihan dikerjakan sebelum rilis, bukan sesudahnya.
 
+Rancangan database, alamat server, dan versi teknologi ada di `docs/03-desain-teknis.md`.
+
 ## Susunan
 
 ```mermaid
@@ -40,8 +42,8 @@ warung dibaca.
 | Landing page dan artikel | Astro, hasilnya HTML jadi | Cepat dibuka dan langsung terbaca Google |
 | Tampilan | CSS dari prototipe | Desain sudah jadi |
 | Server | Node.js + Hono | Kecil dan mudah dites |
-| Database | PostgreSQL, data dipisah per warung (RLS) | Uang, stok, dan kasbon disimpan dalam satu transaksi database |
-| Kabar langsung ke layar | Server-Sent Events + LISTEN/NOTIFY | Tidak perlu layanan tambahan |
+| Database | PostgreSQL. Neon gratis selama pembuatan, lalu di VPS mulai warung kedua. Data dipisah per warung (RLS) | Uang, stok, dan kasbon disimpan dalam satu transaksi database |
+| Kabar langsung ke layar | Server-Sent Events | Tidak perlu layanan tambahan |
 | Tempat jalan | Satu VPS di Jakarta (2 vCPU, 4 GB), Docker Compose, Caddy | Tagihan tetap, dekat dengan pemakai, bisa pindah penyedia |
 | Backup | Backblaze B2, terenkripsi | 10 GB pertama gratis, terpisah dari server utama |
 | Scan | BarcodeDetector, cadangan ZXing | Gratis |
@@ -128,6 +130,7 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Kebutuhan | Biaya | Catatan |
 |---|---|---|
 | Repositori GitHub | Rp0 | Sudah ada |
+| Database Neon | Rp0 | Paket gratis. Batasnya dijelaskan di `docs/03-desain-teknis.md` |
 | HP dan laptop | Rp0 | Pakai yang ada. Untuk Notif harus Android |
 | Midtrans mode uji | Rp0 | Pembayaran pura-pura untuk pengujian |
 
