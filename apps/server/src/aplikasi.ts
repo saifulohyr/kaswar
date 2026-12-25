@@ -9,6 +9,7 @@ import * as aktivasi from './aktivasi.ts';
 import * as barang from './barang.ts';
 import { Tolak } from './galat.ts';
 import { batasi } from './batasi.ts';
+import { db } from './db.ts';
 import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, notifHidup, notifMasuk, type Masuk, type Perangkat } from './perangkat.ts';
 import * as kasbon from './kasbon.ts';
 import * as laporan from './laporan.ts';
@@ -26,7 +27,7 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 // HP tersambung, warung terbuka, dan PIN sudah dimasukkan.
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
   'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
-  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/midtrans'];
+  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/midtrans', 'GET /api/sehat'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
 const TANPA_PIN = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'];
 
@@ -95,6 +96,8 @@ app.post('/api/keluar', async c => {
   deleteCookie(c, KUKI, kuki);
   return c.body(null, 204);
 });
+// Ditanya Docker dan pemantau dari luar. Database ikut dicek.
+app.get('/api/sehat', async c => { await db.query('select 1'); return c.json({ sehat: true }); });
 app.get('/api/status', async c => c.json(await status(c.var.hp)));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
