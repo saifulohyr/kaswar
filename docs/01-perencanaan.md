@@ -14,6 +14,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
 | Notifikasi uang masuk | Aplikasi Android kecil meneruskan notifikasi QRIS ke kasir. Kasir tetap bisa mengecek manual |
 | Perangkat | HP dan laptop/tablet, didesain sekaligus |
+| Gaya visual | Gaya dompet digital, huruf Host Grotesk, ikon Phosphor, gambar barang 3D. Bukan biru. Prototipe: `docs/gaya/dompet.html`. Warna utama belum dipilih (kuning, merah, pink, atau limau) |
 
 ## Tahapan (SDLC)
 
