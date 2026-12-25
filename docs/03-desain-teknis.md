@@ -163,7 +163,7 @@ dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
 | Kaswar Notif | Selesai, dicoba mengirim ke server lokal | HP Android sungguhan, **tulisan notifikasi asli dari tiap penyedia QRIS**, kunci tanda tangan APK |
 | Struk | Selesai | Printer Bluetooth 58 mm sungguhan |
 | Landing page, panduan, syarat, privasi | Selesai | Domain, nomor bantuan (`VITE_WA_BANTUAN`), dan syaratnya dibaca pemilik usaha |
-| Server, backup, pemantau | Belum | Tahap 6 |
+| Server dan cadangan | Selesai, dicoba dari server kosong. Caranya di `docs/04-server.md` | VPS sungguhan, penyimpanan cadangan di luar VPS, dan pemantau |
 
 Pembaca notifikasi baru diuji dengan kalimat karangan. Kalau tulisannya tidak jelas, aplikasi memilih diam dan kasir mengecek manual.
 

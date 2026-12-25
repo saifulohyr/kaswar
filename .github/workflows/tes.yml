@@ -23,3 +23,14 @@ jobs:
       - run: npm run tes
       - run: npx playwright install --with-deps chromium
       - run: npm run tes:layar
+  pasang: # bahan server harus bisa dibangun dan menyala dari nol
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          printf 'DOMAIN=kaswar.localhost\nSANDI_DB=uji1\nSANDI_PUSAT=uji2\nSANDI_CADANGAN=uji3\n' > .env
+          dc="docker compose --env-file .env -f pasang/compose.yaml"
+          $dc build -q && $dc up -d --wait
+          curl -fksS --retry 5 --retry-all-errors https://kaswar.localhost/api/sehat
+          $dc exec -T cadangan bash /cadangan.sh sekali

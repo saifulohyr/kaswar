@@ -35,6 +35,7 @@ karena browser hanya mengizinkan kamera di alamat https.
 | `apps/server` | Server: Node.js, Hono. Rancangan database di `apps/server/db` |
 | `apps/situs` | Landing page, panduan, syarat, privasi: Astro |
 | `apps/notif` | Kaswar Notif, aplikasi Android pembaca notifikasi uang masuk: Java |
+| `pasang` | Pemasangan di VPS. Caranya di `docs/04-server.md` |
 | `packages/inti` | Hitungan uang, QRIS, struk, dan bentuk data yang dipakai bersama |
 | `docs` | Perencanaan, teknologi dan biaya, desain teknis, prototipe, logo |
 
