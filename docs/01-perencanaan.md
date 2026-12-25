@@ -21,10 +21,10 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 
 | Tahap | Hasil | Status |
 |---|---|---|
-| 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Teknologi dan biaya menunggu persetujuan |
+| 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: data di HP kasir, server kecil di Cloudflare |
 | 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
-| 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
+| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
 | 6. Rilis | Domain, hosting, akun payment gateway | Belum |
 | 7. Pemeliharaan | Backup harian, pemantauan error, bantuan WhatsApp | Belum |
@@ -36,7 +36,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 
 ## Fitur versi pertama
 
-1. **Akun**: daftar dengan nama warung, nomor WhatsApp (verifikasi OTP), dan PIN. Pemilik menambah kasir.
+1. **Akun**: daftar dengan nama warung, nomor WhatsApp (diverifikasi), dan PIN. Pemilik menambah kasir.
 2. **Kasir**: cari barang, scan barcode, keranjang, harga eceran (kilo, sachet, renceng).
 3. **Pembayaran**: tunai dengan tombol pecahan uang, QRIS milik warung dengan nominal terisi otomatis, kasbon.
 4. **Kasbon**: utang per orang, janji bayar, bayar sebagian, pengingat WhatsApp.
@@ -114,8 +114,8 @@ stateDiagram-v2
 
 ### Saat offline
 
-Server memberi izin offline bertanda tangan yang berlaku paling lama 3 hari dan tidak pernah melewati
-akhir masa gratis. Kalau izin habis, aplikasi harus online dulu. Jam HP yang dimundurkan dideteksi dari
+Server memberi izin offline bertanda tangan. Saat masa gratis berlaku paling lama 3 hari dan tidak pernah melewati
+hari ke-30. Untuk warung yang sudah bayar berlaku 30 hari. Kalau izin habis, aplikasi harus online dulu. Jam HP yang dimundurkan dideteksi dari
 waktu server terakhir. Pada data yang sudah tersimpan di HP, cara ini mempersulit kecurangan, bukan menjamin 100%.
 
 ## QRIS untuk pembeli di kasir
@@ -155,50 +155,19 @@ dipasang di HP penerima notifikasi QRIS (biasanya HP pemilik).
 Batasannya:
 
 - Hanya Android. iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain.
-- HP itu harus menyala, online, dan tidak dimatikan penghemat baterai. Kalau lebih dari 5 menit tidak memberi
+- HP itu harus menyala, online, dan tidak dimatikan penghemat baterai. Kalau lebih dari 45 menit tidak memberi
   kabar, kasir melihat peringatan untuk mengecek manual.
 - Tulisan notifikasi berbeda di tiap penyedia QRIS dan bisa berubah. Mulai dari satu atau dua penyedia, lalu tambah.
 - Google Play meninjau ketat izin akses notifikasi, jadi siapkan juga pemasangan lewat APK dari situs sendiri.
 - Kalau penyedia QRIS punya notifikasi resmi ke server (webhook), pakai itu karena lebih andal.
 
-## Rancangan data awal
-
-- `warung`: nama, mulai_gratis, aktif_pada, isi_qris_statis
-- `pengguna`: warung, nama, nomor_wa, pin_hash, peran
-- `barang`: warung, nama, barcode, satuan dasar, stok, harga_beli
-- `katalog_barang`: barcode, nama, satuan (dipakai bersama semua warung)
-- `satuan_jual`: barang, nama (sachet, renceng), isi, harga_jual
-- `transaksi` dan `transaksi_item`: harga disalin saat jual, supaya laporan lama tidak ikut berubah
-- `pelanggan` dan `mutasi_kasbon`: utang (+) dan bayar (−)
-- `mutasi_stok`: jual, beli, koreksi
-- `shift`: kasir, kas awal, kas akhir, selisih
-- `kas_keluar`: shift, keterangan, jumlah
-- `uang_masuk`: warung, HP pengirim, nominal, waktu, transaksi (boleh kosong)
-- `hp_notifikasi`: warung, nama, kunci, terakhir_aktif
-- `pembayaran_aktivasi`: warung, id gateway, status, dibayar_pada
-
-Uang disimpan sebagai bilangan bulat rupiah. Setiap tabel dibatasi per warung.
-
-## Teknologi dan biaya
+## Teknologi, data, tahap pembuatan, dan biaya
 
 Lihat `docs/02-teknologi-dan-biaya.md`. Halaman dengan simulasi: `docs/biaya/index.html`.
 
-## Urutan pembuatan
-
-1. Akun, warung, barang
-2. Kasir tunai dan stok
-3. QRIS pembeli, dicek manual
-4. Kasbon
-5. Laporan dan shift
-6. Aktivasi dan kunci
-7. Notifikasi uang masuk (aplikasi Android)
-8. Mode offline dan struk
-9. Landing page
-10. Uji coba di beberapa warung, lalu rilis
-
 ## Risiko
 
-- **Biaya jalan terus, pemasukan sekali.** Server, OTP, dan pesan WhatsApp dibayar tiap bulan, sedangkan tiap
+- **Biaya jalan terus, pemasukan sekali.** Domain dan server dibayar terus, sedangkan tiap
   warung membayar satu kali. Tentukan arti "selamanya" di halaman Syarat, dan kirim pengingat kasbon lewat
   tautan WhatsApp dari HP pemilik supaya tidak ada biaya per pesan.
 - **Kunci penuh membuat warung tidak bisa melihat catatan kasbonnya.** Aturannya ditulis jelas di landing page

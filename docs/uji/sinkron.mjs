@@ -1,0 +1,22 @@
+// Simulasi ide sinkron, bukan kode aplikasi. Jalankan: node --no-warnings docs/uji/sinkron.mjs
+// 3 perangkat jualan sambil offline, kirim ulang dan urutannya diacak. Hasil akhirnya harus sama dan benar.
+import {DatabaseSync} from 'node:sqlite';import {randomUUID as U} from 'node:crypto';import assert from 'node:assert/strict';
+let r=1;const rnd=()=>(r=(r*48271)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
+class Server{constructor(){this.db=new DatabaseSync(':memory:');this.db.exec('create table catatan(urut integer primary key autoincrement,id text not null unique,isi text not null)');this.tulis=0}
+ terima(L){for(const c of L){const x=this.db.prepare('insert or ignore into catatan(id,isi) values(?,?)').run(c.id,JSON.stringify(c));if(x.changes)this.tulis+=2}}
+ sejak(n){return this.db.prepare('select urut,isi from catatan where urut>? order by urut').all(n).map(x=>({...JSON.parse(x.isi),urut:x.urut}))}}
+class HP{constructor(n){this.n=n;this.antre=[];this.resmi=[];this.cur=0}
+ catat(j,d){this.antre.push({id:U(),hp:this.n,jenis:j,...d})}
+ kirim(s,putus){const L=[...this.antre];s.terima(L);if(putus)return;const B=s.sejak(this.cur);for(const c of B){this.resmi.push(c);this.cur=c.urut}const ada=new Set(B.map(c=>c.id));this.antre=this.antre.filter(c=>!ada.has(c.id))}
+ hitung(){const stok={},utang={},harga={},batal=new Set();let uang=0;const S=[...this.resmi,...this.antre],T=new Map(S.filter(c=>c.jenis==='jual').map(c=>[c.id,c]));
+ for(const c of S){if(c.jenis==='stok')stok[c.b]=(stok[c.b]||0)+c.n;if(c.jenis==='harga')harga[c.b]=c.h;const f=(t,k)=>{for(const[b,n]of t.item)stok[b]=(stok[b]||0)-n*k;uang+=t.total*k;if(t.orang)utang[t.orang]=(utang[t.orang]||0)+t.total*k};if(c.jenis==='jual')f(c,1);if(c.jenis==='batal'&&T.has(c.t)&&!batal.has(c.t)){batal.add(c.t);f(T.get(c.t),-1)}if(c.jenis==='bayar')utang[c.orang]=(utang[c.orang]||0)-c.n}
+ const s=o=>Object.fromEntries(Object.entries(o).sort());return{stok:s(stok),utang:s(utang),harga:s(harga),uang}}}
+let kejadian=0;for(let u=0;u<200;u++){const s=new Server,H=['Ani','Fajar','laptop'].map(n=>new HP(n));const asli={stok:{},utang:{},uang:0},sdh=new Set();const jual=[];
+ for(let i=0;i<120;i++){const h=pick(H),x=rnd();kejadian++;if(x<.6){const item=[[pick(['mi','kopi','telur']),1+Math.floor(rnd()*4)]],total=item[0][1]*1000,orang=rnd()<.2?pick(['Rahmat','Joko']):null;h.catat('jual',{item,total,orang});jual.push(h.antre.at(-1));asli.stok[item[0][0]]=(asli.stok[item[0][0]]||0)-item[0][1];asli.uang+=total;if(orang)asli.utang[orang]=(asli.utang[orang]||0)+total}
+ else if(x<.72){const b=pick(['mi','kopi','telur']),n=10;h.catat('stok',{b,n});asli.stok[b]=(asli.stok[b]||0)+n}else if(x<.8)h.catat('harga',{b:pick(['mi','kopi']),h:Math.floor(rnd()*9e3)});else if(x<.86){const o=pick(['Rahmat','Joko']);h.catat('bayar',{orang:o,n:500});asli.utang[o]=(asli.utang[o]||0)-500}
+ else if(x<.92&&jual.length){const t=pick(jual);const hh=[h,pick(H)];for(const q of hh)q.catat('batal',{t:t.id});if(!sdh.has(t.id)){sdh.add(t.id);for(const[b,n]of t.item)asli.stok[b]+=n;asli.uang-=t.total;if(t.orang)asli.utang[t.orang]-=t.total}}
+ if(rnd()<.25)pick(H).kirim(s,rnd()<.4)}
+ for(let k=0;k<2;k++)for(const h of H)h.kirim(s);const A=H.map(h=>h.hitung());assert.deepEqual(A[0],A[1]);assert.deepEqual(A[1],A[2]);const so=o=>Object.fromEntries(Object.entries(o).sort());assert.deepEqual(A[0].stok,so(asli.stok));assert.deepEqual(A[0].utang,so(asli.utang));assert.equal(A[0].uang,asli.uang);assert(H.every(h=>!h.antre.length))}
+console.log('lolos: 200 putaran,',kejadian,'kejadian, 3 perangkat');
+// ukuran di server per warung per tahun, 50 transaksi/hari x 3 barang
+import {tmpdir} from 'node:os';const f=tmpdir()+'/ukur-toko-madura.db';import {rmSync,statSync,readFileSync} from 'node:fs';import {gzipSync} from 'node:zlib';rmSync(f,{force:true});const d=new DatabaseSync(f);d.exec('create table catatan(urut integer primary key,id blob not null unique,jenis int,hp int,orang int,waktu int,isi text)');const q=d.prepare('insert into catatan(id,jenis,hp,orang,waktu,isi) values(?,?,?,?,?,?)');d.exec('begin');for(let i=0;i<365*50;i++)q.run(Buffer.from(U().replaceAll('-',''),'hex'),1,1,1,1.8e9+i*1700,JSON.stringify({c:'T',t:36000,d:50000,i:[[7+i%90,2,3500],[14+i%50,1,2000],[21+i%30,1,15000]]}));d.exec('commit');d.exec('vacuum');d.close();const by=statSync(f).size;console.log('setahun',(by/1e6).toFixed(1),'MB,',(by/365/50).toFixed(0),'byte/transaksi, 90 hari',(by/365*90/1e6).toFixed(2),'MB, gzip',(gzipSync(readFileSync(f)).length/1e6).toFixed(2),'MB');rmSync(f)
