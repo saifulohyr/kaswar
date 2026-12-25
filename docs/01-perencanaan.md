@@ -21,7 +21,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 
 | Tahap | Hasil | Status |
 |---|---|---|
-| 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: data di HP kasir, server kecil di Cloudflare |
+| 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: full online, semua data di server |
 | 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Belum |
@@ -112,11 +112,12 @@ stateDiagram-v2
 - "Seumur hidup" berarti selama warung itu memakai Toko Madura dan layanannya berjalan. Tulis ini di halaman Syarat.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.
 
-### Saat offline
+- Mendaftar ulang dengan nomor baru dipersulit: QRIS yang sudah dipakai warung lain ditolak sampai warung barunya bayar.
 
-Server memberi izin offline bertanda tangan. Saat masa gratis berlaku paling lama 3 hari dan tidak pernah melewati
-hari ke-30. Untuk warung yang sudah bayar berlaku 30 hari. Kalau izin habis, aplikasi harus online dulu. Jam HP yang dimundurkan dideteksi dari
-waktu server terakhir. Pada data yang sudah tersimpan di HP, cara ini mempersulit kecurangan, bukan menjamin 100%.
+### Saat internet putus
+
+Aplikasi butuh internet dan tidak punya mode offline, supaya kuncinya tidak bisa diakali. Isi keranjang tetap ada, dan
+menekan Selesai lagi setelah tersambung tidak membuat transaksi ganda.
 
 ## QRIS untuk pembeli di kasir
 
@@ -128,7 +129,7 @@ waktu server terakhir. Pada data yang sudah tersimpan di HP, cara ini mempersuli
 4. Begitu uang masuk, kasir mendapat notifikasi dan transaksi selesai otomatis. Kalau notifikasi tidak datang,
    kasir mengecek sendiri lalu menekan "Sudah dicek, uang masuk". Stok baru berkurang setelah transaksi selesai.
 
-Prosesnya berjalan di perangkat kasir, jadi QR tetap bisa dibuat saat aplikasi offline.
+QR dibuat di server, jadi ikut berhenti saat warung terkunci.
 
 Batasannya:
 
