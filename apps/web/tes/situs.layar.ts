@@ -25,7 +25,7 @@ test('semua halaman di sitemap terbuka, dan tidak ada tautan mati', async ({ pag
     await page.goto(h);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://kaswar.my.id' + h);
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /.{40,170}/);
-    for (const a of await page.locator('a[href^="/"]').evaluateAll(x => x.map(e => e.getAttribute('href')!.split('#')[0]))) tautan.add(a || '/');
+    for (const a of await page.locator('a[href^="/"]').evaluateAll(x => x.map(e => e.getAttribute('href')!.split('#')[0]))) { expect(a, h).not.toMatch(/\.html$/); tautan.add(a || '/'); }
   }
   for (const t of tautan) expect((await request.get(t)).status(), t).toBe(200);
   expect((await request.get('/tidak-ada')).status()).toBe(404);

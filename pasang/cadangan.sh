@@ -7,6 +7,7 @@ export RCLONE_CONFIG_JAUH_TYPE=s3 RCLONE_CONFIG_JAUH_PROVIDER=Other RCLONE_CONFI
   RCLONE_CONFIG_JAUH_ACCESS_KEY_ID="${CADANGAN_ID:-}" RCLONE_CONFIG_JAUH_SECRET_ACCESS_KEY="${CADANGAN_KUNCI:-}" RCLONE_S3_NO_CHECK_BUCKET=true
 
 salin() {
+  exec 9>/cadangan/.kunci; flock 9 # jangan bertabrakan dengan yang dijalankan tangan
   f="kaswar-$(date +%Y%m%d-%H%M%S).sql.gz.enc"
   pg_dumpall --clean --if-exists | gzip | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SANDI_CADANGAN -out "/cadangan/$f.belum"
   # Dibuka lagi sampai baris terakhir, supaya salinan yang rusak ketahuan hari ini, bukan saat dibutuhkan.
