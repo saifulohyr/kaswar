@@ -1,21 +1,76 @@
-# Kaswar
+<p align="center">
+  <a href="https://kaswar.my.id"><img src="docs/gambar/banner.webp" alt="Kaswar di laptop dan HP: daftar barang, keranjang, dan uang masuk hari ini" width="100%"></a>
+</p>
 
-Aplikasi kasir untuk warung Madura, dipakai di HP dan laptop. Gratis 30 hari, lalu Rp99.000 sekali bayar per warung.
+<h1 align="center">Kaswar</h1>
 
-Sekarang: **kode semua fiturnya sudah ditulis**, tahap 1 sampai 5 dari 7. Belum siap dipakai warung sungguhan, karena WhatsApp, Midtrans,
-dan servernya belum disambungkan. Daftar lengkapnya di bagian "Keadaan sekarang" di `docs/03-desain-teknis.md`.
+<p align="center">
+  Aplikasi kasir untuk warung Madura. Jualan, kasbon, stok, dan QRIS di satu tempat.<br>
+  Gratis 30 hari, lalu Rp99.000 sekali bayar per warung.
+</p>
+
+<p align="center">
+  <a href="https://kaswar.my.id"><b>Buka kaswar.my.id</b></a> &nbsp;·&nbsp;
+  <a href="#mencoba-di-komputer-sendiri">Coba di komputer</a> &nbsp;·&nbsp;
+  <a href="docs/04-server.md">Pasang di server</a>
+</p>
+
+## Tampilannya
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/gambar/kartu-jual.webp" alt="Layar jual: gambar barang diketuk untuk masuk keranjang"></td>
+    <td width="33%"><img src="docs/gambar/kartu-bayar.webp" alt="Layar bayar tunai: uang pembeli Rp100.000, kembalian Rp44.000"></td>
+    <td width="33%"><img src="docs/gambar/kartu-qris.webp" alt="Layar bayar QRIS dengan nominal yang sudah terisi"></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/gambar/kartu-kasbon.webp" alt="Daftar kasbon dengan janji bayar tiap orang"></td>
+    <td width="33%"><img src="docs/gambar/kartu-stok.webp" alt="Daftar stok dengan tanda habis dan menipis"></td>
+    <td width="33%"><img src="docs/gambar/kartu-laporan.webp" alt="Laporan 7 hari: omzet, laba kotor, dan barang terlaris"></td>
+  </tr>
+</table>
+
+Semua gambar diambil dari aplikasinya langsung, dengan data warung contoh.
+
+## Yang bisa dilakukan
+
+- **Jualan:** ketuk gambar atau scan barcode dengan kamera maupun alat scan. Barang kiloan tinggal diketik beratnya.
+- **Pembayaran:** tunai, QRIS milik warung sendiri, atau kasbon.
+- **Kasbon:** utang per orang, janji bayar, bayar sebagian, dan pengingat lewat WhatsApp.
+- **Stok:** berkurang sendiri saat terjual, lengkap dengan daftar belanja dan label QR untuk barang tanpa barcode.
+- **Shift:** hitung uang laci, kas keluar, dan selisih tiap kasir.
+- **Laporan:** omzet, laba kotor, jam ramai, dan barang terlaris. Hanya pemilik yang bisa membukanya.
+- **Struk:** WhatsApp atau printer Bluetooth 58 mm (belum dicoba ke printer sungguhan).
+
+Jalan di browser HP dan laptop, dan bisa dipasang ke layar utama. Perlu internet saat dipakai.
+
+## Keadaan sekarang
+
+Aplikasinya sudah jalan di [kaswar.my.id](https://kaswar.my.id), tapi **belum siap untuk warung sungguhan**. WhatsApp untuk masuk dan Midtrans untuk
+aktivasi belum disambungkan. Daftar lengkapnya ada di [desain teknis](docs/03-desain-teknis.md).
 
 ## Mencoba di komputer sendiri
 
 Perlu [Node.js](https://nodejs.org) 24 dan database PostgreSQL, misalnya paket gratis [Neon](https://neon.com) region Singapura.
 
-1. `npm install`
-2. Salin `.env.contoh` menjadi `.env`, lalu isi `DATABASE_URL` dengan alamat dari Neon. Jangan dibagikan, isinya kata sandi.
-3. `npm run db` untuk menyiapkan database
-4. `npm run warung-uji` untuk membuat warung contoh. Perintah ini mencetak tautan masuk pemilik dan kasir
-5. `npm run build`, lalu `npm start`, dan buka tautan tadi. Landing page ada di `http://localhost:3000`
+1. Jalankan `npm install`.
+2. Salin `.env.contoh` menjadi `.env`, lalu isi `DATABASE_URL`. Jangan dibagikan, isinya kata sandi.
+3. Siapkan database dan warung contoh. Perintah kedua mencetak tautan masuk pemilik dan kasir.
 
-Mencoba pendaftaran dan pembayaran tanpa akun WhatsApp dan Midtrans:
+   ```sh
+   npm run db
+   npm run warung-uji
+   ```
+
+4. Bangun dan nyalakan, lalu buka tautan tadi.
+
+   ```sh
+   npm run build
+   npm start
+   ```
+
+<details>
+<summary><b>Mencoba daftar dan bayar tanpa akun WhatsApp dan Midtrans</b></summary>
 
 | Perintah | Gunanya |
 |---|---|
@@ -24,26 +79,35 @@ Mencoba pendaftaran dan pembayaran tanpa akun WhatsApp dan Midtrans:
 | `npm run admin -- aktifkan NOMOR` | Mengaktifkan warung yang sudah membayar dengan cara lain |
 | `npm run admin -- lepas-qris ISI_QR` | Melepas QRIS yang dipasang orang lain di warung yang belum bayar |
 
-Mencoba dari HP di WiFi yang sama: ganti `localhost` di tautan dengan alamat IP komputernya. Kamera belum bisa di cara ini,
-karena browser hanya mengizinkan kamera di alamat https.
+</details>
+
+<details>
+<summary><b>Mencoba dari HP di WiFi yang sama</b></summary>
+
+Ganti `localhost` di tautan dengan alamat IP komputernya. Kamera belum bisa di cara ini, karena browser hanya mengizinkan kamera di alamat https.
+
+</details>
 
 ## Isi repositori
 
-| Folder | Isi |
-|---|---|
-| `apps/web` | Aplikasi kasir: React, Vite |
-| `apps/server` | Server: Node.js, Hono. Rancangan database di `apps/server/db` |
-| `apps/situs` | Landing page, panduan, syarat, privasi: Astro |
-| `apps/notif` | Kaswar Notif, aplikasi Android pembaca notifikasi uang masuk: Java |
-| `pasang` | Pemasangan di VPS. Caranya di `docs/04-server.md` |
-| `packages/inti` | Hitungan uang, QRIS, struk, dan bentuk data yang dipakai bersama |
-| `docs` | Perencanaan, teknologi dan biaya, desain teknis, prototipe, logo |
+| Folder | Isi | Dibuat dengan |
+|---|---|---|
+| [`apps/web`](apps/web) | Aplikasi kasir | React, Vite |
+| [`apps/server`](apps/server) | Server dan rancangan database | Node.js, Hono, PostgreSQL |
+| [`apps/situs`](apps/situs) | Landing page, panduan, syarat, privasi | Astro |
+| [`apps/notif`](apps/notif) | Kaswar Notif, pembaca notifikasi uang masuk di Android | Java |
+| [`packages/inti`](packages/inti) | Hitungan uang, QRIS, struk, dan bentuk data bersama | TypeScript |
+| [`pasang`](pasang) | Pemasangan di VPS | Docker, Caddy |
+| [`docs`](docs) | Perencanaan, biaya, desain teknis, prototipe, logo | |
 
-Mulai membaca dari `apps/server/src/aplikasi.ts` (semua alamat server dan pemeriksa kuncinya) dan `apps/web/src/App.tsx` (semua layar).
+Mulai membaca dari [`aplikasi.ts`](apps/server/src/aplikasi.ts) (semua alamat server dan pemeriksa kuncinya) dan [`App.tsx`](apps/web/src/App.tsx) (semua layar).
 
 ## Tes
 
-`npm run cek` memeriksa tipe, `npm run tes` menguji server dan database, `npm run tes:layar` menguji aplikasinya di browser
-(sekali saja sebelumnya: `npx playwright install chromium`). Semua tes memakai `DATABASE_URL`, jadi pakai database uji.
+| Perintah | Yang diperiksa |
+|---|---|
+| `npm run cek` | Tipe |
+| `npm run tes` | Server dan database |
+| `npm run tes:layar` | Aplikasi di browser. Sekali saja sebelumnya: `npx playwright install chromium` |
 
-Aplikasi Android dibangun dan diuji GitHub tiap foldernya berubah. APK ujinya ada di tab Actions, "Aplikasi Notif", bagian Artifacts.
+Semua tes memakai `DATABASE_URL`, jadi pakai database uji. Aplikasi Android diuji GitHub tiap foldernya berubah, dan APK ujinya ada di tab Actions, "Aplikasi Notif", bagian Artifacts.
