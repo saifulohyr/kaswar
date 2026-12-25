@@ -12,6 +12,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Dihitung per | Warung. Semua kasir di warung itu ikut aktif. Cabang kedua = warung baru |
 | Setelah hari ke-30 | Popup menutup semua fitur dan tidak bisa ditutup sampai warung diaktifkan |
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
+| Notifikasi uang masuk | Aplikasi Android kecil meneruskan notifikasi QRIS ke kasir. Kasir tetap bisa mengecek manual |
 | Perangkat | HP dan laptop/tablet, didesain sekaligus |
 
 ## Tahapan (SDLC)
@@ -19,7 +20,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Tahap | Hasil | Status |
 |---|---|---|
 | 1. Perencanaan dan kebutuhan | Dokumen ini | Draf, menunggu persetujuan |
-| 2. Desain UI | File Figma: fondasi, 14 layar HP, 6 layar desktop, landing page | Draf, menunggu persetujuan |
+| 2. Desain UI | File Figma: fondasi, 17 layar HP, 7 layar desktop, landing page | Draf, menunggu persetujuan |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
@@ -78,17 +79,41 @@ waktu server terakhir. Pada data yang sudah tersimpan di HP, cara ini mempersuli
 2. Saat pembeli memilih QRIS, sistem membuat QR baru dari QR itu: tanda statis (tag 01 = 11) diganti dinamis (12),
    nominal belanja disisipkan (tag 54), lalu kode pemeriksa (CRC, tag 63) dihitung ulang.
 3. Pembeli scan, nominalnya sudah terisi, dan uang langsung masuk ke akun QRIS warung. Toko Madura tidak memegang uangnya.
-4. Kasir mengecek uang masuk, lalu menekan "Uang sudah masuk". Stok baru berkurang setelah itu.
+4. Begitu uang masuk, kasir mendapat notifikasi dan transaksi selesai otomatis. Kalau notifikasi tidak datang,
+   kasir mengecek sendiri lalu menekan "Sudah dicek, uang masuk". Stok baru berkurang setelah transaksi selesai.
 
 Prosesnya berjalan di perangkat kasir, jadi QR tetap bisa dibuat saat aplikasi offline.
 
 Batasannya:
 
-- QR ini **tidak memberi kabar** saat dibayar. Kasir perlu cara mengecek uang masuk: akses kasir di aplikasi merchant,
-  atau speaker notifikasi dari penyedia QRIS. Jangan hanya percaya screenshot pembeli.
+- QR ini sendiri **tidak memberi kabar** saat dibayar. Kabarnya datang dari aplikasi notifikasi di bawah.
+  Jangan hanya percaya screenshot pembeli.
 - Saat tutup shift, laporan menampilkan total QRIS per kasir untuk dicocokkan dengan mutasi.
 - Ini bukan QRIS dinamis resmi dari penyedia. Sebelum rilis, periksa syarat penyedia dan coba bayar sungguhan
   dari beberapa aplikasi bank dan e-wallet.
+
+### Notifikasi uang masuk
+
+PWA tidak bisa membaca notifikasi aplikasi lain, jadi perlu aplikasi Android kecil, "Toko Madura Notif", yang
+dipasang di HP penerima notifikasi QRIS (biasanya HP pemilik).
+
+1. Pemilik memberi izin akses notifikasi dan memilih aplikasi QRIS yang dipakai.
+2. Saat notifikasi uang masuk muncul, aplikasi mengambil nominal dan waktunya di HP itu, lalu mengirimnya ke server.
+   Isi notifikasi lain tidak disimpan dan tidak dikirim.
+3. Server mencocokkan nominal dengan tagihan QRIS warung itu yang masih terbuka:
+   - cocok satu: transaksi selesai, kasir melihat notifikasi dan mendengar bunyi;
+   - cocok lebih dari satu (dua pembeli dengan total sama): kasir memilih transaksinya;
+   - tidak cocok: dicatat sebagai uang masuk tanpa transaksi untuk dicek pemilik.
+4. Notifikasi yang sama tidak boleh dihitung dua kali. Tiap kiriman punya id unik dan ditandatangani kunci HP itu.
+
+Batasannya:
+
+- Hanya Android. iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain.
+- HP itu harus menyala, online, dan tidak dimatikan penghemat baterai. Kalau lebih dari 5 menit tidak memberi
+  kabar, kasir melihat peringatan untuk mengecek manual.
+- Tulisan notifikasi berbeda di tiap penyedia QRIS dan bisa berubah. Mulai dari satu atau dua penyedia, lalu tambah.
+- Google Play meninjau ketat izin akses notifikasi, jadi siapkan juga pemasangan lewat APK dari situs sendiri.
+- Kalau penyedia QRIS punya notifikasi resmi ke server (webhook), pakai itu karena lebih andal.
 
 ## Rancangan data awal
 
@@ -100,6 +125,8 @@ Batasannya:
 - `pelanggan` dan `mutasi_kasbon`: utang (+) dan bayar (−)
 - `mutasi_stok`: jual, beli, koreksi
 - `shift`: kasir, kas awal, kas akhir, selisih
+- `uang_masuk`: warung, HP pengirim, nominal, waktu, transaksi (boleh kosong)
+- `hp_notifikasi`: warung, nama, kunci, terakhir_aktif
 - `pembayaran_aktivasi`: warung, id gateway, status, dibayar_pada
 
 Uang disimpan sebagai bilangan bulat rupiah. Setiap tabel dibatasi per warung.
@@ -111,17 +138,20 @@ Uang disimpan sebagai bilangan bulat rupiah. Setiap tabel dibatasi per warung.
 - **PostgreSQL**: transaksi, stok, dan kasbon butuh data yang konsisten.
 - **Midtrans atau Xendit**: hanya untuk aktivasi Rp99.000, supaya warung terbuka otomatis setelah bayar.
 - **QRIS pembeli**: dibuat sendiri dari QR statis warung, tanpa gateway.
+- **Aplikasi Android kecil (Kotlin)**: hanya untuk meneruskan notifikasi uang masuk.
 
 ## Urutan pembuatan
 
 1. Akun, warung, barang
 2. Kasir tunai dan stok
-3. Kasbon
-4. Laporan dan shift
-5. Aktivasi dan kunci
-6. Mode offline dan struk
-7. Landing page
-8. Uji coba di beberapa warung, lalu rilis
+3. QRIS pembeli, dicek manual
+4. Kasbon
+5. Laporan dan shift
+6. Aktivasi dan kunci
+7. Notifikasi uang masuk (aplikasi Android)
+8. Mode offline dan struk
+9. Landing page
+10. Uji coba di beberapa warung, lalu rilis
 
 ## Risiko
 
