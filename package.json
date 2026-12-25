@@ -17,6 +17,7 @@
     "start": "npm start -w @kaswar/server",
     "db": "npm run db -w @kaswar/server",
     "warung-uji": "npm run warung-uji -w @kaswar/server",
+    "admin": "npm run -s admin -w @kaswar/server --",
     "cek": "tsc -p tsconfig.json",
     "tes": "vitest run",
     "tes:layar": "playwright test"

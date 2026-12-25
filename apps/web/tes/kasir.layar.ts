@@ -1,5 +1,6 @@
 import { expect, test as dasar, type Page } from '@playwright/test';
 import { db } from '../../server/src/db.ts';
+import { hp } from './hp.ts';
 import { buatWarung, CONTOH } from '../../server/src/warung-uji.ts';
 
 type W = Awaited<ReturnType<typeof buatWarung>>;
@@ -11,9 +12,8 @@ const test = dasar.extend<{ w: W; galat: string[] }>({
   },
   galat: [async ({ page }, pakai) => { const g: string[] = []; page.on('pageerror', e => g.push(e.message)); await pakai(g); expect(g).toEqual([]); }, { auto: true }],
 });
-test.afterAll(() => db.end());
 
-const masuk = async (page: Page, kunci: string) => { await page.goto(`/app/#kunci=${kunci}`); await expect(page.getByRole('heading', { name: 'Jual apa?' })).toBeVisible(); expect(page.url()).not.toContain('kunci'); };
+const masuk = async (page: Page, kunci: string) => { await hp(page, kunci); await page.goto('/app/'); await expect(page.getByRole('heading', { name: 'Jual apa?' })).toBeVisible(); };
 const stok = async (w: W, nama: string) => (await db.query('select stok from barang where warung_id = $1 and nama = $2', [w.id, nama])).rows[0]?.stok;
 const jumlahTransaksi = async (w: W) => (await db.query('select count(*)::int n from transaksi where warung_id = $1', [w.id])).rows[0].n;
 const barang = (page: Page, nama: string) => page.locator('.gd button', { hasText: nama });
@@ -168,10 +168,10 @@ test('habis 30 hari: terkunci saat itu juga, menghapus popup tidak membuka data'
   await page.getByRole('button', { name: 'Bayar', exact: true }).click();
   await page.getByRole('button', { name: 'Uang pas' }).click();
   await page.getByRole('button', { name: 'Selesai' }).click();
-  await expect(page.getByRole('heading', { name: 'Gratisnya sudah 30 hari' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
   await page.evaluate(() => document.querySelector('.kci')!.remove());
   expect(await page.evaluate(async () => (await fetch('/api/barang')).status)).toBe(402);
   await page.goto('/app/jual').catch(() => {});
-  await expect(page.getByRole('heading', { name: 'Gratisnya sudah 30 hari' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
   expect(await jumlahTransaksi(w)).toBe(0);
 });

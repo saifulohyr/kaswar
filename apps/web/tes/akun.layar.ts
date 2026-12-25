@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomInt } from 'node:crypto';
+import { terimaKode } from '../../server/src/akun.ts';
+import { db } from '../../server/src/db.ts';
+import { buatWarung } from '../../server/src/warung-uji.ts';
+import { hp } from './hp.ts';
+
+const muat = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const kirimKode = async (page: Page, wa: string) => { const k = (await page.locator('.kode').textContent())!.replace(' ', ''); expect(await terimaKode(k, { wa, bsuid: null })).toBe(true); };
+const pin = async (page: Page, p: string) => { for (const a of p) await page.locator('.pn').getByRole('button', { name: a, exact: true }).click(); };
+
+test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async ({ page, browser, baseURL }) => {
+  const wa = '620' + randomInt(1e9, 9e9);
+  await page.goto('/app/');
+  await muat(page);
+  await page.getByRole('button', { name: 'Daftarkan warung' }).click();
+  await expect(page.locator('.kode')).toBeVisible();
+  await page.reload(); // HP memuat ulang setelah pindah ke WhatsApp
+  await kirimKode(page, wa);
+  await page.getByLabel('Nama warung').fill('Warung Bu Sitti');
+  await page.getByLabel('Namamu').fill('Bu Sitti');
+  await page.getByLabel('Buat PIN').fill('4821');
+  await muat(page);
+  await page.getByRole('button', { name: 'Mulai gratis 30 hari' }).click();
+  await expect(page.getByText('Belum ada barang')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: /^Kasir/ }).click();
+  await page.getByRole('button', { name: 'Tambah kasir' }).click();
+  await page.getByLabel('Nama kasir').fill('Dewi');
+  await page.getByLabel(/^PIN/).fill('1111');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await page.getByRole('button', { name: /Sambungkan HP kasir/ }).click();
+  const tautan = decodeURIComponent((await page.getByRole('link', { name: 'Kirim lewat WhatsApp' }).getAttribute('href'))!).match(/http\S+undang=\S+/)![0];
+
+  const dewi = await (await browser.newContext({ baseURL })).newPage();
+  await dewi.goto(tautan);
+  expect(dewi.url()).not.toContain('undang');
+  await dewi.getByRole('button', { name: /Dewi/ }).click();
+  await pin(dewi, '9999');
+  await expect(dewi.getByText('PIN salah.')).toBeVisible();
+  await dewi.keyboard.type('1111', { delay: 80 });
+  await expect(dewi.getByRole('heading', { name: 'Jual apa?' })).toBeVisible();
+  await dewi.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(dewi.getByRole('button', { name: /^Data warung/ })).toHaveCount(0);
+  await dewi.goto('/app/menu/kasir');
+  await expect(dewi.getByRole('heading', { name: 'Menu' })).toBeVisible();
+  await dewi.context().close();
+
+  await page.goto('/app/menu');
+  await page.getByRole('button', { name: /ketuk untuk ganti orang/ }).click();
+  await page.locator('.or').getByRole('button', { name: /Bu Sitti/ }).click();
+  await muat(page);
+  await page.getByRole('button', { name: 'Lupa PIN' }).click();
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await kirimKode(page, wa);
+  await page.getByLabel(/PIN baru pemilik/).fill('2222');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByRole('button', { name: /ketuk untuk ganti orang/ })).toBeVisible();
+});
+
+test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan terbuka setelah lunas', async ({ page, browser, baseURL }) => {
+  const w = await buatWarung('Warung Bu Sitti', 31);
+  await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 99000, '00020101contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
+  // Midtrans disambungkan belakangan, jadi jawabannya dipalsukan di sini. Logikanya diuji di akun.test.ts.
+  let lunas = false;
+  const jawab = () => ({ json: { lunas, qr: lunas ? null : '00020101contoh', habis: null } });
+  await page.route('**/api/aktivasi', r => r.fulfill(jawab()));
+  await hp(page, w.pemilik);
+  await page.goto('/app/stok');
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Lihat yang kamu dapat' }).click();
+  await page.getByRole('button', { name: '3 tahun' }).click();
+  await expect(page.locator('.hrw .baca')).toHaveText('Rp90');
+  await muat(page);
+  await page.getByRole('button', { name: 'Bayar sekali Rp99.000' }).click();
+  await expect(page.getByRole('img', { name: 'QRIS Rp99.000' })).toBeVisible();
+  const unduh = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Simpan gambar QR' }).click();
+  expect((await unduh).suggestedFilename()).toBe('qris-kaswar.png');
+  lunas = true;
+  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
+  await page.getByRole('button', { name: /Cek pembayaran|Mengecek/ }).click();
+  await page.getByRole('button', { name: 'Mulai jualan' }).click();
+  await expect(page.getByRole('heading', { name: 'Stok' })).toBeVisible();
+
+  const x = await buatWarung('Warung lain', 31), kasir = await (await browser.newContext({ baseURL })).newPage();
+  await hp(kasir, x.kasir);
+  await kasir.goto('/app/');
+  await expect(kasir.getByRole('link', { name: 'Kabari pemilik' })).toBeVisible();
+  await kasir.context().close();
+});

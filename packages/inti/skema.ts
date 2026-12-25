@@ -33,13 +33,31 @@ export const jualTunai = z.object({
   isi: z.array(z.object({ barang_id: z.uuid(), jumlah })).min(1).max(200).refine(tanpaKembar, 'Barang kembar'),
 });
 
+const pin = z.string().regex(/^\d{4}$/);
+export const daftar = z.object({ warung: teks(60), alamat: z.string().trim().max(120), pemilik: teks(30), pin });
+export const masukWarung = z.object({ pin_baru: pin.optional() });
+export const undangan = z.object({ kunci: z.string().min(20).max(100) });
+export const pakaiPin = z.object({ kasir_id: z.uuid(), pin });
+export const kasirBaru = z.object({ nama: teks(30), pin });
+export const ubahKasir = z.object({ pin });
+export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().max(120) });
+
+export const HARGA_AKTIVASI = 99_000;
+
+export type Daftar = z.infer<typeof daftar>;
 export type IsiBarang = z.infer<typeof isiBarang>;
 export type BarangBaru = z.infer<typeof barangBaru>;
 export type UbahBarang = z.infer<typeof ubahBarang>;
 export type StokMasuk = z.infer<typeof stokMasuk>;
 export type JualTunai = z.infer<typeof jualTunai>;
 
-export type Status = { terbuka: boolean; warung: string; orang: string; peran: 'pemilik' | 'kasir' };
+type Peran = 'pemilik' | 'kasir';
+/** orang dan peran kosong: HP sudah tersambung ke warung, tapi belum ada yang memasukkan PIN. */
+export type Status = { terbuka: boolean; warung: string; orang: string | null; peran: Peran | null };
+export type Orang = { id: string; nama: string; peran: Peran };
+export type Tunggu = { keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null };
+export type DataWarung = { nama: string; alamat: string; wa: string | null; aktif: boolean; gratis_sampai: string | null };
+export type Aktivasi = { lunas: boolean; qr: string | null; habis: string | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;
   harga: number; harga_beli?: number | null; stok: number; batas_tipis: number; gambar: string | null;

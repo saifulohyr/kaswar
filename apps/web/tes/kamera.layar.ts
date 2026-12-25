@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { chromium, expect, test } from '@playwright/test';
 import { db } from '../../server/src/db.ts';
+import { hp } from './hp.ts';
 import { buatWarung } from '../../server/src/warung-uji.ts';
 
 // Video palsu berisi barcode EAN-13, supaya kamera dan pembacanya benar-benar diuji.
@@ -15,7 +16,6 @@ function videoBarcode(file: string, kode: string) {
   // Terlihat 1 detik, hilang 2 detik, lalu berulang.
   writeFileSync(file, Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\n`), ...Array.from({ length: 30 }, (_, i) => bingkai(i < 10 ? y : kosong)).flat()]));
 }
-test.afterAll(() => db.end());
 
 test('kamera membaca barcode dan menghitungnya sekali tiap muncul', async ({ baseURL }, info) => {
   const file = info.outputPath('barcode.y4m');
@@ -23,7 +23,8 @@ test('kamera membaca barcode dan menghitungnya sekali tiap muncul', async ({ bas
   const w = await buatWarung(), [b] = (await db.query(`insert into barang (warung_id, nama, kode, harga, stok) values ($1, 'Mi goreng', '8990000100010', 3500, 9) returning id`, [w.id])).rows;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`] });
   const page = await (await browser.newContext({ baseURL, permissions: ['camera'], viewport: { width: 412, height: 839 } })).newPage();
-  await page.goto(`/app/#kunci=${w.pemilik}`);
+  await hp(page, w.pemilik, baseURL);
+  await page.goto('/app/');
   await page.getByRole('button', { name: 'Scan barcode' }).click();
   const jumlah = () => page.evaluate(id => JSON.parse(localStorage.getItem('kaswar.belanja') ?? '{}').isi?.[id] ?? 0, b.id as string);
   await expect.poll(jumlah, { timeout: 20_000 }).toBeGreaterThan(0);

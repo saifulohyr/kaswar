@@ -28,3 +28,18 @@ export async function dalamWarung<T>(warung: string, kerja: (k: pg.PoolClient) =
     throw e;
   }
 }
+
+/** Untuk akun dan pembayaran, yang memang di luar data warung. */
+export async function transaksiPusat<T>(kerja: (k: pg.PoolClient) => Promise<T>): Promise<T> {
+  const k = await db.connect();
+  try {
+    await k.query('begin');
+    const hasil = await kerja(k);
+    await k.query('commit');
+    k.release();
+    return hasil;
+  } catch (e) {
+    await k.query('rollback').then(() => k.release(), putus => k.release(putus));
+    throw e;
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { angka, bacaJumlah, kodeBaku, rupiah } from '@kaswar/inti';
 import type { Barang } from '@kaswar/inti/skema';
+import { encode } from 'uqr';
 import { useGambar } from './gambar.ts';
 import { pindah } from './gerak.ts';
 import { IKON } from './ikon.ts';
@@ -22,12 +23,31 @@ export function Argo({ n, dariNol }: { n: number; dariNol?: boolean }) {
   })}</span></span>;
 }
 
-export const Kepala = ({ judul, balik, children }: { judul: string; balik?: string; children?: ReactNode }) => (
-  <div className="at">{balik !== undefined && <button className="bl" onClick={() => pindah(balik)} aria-label="Kembali"><Ikon n="arrow-left" /></button>}<h1>{judul}</h1>{children}</div>
+export const Kepala = ({ judul, balik, tutup, children }: { judul: string; balik?: string; tutup?: () => void; children?: ReactNode }) => (
+  <div className="at">{(balik !== undefined || tutup) && <button type="button" className="bl" onClick={() => (tutup ? tutup() : pindah(balik!))} aria-label="Kembali"><Ikon n="arrow-left" /></button>}<h1>{judul}</h1>{children}</div>
 );
 export const Tombol = ({ t, tekan, mati, jenis = 'tb' }: { t: ReactNode; tekan?: () => void; mati?: boolean; jenis?: string }) => (
   <button className={jenis} onClick={tekan} disabled={mati} type={tekan ? 'button' : 'submit'}>{t}</button>
 );
+/** Menjalankan satu pekerjaan ke server. Kesalahannya langsung dikabarkan. */
+export function useKerja() {
+  const [jalan, setJalan] = useState(false);
+  const kerja = async (f: () => Promise<unknown>) => { setJalan(true); try { await f(); } catch (e) { kabari((e as Error).message); } setJalan(false); };
+  return [jalan, kerja] as const;
+}
+/** Isi berupa alamat https bisa berarti gambar QR jadi dari Midtrans, tandanya simpan terisi. */
+export function Qr({ isi, label, simpan }: { isi: string; label: string; simpan?: string }) {
+  if (simpan && isi.startsWith('https://')) return <img className="qr" src={isi} alt={label} />;
+  const { data, size } = encode(isi, { ecc: 'M', border: 2 });
+  const unduh = () => {
+    const k = 12, c = document.createElement('canvas'), x = c.getContext('2d')!;
+    c.width = c.height = size * k; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+    data.forEach((b, j) => b.forEach((h, i) => { if (h) x.fillRect(i * k, j * k, k, k); }));
+    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = simpan + '.png'; a.click();
+  };
+  return <><div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#111" d={data.map((b, j) => b.map((h, i) => (h ? `M${i} ${j}h1v1h-1z` : '')).join('')).join('')} /></svg></div>
+    {simpan && <button className="sk ikn" onClick={unduh}><Ikon n="download-simple" />Simpan gambar QR</button>}</>;
+}
 export const Keterangan = ({ children }: { children: ReactNode }) => <p className="sr">{children}</p>;
 
 export const Cari = ({ isi, ubah, scan }: { isi: string; ubah: (s: string) => void; scan: string }) => (

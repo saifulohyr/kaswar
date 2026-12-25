@@ -7,17 +7,16 @@ const map = new URL('../db/', import.meta.url);
 export async function pasangDb() {
   const k = await db.connect();
   try {
+    await k.query('begin');
+    await k.query('select pg_advisory_xact_lock(99000)'); // dua server menyala bersamaan bergantian di sini
     await k.query('create table if not exists perubahan (nama text primary key, waktu timestamptz not null default now())');
     for (const nama of (await readdir(map)).filter(n => n.endsWith('.sql')).sort()) {
-      await k.query('begin');
-      await k.query('select pg_advisory_xact_lock(99000)');
       const { rowCount } = await k.query('insert into perubahan (nama) values ($1) on conflict do nothing', [nama]);
-      if (rowCount) {
-        await k.query(await readFile(new URL(nama, map), 'utf8'));
-        console.log('dipasang:', nama);
-      }
-      await k.query('commit');
+      if (!rowCount) continue;
+      await k.query(await readFile(new URL(nama, map), 'utf8'));
+      console.log('dipasang:', nama);
     }
+    await k.query('commit');
   } catch (e) {
     await k.query('rollback');
     throw e;

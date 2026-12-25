@@ -20,7 +20,7 @@ export async function api<T>(method: string, path: string, isi?: unknown): Promi
     if (r.ok) return await r.json();
   } catch { throw new GalatApi('putus', 'Internet terputus. Coba lagi.', true); }
   const g: Galat = await r.json().catch(() => ({ galat: 'server', pesan: 'Server sedang bermasalah. Coba lagi sebentar.' }));
-  if (r.status === 402 || r.status === 401) void klien.invalidateQueries({ queryKey: ['status'] });
+  if (path !== '/status' && ['terkunci', 'belum_masuk', 'belum_pin'].includes(g.galat)) void klien.invalidateQueries({ queryKey: ['status'] });
   throw new GalatApi(g.galat, g.pesan, r.status >= 500);
 }
 
