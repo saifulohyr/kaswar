@@ -22,7 +22,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Tahap | Hasil | Status |
 |---|---|---|
 | 1. Perencanaan dan kebutuhan | Dokumen ini | Draf, menunggu persetujuan |
-| 2. Desain UI | Gaya disetujui. Prototipe 44 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Menunggu persetujuan alur dan menu |
+| 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Menunggu persetujuan alur dan menu |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
@@ -71,6 +71,16 @@ Barcode kemasan hanya berisi **nomor**, bukan nama atau harga. Alurnya:
    Yang dibagikan hanya kode, nama, dan satuan. Harga dan stok tetap milik warung itu.
 4. Barang tanpa barcode (telur, beras kiloan): ketuk gambarnya, atau buat label QR sendiri.
 
+### Gambar barang
+
+1. Ditebak otomatis dari nama atau katalog ("kopi hitam" mendapat gambar kopi).
+2. Tidak ada yang cocok: sistem membuat kemasan berwarna bertulis nama barangnya. Barang tidak pernah tanpa gambar.
+3. Selalu bisa diganti: gambar siap pakai, atau foto sendiri. Pilihan sendiri tidak ditimpa tebakan.
+
+Foto diperkecil di HP sebelum dikirim, supaya hemat kuota. Foto hanya dipakai warung itu, tidak masuk katalog bersama.
+
+### Aturan scan
+
 - Scan memakai kamera HP, atau alat scan USB/Bluetooth di laptop.
 - Semua kasir membaca data barang yang sama. Stok dicatat sebagai mutasi, bukan angka yang ditimpa,
   supaya dua kasir yang jualan bersamaan tidak saling menghapus.
@@ -97,6 +107,9 @@ stateDiagram-v2
   tanggal berakhirnya bisa dilihat di Menu > Aktivasi.
 - Pemilik melihat tombol bayar. Kasir melihat tombol untuk mengabari pemilik.
 - Data warung terkunci tidak dihapus.
+- Halaman Aktivasi menjelaskan isi, biaya setelah bayar (Rp0), dan hitungan per hari: Rp99.000 dibagi lama pemakaian.
+  Halaman ini tetap bisa dibuka saat terkunci.
+- "Seumur hidup" berarti selama warung itu memakai Toko Madura dan layanannya berjalan. Tulis ini di halaman Syarat.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.
 
 ### Saat offline
