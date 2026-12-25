@@ -163,3 +163,19 @@ test('laporan: omzet, laba, terlaris, dan jam setempat', async () => {
     if (r === 'hari') expect(l.grafik.findIndex((g: { jumlah: number }) => g.jumlah)).toBe(Math.floor(Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta' }).slice(0, 2)) / 3));
   }
 });
+
+test('laporan satu tanggal: hanya hari itu, dari 00.00 sampai 23.59 jam setempat', async () => {
+  const w = await buatWarung(), b = await barang(w), o = await orangBaru(w, 'Pak Rahmat');
+  const pada = async (waktu: string, n: number) => { const j = jual(b, n); await lancar(w.kasir, 'POST', '/api/transaksi', j); await db.query('update transaksi set waktu = $2 where warung_id = $3 and id = $1', [j.id, waktu, w.id]); };
+  await pada('2026-03-09T23:59:59+07:00', 1); await pada('2026-03-10T00:00:00+07:00', 2); await pada('2026-03-10T23:59:59+07:00', 4); await pada('2026-03-11T00:00:00+07:00', 8);
+  const bayar = randomUUID(); await lancar(w.kasir, 'POST', '/api/transaksi', jual(b, 1, { cara: 'kasbon', diterima: null, orang_id: o }));
+  await lancar(w.kasir, 'POST', `/api/kasbon/${o}/bayar`, { id: bayar, jumlah: 1000, cara: 'qris' }); await db.query(`update bayar_kasbon set waktu = '2026-03-10T12:00:00+07:00' where id = $1`, [bayar]);
+  const buka = (q: string) => lancar(w.pemilik, 'GET', `/api/laporan?${q}&zona=Asia/Jakarta`), harga = (await buka('rentang=hari&tanggal=2026-03-09')).omzet;
+  const l = await buka('rentang=hari&tanggal=2026-03-10');
+  expect(l).toMatchObject({ omzet: 6 * harga, transaksi: 2, masuk_qris: 1000, laris: [{ jumlah: 6 }] });
+  expect(l.grafik.map((g: { jumlah: number }) => g.jumlah)).toEqual([2 * harga, 0, 0, 0, 0, 0, 0, 4 * harga]);
+  expect((await buka('rentang=minggu&tanggal=2026-03-10')).grafik.at(-2)).toEqual({ label: 'Sen', jumlah: harga });
+  expect((await buka('rentang=hari&tanggal=2026-03-12')).transaksi).toBe(0);
+  expect((await minta(w.pemilik, 'GET', '/api/laporan?tanggal=2026-02-30')).status).toBe(400);
+  expect((await minta(w.kasir, 'GET', '/api/laporan?tanggal=2026-03-10')).status).toBe(403);
+});

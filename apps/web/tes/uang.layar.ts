@@ -96,7 +96,7 @@ test('QRIS: pasang dari foto, selesai sendiri saat uang masuk, dan bisa ganti ca
 test('kasbon: orang baru saat bayar, ingatkan, dan bayar sebagian', async ({ page, w }) => {
   await hp(page, w.kasir);
   await bayar(page, 'Minyak 1 L');
-  await page.getByRole('button', { name: 'Kasbon', exact: true }).last().click();
+  await page.locator('.cara').getByRole('button', { name: 'Kasbon' }).click();
   await expect(page.getByRole('button', { name: /^Catat kasbon/ })).toBeDisabled();
   await page.getByRole('button', { name: /Orang baru/ }).click();
   await page.getByLabel('Nama').fill('Pak Rahmat');
@@ -133,6 +133,19 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
   await page.getByRole('button', { name: 'Struk' }).click();
   expect(decodeURIComponent((await page.getByRole('link', { name: /Kirim struk/ }).getAttribute('href'))!)).toContain('Kembalian                Rp6.500');
   await page.goto('/app/beranda');
+  await expect(page.locator('.biru .baca')).toHaveText('Rp3.500');
+  // Penjualan kemarin dan dua minggu lalu dibuka dari Beranda.
+  const tanggal = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  for (const [n, total] of [[1, 7000], [14, 25000]] as const) await db.query(`insert into transaksi (id, warung_id, shift_id, kasir_id, waktu, cara, status, total) select $1, w.warung_id, w.id, w.kasir_id, $3::timestamptz, 'qris', 'selesai', $4 from shift w where w.warung_id = $2 limit 1`, [randomUUID(), w.id, tanggal(n) + 'T10:00:00+07:00', total]);
+  await page.locator('.tgl button').nth(5).click();
+  await expect(page.locator('.biru .baca')).toHaveText('Rp7.000');
+  await expect(page.getByRole('heading', { name: 'Barusan' })).toHaveCount(0);
+  await muat(page);
+  await page.getByLabel('Tanggal lain').fill(tanggal(14));
+  await expect(page.locator('.biru .baca')).toHaveText('Rp25.000');
+  await expect(page.locator('.tgl .on b')).toHaveText(String(Number(tanggal(14).slice(8))));
+  await db.query('delete from transaksi where warung_id = $1 and total in (7000, 25000)', [w.id]); // supaya tidak ikut terhitung di Bulan ini
+  await page.getByRole('button', { name: 'Kembali ke hari ini' }).click();
   await expect(page.locator('.biru .baca')).toHaveText('Rp3.500');
   await page.locator('.mn').getByRole('button', { name: 'Laporan' }).click();
   await expect(page.getByRole('button', { name: /, Rp3\.500$/ })).toBeVisible();

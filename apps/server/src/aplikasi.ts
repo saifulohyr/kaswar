@@ -152,7 +152,9 @@ app.post('/api/kasbon/:id/bayar', async c => { await kasbon.bayar(c.var.masuk, i
 
 app.get('/api/laporan', async c => {
   const r = skema.RENTANG.find(r => r === c.req.query('rentang')) ?? 'hari', z = skema.ZONA.find(z => z === c.req.query('zona')) ?? 'Asia/Jakarta';
-  return c.json(await laporan.laporan(pemilik(c), r, z));
+  const t = skema.tanggal.safeParse(c.req.query('tanggal') ?? null);
+  if (!t.success) throw new Tolak(400, 'isian_salah', 'Tanggalnya belum benar.');
+  return c.json(await laporan.laporan(pemilik(c), r, z, t.data));
 });
 
 app.put('/api/qris', async c => { await akun.pasangQris(pemilik(c), (await baca(c, skema.pasangQris)).isi); return c.body(null, 204); });

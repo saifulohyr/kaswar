@@ -26,7 +26,7 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: /^Kasir/ }).click();
-  await page.getByRole('button', { name: 'Tambah kasir' }).click();
+  await page.getByRole('button', { name: 'Tambah kasir', exact: true }).click();
   await page.getByLabel('Nama kasir').fill('Dewi');
   await page.getByLabel(/^PIN/).fill('1111');
   await page.getByRole('button', { name: 'Simpan' }).click();
