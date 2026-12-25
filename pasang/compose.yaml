@@ -17,8 +17,12 @@ services:
     <<: *umum
     image: kaswar-aplikasi
     build: { context: .., dockerfile: pasang/Dockerfile, target: aplikasi, args: { VITE_WA_BANTUAN: '${VITE_WA_BANTUAN:-}' } }
-    env_file: ../.env
-    environment: { DATABASE_URL: 'postgresql://kaswar:${SANDI_DB}@db:5432/kaswar' }
+    environment: # hanya yang dipakai. Sandi pusat database dan sandi cadangan tidak sampai ke sini
+      DATABASE_URL: 'postgresql://kaswar:${SANDI_DB}@db:5432/kaswar'
+      WA_NOMOR: '${WA_NOMOR:-}'
+      WA_RAHASIA: '${WA_RAHASIA:-}'
+      WA_TOKEN: '${WA_TOKEN:-}'
+      MIDTRANS_KUNCI: '${MIDTRANS_KUNCI:-}'
     depends_on: { db: { condition: service_healthy } }
     healthcheck: { test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/sehat').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 15s, timeout: 5s, retries: 4, start_period: 40s, start_interval: 2s }
 
@@ -34,8 +38,17 @@ services:
     <<: *umum
     image: kaswar-cadangan
     build: { context: .., dockerfile: pasang/Dockerfile, target: cadangan }
-    env_file: ../.env
-    environment: { PGHOST: db, PGUSER: postgres, PGPASSWORD: '${SANDI_PUSAT}', TZ: Asia/Jakarta }
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: '${SANDI_PUSAT}'
+      TZ: Asia/Jakarta
+      SANDI_CADANGAN: '${SANDI_CADANGAN}'
+      CADANGAN_ALAMAT: '${CADANGAN_ALAMAT:-}'
+      CADANGAN_EMBER: '${CADANGAN_EMBER:-}'
+      CADANGAN_ID: '${CADANGAN_ID:-}'
+      CADANGAN_KUNCI: '${CADANGAN_KUNCI:-}'
+      PANTAU_CADANGAN: '${PANTAU_CADANGAN:-}'
     volumes: ['../cadangan:/cadangan']
     depends_on: { db: { condition: service_healthy } }
 
