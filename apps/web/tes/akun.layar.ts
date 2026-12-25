@@ -113,3 +113,26 @@ test('Google: tombolnya membuka Google, lalu kembali ke formulir daftar', async 
   await page.goto('/app/google?error=access_denied');
   await expect(page.getByText('Masuk lewat Google dibatalkan.')).toBeVisible();
 });
+
+test('menyambungkan Google: hasilnya satu layar penuh, dan yang gagal bisa diulang', async ({ page }) => {
+  const w = await buatWarung('Warung Bu Sitti');
+  await hp(page, w.pemilik);
+  let gagal = true;
+  await page.route('**/api/masuk/google', r => (gagal ? r.fulfill({ status: 401, json: { galat: 'belum_cocok', pesan: 'Masuk lewat Google tidak selesai. Ulangi dari awal.' } })
+    : r.fulfill({ json: { cara: { google: true, wa: false }, keadaan: 'cocok', warung: null, email: 'sitti@contoh.test' } })));
+  await page.route('**/api/warung/google', r => r.fulfill({ status: 204 }));
+  await page.goto('/app/google?code=k&state=s');
+  await expect(page.getByRole('heading', { name: 'Google belum tersambung' })).toBeVisible();
+  await page.waitForTimeout(3500); // tetap ada, tidak hilang seperti kabar singkat
+  await expect(page.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+  await muat(page);
+  await page.getByRole('button', { name: 'Nanti saja' }).click();
+  await expect(page.getByRole('heading', { name: 'Warung Bu Sitti' })).toBeVisible();
+  gagal = false;
+  await page.goto('/app/google?code=k&state=s');
+  await expect(page.getByText('Akun Google tersambung')).toBeVisible();
+  await expect(page.getByText('sitti@contoh.test')).toBeVisible();
+  await muat(page);
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await expect(page.getByRole('heading', { name: 'Data warung' })).toBeVisible();
+});
