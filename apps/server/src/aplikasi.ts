@@ -12,6 +12,7 @@ import { batasi } from './batasi.ts';
 import { db } from './db.ts';
 import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, notifHidup, notifMasuk, type Masuk, type Perangkat } from './perangkat.ts';
 import * as kasbon from './kasbon.ts';
+import { mulaiGoogle, terimaGoogle } from './google.ts';
 import * as laporan from './laporan.ts';
 import * as shift from './shift.ts';
 import * as transaksi from './transaksi.ts';
@@ -26,6 +27,7 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 // Alamat dibagi menurut syaratnya. Alamat baru yang lupa didaftar di sini otomatis kena syarat paling ketat:
 // HP tersambung, warung terbuka, dan PIN sudah dimasukkan.
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
+  'POST /api/masuk/google/mulai', 'POST /api/masuk/google',
   'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
   'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/midtrans', 'GET /api/sehat'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
@@ -86,6 +88,12 @@ app.post('/api/masuk/mulai', batasi(30), async c => {
   setCookie(c, TIKET, tiket, { ...kuki, maxAge: 15 * 60 });
   return c.json(tunggu);
 });
+app.post('/api/masuk/google/mulai', batasi(30), async c => {
+  const { tiket, url } = await mulaiGoogle();
+  setCookie(c, TIKET, tiket, { ...kuki, maxAge: 15 * 60 });
+  return c.json({ url });
+});
+app.post('/api/masuk/google', batasi(30), async c => { const t = getCookie(c, TIKET); await terimaGoogle(t, await baca(c, skema.jawabGoogle)); return c.json(await akun.lihatTiket(t)); });
 app.get('/api/masuk/tunggu', async c => c.json(await akun.lihatTiket(getCookie(c, TIKET))));
 app.post('/api/masuk/daftar', batasi(30), async c => sambungkan(c, await akun.daftarWarung(getCookie(c, TIKET), await baca(c, skema.daftar))));
 app.post('/api/masuk/warung', batasi(30), async c => sambungkan(c, await akun.masukWarung(getCookie(c, TIKET), (await baca(c, skema.masukWarung)).pin_baru)));
@@ -115,6 +123,7 @@ app.delete('/api/kasir/:id', async c => { await akun.hapusKasir(pemilik(c), idny
 app.post('/api/undangan', async c => c.json({ kunci: await akun.buatUndangan(pemilik(c).warung_id) }));
 app.post('/api/perangkat/keluarkan', async c => { await cabutLain(pemilik(c)); return c.body(null, 204); });
 app.get('/api/warung', async c => c.json(await akun.lihatWarung(pemilik(c))));
+app.post('/api/warung/google', async c => { await akun.sambungGoogle(pemilik(c), getCookie(c, TIKET)); deleteCookie(c, TIKET, kuki); return c.body(null, 204); });
 app.patch('/api/warung', async c => { await akun.ubahWarung(pemilik(c), await baca(c, skema.dataWarung)); return c.body(null, 204); });
 
 app.get('/api/barang', async c => c.json(await barang.daftarBarang(c.var.masuk)));

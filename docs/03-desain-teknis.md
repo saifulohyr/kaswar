@@ -104,7 +104,7 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 
 | Alamat | Siapa | Saat terkunci |
 |---|---|---|
-| `/api/masuk/...` | Semua. Tiket WhatsApp, daftar warung, dan tautan undangan | Terbuka |
+| `/api/masuk/...` | Semua. Tiket Google dan WhatsApp, daftar warung, dan tautan undangan | Terbuka |
 | `GET, POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
 | `POST /api/midtrans` | Midtrans, statusnya ditanyakan ulang ke Midtrans | Terbuka |
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |

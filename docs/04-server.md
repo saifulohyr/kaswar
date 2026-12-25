@@ -23,11 +23,25 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 |---|---|
 | `sudo kaswar periksa` | Melihat apakah semuanya jalan |
 | `sudo kaswar perbarui` | Memasang versi terbaru dari GitHub. Kalau versinya rusak, kembali sendiri ke yang lama |
+| `sudo kaswar google` | Memasang kunci masuk Google |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
-| `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung |
+| `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
 | `sudo kaswar pulihkan FILE` | Mengganti semua data dengan isi cadangan |
 | `sudo kaswar log` | Melihat catatan kesalahan |
+
+## Masuk lewat Google
+
+Gratis, dan cukup diatur sekali. Selama kuncinya kosong, tombol Google tidak tampil.
+
+1. Buka https://console.cloud.google.com, buat project bernama **Kaswar**.
+2. Buka **Google Auth Platform**. Isi nama aplikasi dan email bantuan, lalu pilih audiens **External**.
+3. Di **Audience**, tekan **Publish app** supaya semua orang bisa masuk.
+4. Di **Clients**, buat client jenis **Web application**. Di **Authorized redirect URIs** isi persis: `https://kaswar.my.id/app/google`
+5. Di VPS jalankan `sudo kaswar google`, lalu tempel Client ID dan Client secret. Rahasianya tidak tampil di layar. Jangan dikirim di chat.
+
+**Setelah Google terpasang dan `WA_NOMOR` masih kosong, tombol WhatsApp disembunyikan.** Pemilik yang dulu daftar lewat WhatsApp harus menyambungkan
+Google dari HP yang masih masuk: Menu, Data warung, Sambungkan dengan Google.
 
 ## Cadangan
 

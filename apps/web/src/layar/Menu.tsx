@@ -5,7 +5,7 @@ import { api, klien, useStatus } from '../api.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
 import { Ikon, kabari, Kepala, Qr, Tombol, useKerja } from '../komponen.tsx';
-import { inisial, IsiPin, segarkanStatus } from './Akun.tsx';
+import { inisial, IsiPin, keGoogle, segarkanStatus, TombolGoogle } from './Akun.tsx';
 
 export const useWarung = () => useQuery({ queryKey: ['warung'], queryFn: () => api<DataWarung>('GET', '/warung') });
 const useOrang = () => useQuery({ queryKey: ['orang'], queryFn: () => api<Orang[]>('GET', '/orang') });
@@ -65,6 +65,7 @@ function FormWarung({ w }: { w: DataWarung }) {
   const simpan = (e: FormEvent) => { e.preventDefault(); if (nama.trim()) void kerja(async () => { await api('PATCH', '/warung', { nama, alamat }); await Promise.all([segarkanStatus(), klien.invalidateQueries({ queryKey: ['warung'] })]); kabari('Tersimpan'); pindah('/menu'); }); };
   return <form className="pan" onSubmit={simpan} autoComplete="off"><div className="a"><Kepala judul="Data warung" balik="/menu" /><div className="px fm">
     <label>Nama warung<input value={nama} maxLength={60} onChange={e => setNama(e.target.value)} /></label><label>Alamat<input value={alamat} maxLength={120} onChange={e => setAlamat(e.target.value)} placeholder="Boleh kosong" /></label>
-    <p className="s">WhatsApp pemilik: {w.wa ? w.wa.replace(/^62/, '0') : 'nomornya disembunyikan'}. Nama dan alamat akan tercetak di struk.</p>
+    <p className="s">{w.google ? `Akun Google pemilik: ${w.email ?? 'tersambung'}` : `WhatsApp pemilik: ${w.wa ? w.wa.replace(/^62/, '0') : 'nomornya disembunyikan'}`}. Nama dan alamat akan tercetak di struk.</p>
+    {w.bisa_google && !w.google && <><p className="s">Sambungkan akun Google supaya kamu bisa masuk dari HP lain dan mengganti PIN kalau lupa.</p><TombolGoogle t="Sambungkan dengan Google" mati={jalan} tekan={() => void kerja(keGoogle)} /></>}
   </div></div><div className="kk"><Tombol t="Simpan" mati={!nama.trim() || jalan} /></div></form>;
 }
