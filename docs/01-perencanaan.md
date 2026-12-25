@@ -14,7 +14,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
 | Notifikasi uang masuk | Aplikasi Android kecil meneruskan notifikasi QRIS ke kasir. Kasir tetap bisa mengecek manual |
 | Perangkat | HP dan laptop/tablet, didesain sekaligus |
-| Gaya visual | Gaya dompet digital, merah `#FF5147` dengan teks gelap `#2A0A0C`, huruf Host Grotesk, ikon Phosphor, gambar barang 3D. Prototipe: `docs/gaya/dompet.html` dan `docs/gaya/landing.html` |
+| Gaya visual | Gaya dompet digital, merah `#FF5147` dengan teks gelap `#2A0A0C`, huruf Host Grotesk, ikon Phosphor, gambar barang 3D. Prototipe: `docs/gaya/sistem.html` (semua layar) dan `docs/gaya/landing.html` |
 | Animasi | Kasir: angka uang berputar seperti argo, bar Bayar melar jadi layar pembayaran. Landing page: tombol magnet, kartu bertumpuk. Mati otomatis kalau HP disetel mengurangi gerakan |
 
 ## Tahapan (SDLC)
@@ -22,7 +22,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Tahap | Hasil | Status |
 |---|---|---|
 | 1. Perencanaan dan kebutuhan | Dokumen ini | Draf, menunggu persetujuan |
-| 2. Desain UI | File Figma: fondasi, 17 layar HP, 7 layar desktop, 4 layar aplikasi notifikasi, landing page | Draf, menunggu persetujuan |
+| 2. Desain UI | Gaya disetujui. Prototipe 44 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Menunggu persetujuan alur dan menu |
 | 3. Desain teknis | Skema database, API, aturan akses | Belum |
 | 4. Pembuatan | Urutan di bagian "Urutan pembuatan" | Belum |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Belum |
@@ -40,12 +40,41 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 2. **Kasir**: cari barang, scan barcode, keranjang, harga eceran (kilo, sachet, renceng).
 3. **Pembayaran**: tunai dengan tombol pecahan uang, QRIS milik warung dengan nominal terisi otomatis, kasbon.
 4. **Kasbon**: utang per orang, janji bayar, bayar sebagian, pengingat WhatsApp.
-5. **Stok**: berkurang otomatis saat jualan, tanda menipis, daftar belanja.
+5. **Stok**: scan untuk mendata dan menambah barang, berkurang otomatis saat jualan, tanda menipis, daftar belanja.
 6. **Laporan**: omzet, laba kotor, jam ramai, barang terlaris, setoran per shift.
 7. **Aktivasi**: hitung masa gratis, popup kunci, bayar QRIS, aktif otomatis.
 8. **Struk**: printer Bluetooth atau WhatsApp.
 
 Belum dikerjakan di versi pertama: pulsa/token, banyak cabang dalam satu akun, pemasok, akuntansi lengkap.
+
+## Menu dan hak akses
+
+| Kelompok | Layar | Kasir |
+|---|---|---|
+| Mulai pakai | Selamat datang, nomor WhatsApp, kode, data warung, pilih yang jaga, PIN, buka shift | Pilih yang jaga, PIN, buka shift |
+| Jualan | Beranda, jual, scan, keranjang, bayar (tunai, QRIS, kasbon), uang masuk, riwayat, detail dan struk | Semua, kecuali membatalkan transaksi. Beranda menampilkan uang laci, bukan omzet |
+| Kasbon | Daftar, per orang, terima bayaran, catat kasbon | Semua |
+| Stok | Daftar, scan isi stok, barang baru, ubah barang, daftar belanja | Semua, tanpa harga beli dan hapus barang |
+| Uang | Tutup shift, kas keluar, laporan, barang terlaris, setoran shift | Tutup shift dan kas keluar |
+| Pengaturan | Kasir, QRIS, notifikasi, struk dan printer, data warung, bantuan | Struk dan printer, bantuan |
+| Masa gratis | Aktivasi, terkunci, bayar Rp99.000, sudah aktif | Hanya "Kabari pemilik" |
+
+Hak akses diperiksa di server. Menyembunyikan menu hanya tampilannya.
+
+## Scan dan data barang
+
+Barcode kemasan hanya berisi **nomor**, bukan nama atau harga. Alurnya:
+
+1. Kode sudah ada di warung: mode Jualan memasukkannya ke keranjang, mode Isi stok menambah stoknya.
+2. Kode belum ada di warung tapi ada di katalog bersama: nama dan satuan terisi, pemilik mengisi harga jual dan stok.
+3. Kode tidak dikenal: nama diketik sekali, lalu masuk katalog bersama supaya warung lain tidak mengetik lagi.
+   Yang dibagikan hanya kode, nama, dan satuan. Harga dan stok tetap milik warung itu.
+4. Barang tanpa barcode (telur, beras kiloan): ketuk gambarnya, atau buat label QR sendiri.
+
+- Scan memakai kamera HP, atau alat scan USB/Bluetooth di laptop.
+- Semua kasir membaca data barang yang sama. Stok dicatat sebagai mutasi, bukan angka yang ditimpa,
+  supaya dua kasir yang jualan bersamaan tidak saling menghapus.
+- Isi awal katalog belum ada. Perlu dicoba dengan barang warung sungguhan, berapa persen yang dikenali.
 
 ## Aturan masa gratis dan kunci
 
@@ -122,11 +151,13 @@ Batasannya:
 - `warung`: nama, mulai_gratis, aktif_pada, isi_qris_statis
 - `pengguna`: warung, nama, nomor_wa, pin_hash, peran
 - `barang`: warung, nama, barcode, satuan dasar, stok, harga_beli
+- `katalog_barang`: barcode, nama, satuan (dipakai bersama semua warung)
 - `satuan_jual`: barang, nama (sachet, renceng), isi, harga_jual
 - `transaksi` dan `transaksi_item`: harga disalin saat jual, supaya laporan lama tidak ikut berubah
 - `pelanggan` dan `mutasi_kasbon`: utang (+) dan bayar (−)
 - `mutasi_stok`: jual, beli, koreksi
 - `shift`: kasir, kas awal, kas akhir, selisih
+- `kas_keluar`: shift, keterangan, jumlah
 - `uang_masuk`: warung, HP pengirim, nominal, waktu, transaksi (boleh kosong)
 - `hp_notifikasi`: warung, nama, kunci, terakhir_aktif
 - `pembayaran_aktivasi`: warung, id gateway, status, dibayar_pada
