@@ -74,7 +74,7 @@ perbarui() {
   dc exec -T cadangan bash /cadangan.sh sekali || gagal 'cadangan sebelum pembaruan tidak berhasil dibuat, jadi tidak dilanjutkan.'
   git -C "$RUMAH" fetch -q origin
   git -C "$RUMAH" checkout -q --detach "${1:-origin/main}"
-  if dc build -q && dc up -d --wait; then dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile 2>/dev/null; docker image prune -f >/dev/null; periksa
+  if dc build -q && dc up -d --wait; then dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile 2>/dev/null || echo 'Pengaturan Caddy tidak terbaca, yang lama tetap dipakai.'; docker image prune -f >/dev/null; periksa
   else
     echo 'Versi baru tidak mau menyala. Kembali ke versi sebelumnya.'
     dc logs --tail 30 aplikasi || true
