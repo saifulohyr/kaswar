@@ -177,7 +177,7 @@ Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) k
 - **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Di https://www.doku.com/pricing (26 Desember 2026, belum PPN): transfer bank Rp4.000 dan BCA Rp4.500, QRIS di atas Rp100.000 0,7%, Alfamart Rp5.000, Indomaret Rp6.500. Tarif di akun sendiri bisa berbeda.
 - **Harga aktivasi Rp105.000** sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
 - **Pajak**: PPh final 0,5% dari omzet. Usaha orang pribadi bebas sampai omzet Rp500 juta setahun.
-- Sisihkan **Rp30.000 dari tiap Rp99.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
+- Sisihkan **Rp30.000 dari tiap Rp105.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
 
 ## Tahap pembuatan
 
