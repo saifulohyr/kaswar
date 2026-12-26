@@ -68,7 +68,7 @@ periksa() {
   local d; d=$(sed -n 's/^DOMAIN=//p' "$RUMAH/.env")
   dc ps --format 'table {{.Service}}\t{{.Status}}'
   for _ in {1..12}; do
-    if curl -fsS -m 10 "https://$d/api/sehat" >/dev/null 2>&1; then echo; echo "BERHASIL. Buka https://$d"; return; fi
+    if curl -fsS -m 10 "https://$d/api/sehat" >/dev/null 2>&1; then echo; echo "BERHASIL. Buka https://$d"; dc exec -T aplikasi node src/admin.ts dobel || true; return; fi
     sleep 5
   done
   echo; echo "Aplikasinya jalan, tapi https://$d belum bisa dibuka."

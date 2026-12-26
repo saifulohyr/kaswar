@@ -96,7 +96,7 @@ export type Orang = { id: string; nama: string; peran: Peran };
 /** Cara masuk yang sudah dipasang di server ini. */
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
-export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
+export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null; /** Nomor tagihan yang terbayar dua kali dan belum dikembalikan. */ dobel: string | null };
 export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null; cara: string[]; bayar: { cara: string; kode: string } | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;

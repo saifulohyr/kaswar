@@ -8,6 +8,7 @@ test('landing page: tombolnya ke aplikasi, contoh kasirnya jalan, datanya lengka
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kasir warung, gratis');
   await expect(page.getByText('Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup.')).toBeVisible(); // syaratnya harus terbaca di dekat tombol daftar
   for (const t of await page.locator('a.mgn').all()) await expect(t).toHaveAttribute('href', '/app/');
+  await expect(page.locator('footer').getByRole('link', { name: 'Bantuan' })).toHaveAttribute('href', 'https://wa.me/6281200000000');
   const d = page.locator('#demo');
   await d.getByRole('button', { name: 'Kopi sachet' }).click();
   await expect(d.locator('.tot')).toContainText('Rp24.000');

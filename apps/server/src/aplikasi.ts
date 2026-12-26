@@ -8,13 +8,14 @@ import * as akun from './akun.ts';
 import * as aktivasi from './aktivasi.ts';
 import * as barang from './barang.ts';
 import { Tolak } from './galat.ts';
-import { batasi } from './batasi.ts';
+import { batasi, hitungan } from './batasi.ts';
 import { db } from './db.ts';
 import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, notifHidup, notifMasuk, type Masuk, type Perangkat } from './perangkat.ts';
 import * as kasbon from './kasbon.ts';
 import { mulaiGoogle, terimaGoogle } from './google.ts';
 import * as laporan from './laporan.ts';
 import * as pulsa from './pulsa.ts';
+import { isiSalinan } from './salinan.ts';
 import * as shift from './shift.ts';
 import * as transaksi from './transaksi.ts';
 import { cekLanggananWhatsapp, terimaWhatsapp } from './whatsapp.ts';
@@ -30,7 +31,7 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
   'POST /api/masuk/google/mulai', 'POST /api/masuk/google',
   'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
-  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/doku', 'GET /api/sehat'];
+  'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/doku', 'GET /api/sehat', 'GET /api/salinan'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
 const TANPA_PIN = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'];
 
@@ -77,6 +78,7 @@ app.use('/api/*', async (c, lanjut) => {
   const hp = kunci ? await cariPerangkat(kunci) : undefined;
   if (!hp) throw new Tolak(401, 'belum_masuk', 'HP ini belum terhubung ke warung.');
   if (!hp.terbuka && !TETAP_TERBUKA.includes(alamat)) throw new Tolak(402, 'terkunci', 'Warung ini belum aktif.');
+  if (c.req.method !== 'GET') hitungan(`tulis ${hp.warung_id}`, 600); // jauh di atas warung paling ramai, supaya satu akun tidak bisa memenuhi server
   c.set('hp', hp);
   if (hp.kasir_id) c.set('masuk', hp as Masuk);
   else if (!TANPA_PIN.includes(alamat)) throw new Tolak(403, 'belum_pin', 'Pilih dulu siapa yang jaga.');
@@ -108,6 +110,9 @@ app.post('/api/keluar', async c => {
 // Ditanya Docker dan pemantau dari luar. Database ikut dicek.
 app.get('/api/sehat', async c => { await db.query('select 1'); return c.json({ sehat: true }); });
 app.get('/api/status', async c => c.json(await status(c.var.hp)));
+
+// Tautan 3 hari dari `kaswar admin salinan`.
+app.get('/api/salinan', batasi(10), async c => c.body(await isiSalinan(c.req.query('k') ?? ''), 200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': 'attachment; filename="salinan-kaswar.html"' }));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
 app.post('/api/wa', async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });

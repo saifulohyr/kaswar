@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash, createHmac, createVerify, generateKeyPairSync, randomInt } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { Hono, type Context } from 'hono';
@@ -267,6 +268,12 @@ test('aktivasi: tanpa webhook pun terbuka, halaman kedaluwarsa diganti, dan baya
   pesanan.set(satu, { status: 'SUCCESS', amount: '105000.00' });
   await lapor(satu);
   expect((await h('GET', '/api/aktivasi')).isi.lunas).toBe(true);
+  const milik = hp(w.pemilik), dobel = async () => (await milik('GET', '/api/warung')).isi.dobel;
+  expect(await dobel()).toBeNull();
+  pesanan.set(dua, { status: 'SUCCESS', amount: '105000.00' }); await lapor(dua); await lapor(dua);
+  expect(await dobel()).toBe(dua); // pemilik diberi tahu, dan masuk daftar yang harus dikembalikan
+  await db.query('update pembayaran set dikembalikan = now() where order_id = $1', [dua]);
+  expect(await dobel()).toBeNull();
 
   const x = await buatWarung('Habis', 31), g = hp(x.pemilik), tiga = orderDari((await g('POST', '/api/aktivasi')).isi.tautan);
   pesanan.set(tiga, { status: 'SUCCESS', amount: '105000.00' });
@@ -354,3 +361,46 @@ test('aktivasi: kode Alfamart dan Indomaret tampil di Kaswar', async () => {
     expect((await h('GET', '/api/barang')).status).toBe(200);
   }
 });
+
+test('salinan dan penghapusan: isinya hanya warung itu, juga saat terkunci, dan warung lain tidak tersentuh', async () => {
+  const admin = (...a: string[]) => execFileSync(process.execPath, ['apps/server/src/admin.ts', ...a], { encoding: 'utf8', env: { ...process.env, ALAMAT: 'https://kaswar.uji' } });
+  const isi = async (nama: string) => {
+    const w = await buatWarung(nama), h = hp(w.pemilik), b = crypto.randomUUID(), o = crypto.randomUUID(), satu = { id: b, nama: `Kopi <b>${nama}</b>`, kategori: 'Minuman', satuan: 'sachet', kode: null, harga: 2000, harga_beli: 1500, stok: 10, batas_tipis: 1, gambar: null };
+    const kirim = async (m: string, p: string, x: unknown) => { const r = await h(m, p, x); expect([p, r.status < 300, r.isi?.pesan]).toEqual([p, true, undefined]); };
+    await kirim('POST', '/api/barang', satu);
+    await kirim('POST', '/api/kasbon', { id: o, nama: `Bu ${nama}`, wa: '', janji: null, utang: { id: crypto.randomUUID(), jumlah: 9000 } });
+    await kirim('POST', `/api/kasbon/${o}/bayar`, { id: crypto.randomUUID(), jumlah: 1000, cara: 'tunai' });
+    await kirim('POST', '/api/transaksi', { id: crypto.randomUUID(), total: 4000, cara: 'tunai', diterima: 4000, orang_id: null, isi: [{ barang_id: b, jumlah: 2, harga: 2000 }] });
+    await kirim('POST', '/api/kas-keluar', { id: crypto.randomUUID(), jumlah: 500, untuk: 'Es batu' });
+    await db.query(`insert into foto_barang values ($1, $2, 'image/webp', 'x')`, [w.id, b]);
+    await db.query(`insert into pulsa (id, warung_id, transaksi_id, jenis, ket, nomor, harga, modal) select $2, $1, id, 'pulsa', '10 ribu', '0812', 12000, 10500 from transaksi where warung_id = $1`, [w.id, b]);
+    await db.query('insert into saldo_pulsa values ($1, 5000, 0)', [w.id]);
+    await db.query(`insert into isi_saldo (id, warung_id, kasir_id, jumlah, sebab) values ($2, $1, $3, 5000, 'isi')`, [w.id, b, w.idPemilik]);
+    await db.query(`insert into usulan_katalog values ($2, $1, 'x', 'pcs')`, [w.id, 'K' + b]);
+    await db.query('insert into pembayaran (order_id, warung_id, jumlah) values ($2, $1, 105000)', [w.id, 'HAPUS' + b.slice(0, 8)]);
+    return w;
+  };
+  const w = await isi('Satu'), lain = await isi('Dua');
+  await db.query(`update warung set mulai_gratis = now() - interval '40 days' where id = $1`, [w.id]); // terkunci pun haknya tetap ada
+
+  const tautan = admin('salinan', w.wa).match(/https:\/\/kaswar\.uji(\/api\/salinan\?k=\S+)/)![1]!, r = await app.request(tautan), html = await r.text();
+  expect([r.status, r.headers.get('content-disposition')]).toEqual([200, 'attachment; filename="salinan-kaswar.html"']);
+  for (const x of ['Bu Satu', 'Es batu', '10 ribu', w.wa, 'Kopi &#60;b&#62;Satu', ' x 2 @ 2000']) expect(html).toContain(x);
+  expect(html).not.toContain('Dua'); expect(html).not.toContain('<b>');
+  expect(html).not.toContain('(0)</h2><table>');
+  expect((await app.request('/api/salinan?k=tebakan')).status).toBe(404);
+  expect((await hp()('POST', '/api/masuk/undangan', { kunci: tautan.split('k=')[1] })).status).toBe(401); // bukan tautan untuk masuk
+  await db.query(`update undangan set habis = now() - interval '1 second' where warung_id = $1`, [w.id]);
+  expect((await app.request(tautan)).status).toBe(404);
+
+  const tabel = (await db.query<{ t: string }>(`select c.table_name t from information_schema.columns c join information_schema.tables x using (table_schema, table_name) where c.table_schema = 'public' and c.column_name = 'warung_id' and x.table_type = 'BASE TABLE'`)).rows.map(x => x.t);
+  const sisa = async (id: string) => { const n: Record<string, number> = {}; for (const t of tabel) n[t] = (await db.query(`select count(*) n from ${t} where warung_id = $1`, [id])).rows[0].n; return n; };
+  const dulu = await sisa(lain.id);
+  expect(admin('hapus', w.wa)).toContain('BELUM dihapus: Satu, 1 transaksi, 1 barang');
+  expect(admin('hapus', w.wa, 'Dua')).toContain('BELUM dihapus');
+  expect(admin('hapus', w.wa, 'Satu')).toContain('Selesai');
+  expect(Object.values(await sisa(w.id)).every(n => n === 0)).toBe(true); // tabel baru yang lupa ditambahkan ke daftar akan gagal di sini
+  expect((await db.query('select 1 from akun where wa = $1', [w.wa])).rowCount).toBe(0);
+  expect(await sisa(lain.id)).toEqual(dulu);
+  expect((await hp(w.pemilik)('GET', '/api/status')).status).toBe(401);
+}, 30_000);

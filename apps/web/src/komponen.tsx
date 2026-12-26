@@ -30,6 +30,10 @@ export const Kepala = ({ judul, balik, tutup, children }: { judul: string; balik
 export const Tombol = ({ t, tekan, mati, jenis = 'tb' }: { t: ReactNode; tekan?: () => void; mati?: boolean; jenis?: string }) => (
   <button className={jenis} onClick={tekan} disabled={mati} type={tekan ? 'button' : 'submit'}>{t}</button>
 );
+/** Tombol ke WhatsApp Kaswar. Tidak tampil kalau nomornya belum dipasang saat membangun aplikasi. */
+export const Bantu = ({ t = 'Tanya lewat WhatsApp', pesan = 'Halo Kaswar, saya butuh bantuan.', jenis = 'tb' }: { t?: string; pesan?: string; jenis?: string }) => (
+  import.meta.env.VITE_WA_BANTUAN ? <a className={jenis} target="_blank" rel="noreferrer" href={`https://wa.me/${import.meta.env.VITE_WA_BANTUAN}?text=${encodeURIComponent(pesan)}`}>{t}</a> : null
+);
 /** Menjalankan satu pekerjaan ke server. Kesalahannya langsung dikabarkan. */
 export function useKerja() {
   const [jalan, setJalan] = useState(false);

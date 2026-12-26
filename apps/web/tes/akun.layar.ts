@@ -59,6 +59,18 @@ test('daftar, tambah kasir, sambungkan HP kasir, ganti orang, lupa PIN', async (
   await expect(page.getByRole('button', { name: /ketuk untuk ganti orang/ })).toBeVisible();
 });
 
+test('bayar dua kali: pemilik diberi tahu di menu dan bisa meminta uangnya', async ({ page }) => {
+  const w = await buatWarung('Warung Bu Sitti'), order = 'DOBEL' + w.id.slice(0, 8);
+  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
+  await db.query('insert into pembayaran (order_id, warung_id, jumlah, lunas_pada, dobel) values ($1, $2, 105000, now(), true)', [order, w.id]);
+  await hp(page, w.pemilik);
+  await page.goto('/app/menu');
+  await page.getByRole('button', { name: /^Aktivasi.*Terbayar dua kali/ }).click();
+  await expect(page.getByText('Pembayaranmu masuk dua kali.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Minta uangnya kembali' })).toHaveAttribute('href', new RegExp(order));
+  await muat(page);
+});
+
 test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan terbuka setelah lunas', async ({ page, browser, baseURL }) => {
   const w = await buatWarung('Warung Bu Sitti', 31);
   await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 105000, 'https://doku.uji/contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
@@ -70,6 +82,7 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await hp(page, w.pemilik);
   await page.goto('/app/stok');
   await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tanya bantuan Kaswar' })).toHaveAttribute('href', /^https:\/\/wa\.me\/6281200000000\?text=/); // yang terkunci pun bisa bertanya
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Lihat yang kamu dapat' }).click();
   await page.getByRole('button', { name: '3 tahun' }).click();

@@ -2,8 +2,9 @@
 import Baca from './Baca.astro';
 import Tata from './Tata.astro';
 const { judul, jelas, tanggal, panduan } = Astro.props.frontmatter;
+const wa = process.env.VITE_WA_BANTUAN;
 const data = panduan && [{ '@type': 'Article', headline: judul, description: jelas, datePublished: tanggal, inLanguage: 'id', author: { '@type': 'Organization', name: 'Kaswar' } }];
 ---
 <Tata judul={`${judul} | Kaswar`} jelas={jelas} data={data}>
-<Baca judul={judul} tanggal={tanggal}><article><slot /></article>{panduan && <a class="mgn" href="/app/"><span>Mulai gratis</span></a>}</Baca>
+<Baca judul={judul} tanggal={tanggal}><article><slot />{!panduan && wa && <><h2>Bantuan Kaswar</h2><p>WhatsApp <a href={`https://wa.me/${wa}`}>{wa.replace(/^62/, '0')}</a></p></>}</article>{panduan && <a class="mgn" href="/app/"><span>Mulai gratis</span></a>}</Baca>
 </Tata>

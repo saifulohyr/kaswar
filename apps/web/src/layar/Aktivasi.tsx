@@ -5,7 +5,7 @@ import type { Aktivasi as Data } from '@kaswar/inti/skema';
 import { api, klien } from '../api.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
-import { Argo, Ikon, kabari, Kepala, Qr, simpanQr, Tombol, useKerja } from '../komponen.tsx';
+import { Argo, Bantu, Ikon, kabari, Kepala, Qr, simpanQr, Tombol, useKerja } from '../komponen.tsx';
 import { segarkanStatus } from './Akun.tsx';
 import { keluar, useWarung } from './Menu.tsx';
 
@@ -22,7 +22,9 @@ const DAPAT: [keyof typeof IKON, string, string][] = [
 export function Aktivasi() {
   const { data: w } = useWarung(), [bayar, setBayar] = useState(dariDoku);
   if (!w) return <section className="pan" />;
-  if (w.aktif) return <section className="pan"><div className="a"><Kepala judul="Aktivasi" balik="/menu" /><div className="px"><img className="koin" src={gb('koin')} alt="" /><h2 className="bs siapa">Aktif seumur hidup</h2><p className="s">{w.nama} sudah dibayar. Tidak ada tagihan lagi.</p></div></div></section>;
+  if (w.aktif) return <section className="pan"><div className="a"><Kepala judul="Aktivasi" balik="/menu" /><div className="px"><img className="koin" src={gb('koin')} alt="" /><h2 className="bs siapa">Aktif seumur hidup</h2><p className="s">{w.nama} sudah dibayar. Tidak ada tagihan lagi.</p>
+    {w.dobel && <p className="kot"><b>Pembayaranmu masuk dua kali.</b> Yang kedua bisa kamu minta kembali lewat bantuan Kaswar.</p>}</div></div>
+    {w.dobel && <div className="kk"><Bantu t="Minta uangnya kembali" pesan={`Halo Kaswar, pembayaran aktivasi ${w.nama} masuk dua kali. Nomor tagihannya ${w.dobel}.`} /></div>}</section>;
   const lunas = async () => { await klien.invalidateQueries({ queryKey: ['warung'] }); kabari('Pembayaran diterima. Warungmu aktif seumur hidup.'); };
   return bayar ? <Bayar tutup={() => setBayar(false)} lunas={lunas} /> : <Penjelasan warung={w.nama} sampai={w.gratis_sampai} tutup={() => pindah('/menu')} bayar={() => setBayar(true)} />;
 }
@@ -103,5 +105,5 @@ export function Terkunci({ warung, kasir }: { warung: string; kasir: boolean }) 
   return <main className="kci" role="alertdialog" aria-labelledby="kci"><div><img src={gb('gembok')} alt="" />
     {kasir ? <><h1 id="kci">Gratisnya sudah 30 hari</h1><p>Aplikasi terkunci sampai pemilik mengaktifkannya. Catatan warung tetap aman.</p><a className="tb" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(kabar)}`}>Kabari pemilik</a><Tombol jenis="sk pol" t="Pemilik ada di sini, bayar" tekan={() => setLayar('jelas')} /></>
       : <><h1 id="kci">Seumur hidup, cuma Rp105.000</h1><p>Gratis 30 harinya sudah selesai. Bayar sekali untuk {warung}, tidak ada tagihan lagi. Catatanmu tetap aman.</p><Tombol t="Bayar sekali Rp105.000" tekan={() => setLayar('bayar')} /><Tombol jenis="sk pol" t="Lihat yang kamu dapat" tekan={() => setLayar('jelas')} /></>}
-    <Tombol jenis="sk pol tipis" t="Keluar" mati={jalan} tekan={() => kerja(keluar)} /></div></main>;
+    <Bantu t="Tanya bantuan Kaswar" jenis="sk pol" /><Tombol jenis="sk pol tipis" t="Keluar" mati={jalan} tekan={() => kerja(keluar)} /></div></main>;
 }

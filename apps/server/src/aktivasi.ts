@@ -78,7 +78,9 @@ async function lunaskan(b: Bayar) {
   await transaksiPusat(async k => {
     const { rowCount } = await k.query(`update pembayaran set status = 'lunas', lunas_pada = now() where order_id = $1 and status <> 'lunas'`, [b.order_id]);
     const dulu = await k.query('update warung set aktif_pada = now() where id = $1 and aktif_pada is null', [b.warung_id]);
-    if (rowCount && !dulu.rowCount) console.error('dibayar dua kali, perlu dikembalikan:', b.order_id);
+    if (!rowCount || dulu.rowCount) return;
+    await k.query('update pembayaran set dobel = true where order_id = $1', [b.order_id]);
+    console.error('dibayar dua kali, perlu dikembalikan:', b.order_id);
   });
   return true;
 }

@@ -102,13 +102,42 @@ test('kasir tidak bisa mengubah harga atau mengoreksi stok, tapi bisa menambah b
 test('barcode, katalog bersama, dan hapus', async () => {
   const kode = barcode(), b = await tambah({ kode, nama: 'Biskuit kelapa', harga_beli: 777 });
   expect((await minta(W.pemilik, 'POST', '/api/barang', barangBaru({ kode }))).isi.galat).toBe('kode_dipakai');
-  expect((await minta(L.pemilik, 'GET', `/api/katalog/${kode}`)).isi).toEqual({ nama: 'Biskuit kelapa', satuan: 'bungkus' });
+  const cek = async () => (await minta(L.pemilik, 'GET', `/api/katalog/${kode}`)).isi;
+  expect(await cek()).toBeNull(); // satu warung gratis belum cukup, supaya nama iseng tidak muncul di warung lain
+  const usul = async (nama: string, bayar = false) => { const w = await buatWarung(); if (bayar) await db.query('update warung set aktif_pada = now() where id = $1', [w.id]); await minta(w.kasir, 'POST', '/api/barang', barangBaru({ kode, nama })); };
+  await usul('Nama iseng'); await usul('biskuit kelapa'); expect(await cek()).toBeNull();
+  await usul('Biskuit Kelapa'); expect(await cek()).toEqual({ nama: 'Biskuit Kelapa', satuan: 'bungkus' });
+  await usul('Terlambat', true); expect((await cek()).nama).toBe('Biskuit Kelapa');
   const sendiri = 'TM-' + randomUUID().slice(0, 8);
   await tambah({ kode: sendiri });
   expect((await minta(L.pemilik, 'GET', `/api/katalog/${sendiri}`)).isi).toBeNull();
   expect((await minta(W.pemilik, 'DELETE', `/api/barang/${b.id}`)).status).toBe(204);
   expect((await kirim(jual(W.kasir, [[b, 1]]))).isi.galat).toBe('barang_hilang');
   await tambah({ kode }); // kodenya bisa dipakai lagi
+});
+
+test('nama dari warung yang sudah bayar langsung dipakai bersama', async () => {
+  const w = await buatWarung(), kode = barcode();
+  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
+  await minta(w.pemilik, 'POST', '/api/barang', barangBaru({ kode, nama: 'Sirup' }));
+  expect((await minta(L.pemilik, 'GET', `/api/katalog/${kode}`)).isi.nama).toBe('Sirup');
+});
+
+test('jumlah barang, foto, dan kiriman satu warung ada batasnya', async () => {
+  const w = await buatWarung(), foto = Buffer.from('RIFF0000WEBPxxxx'), b = barangBaru(), lain = barangBaru();
+  for (const x of [b, lain]) expect((await minta(w.pemilik, 'POST', '/api/barang', x)).status).toBe(201);
+  await db.query(`insert into foto_barang values ($1, $2, 'image/webp', convert_to(repeat('x', 40 * 1024 * 1024 - 20), 'UTF8'))`, [w.id, b.id]);
+  expect((await minta(w.kasir, 'PUT', `/api/barang/${lain.id}/foto`, foto)).status).toBe(200);
+  await db.query('update foto_barang set isi = isi || $2 where barang_id = $1', [b.id, foto]);
+  expect((await minta(w.kasir, 'PUT', `/api/barang/${lain.id}/foto`, foto)).isi.galat).toBe('penuh');
+  expect((await minta(w.kasir, 'PUT', `/api/barang/${b.id}/foto`, foto)).status).toBe(200); // mengganti foto yang besar tetap boleh
+  await minta(w.pemilik, 'DELETE', `/api/barang/${b.id}`);
+  expect((await db.query('select 1 from foto_barang where barang_id = $1', [b.id])).rowCount).toBe(0);
+  await db.query(`insert into barang (warung_id, nama, harga) select $1, 'B' || g, 1 from generate_series(1, 4998) g`, [w.id]);
+  expect((await minta(w.pemilik, 'POST', '/api/barang', barangBaru())).isi.galat).toBe('penuh');
+  const s = await Promise.all(Array.from({ length: 620 }, () => minta(w.kasir, 'POST', '/api/stok', {})));
+  expect(s.filter(r => r.status === 429).length).toBeGreaterThan(20);
+  expect((await minta(w.kasir, 'GET', '/api/shift')).status).toBe(200);
 });
 
 test('foto', async () => {
