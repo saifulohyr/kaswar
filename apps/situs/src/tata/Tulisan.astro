@@ -1,9 +1,9 @@
 ---
-import Nav from './Nav.astro';
+import Baca from './Baca.astro';
 import Tata from './Tata.astro';
 const { judul, jelas, tanggal, panduan } = Astro.props.frontmatter;
 const data = panduan && [{ '@type': 'Article', headline: judul, description: jelas, datePublished: tanggal, inLanguage: 'id', author: { '@type': 'Organization', name: 'Kaswar' } }];
 ---
 <Tata judul={`${judul} | Kaswar`} jelas={jelas} data={data}>
-<main class="pita baca"><Nav /><article><h1>{judul}</h1><p class="tgl">{new Date(tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="baca-isi"><slot /></div>{panduan && <a class="mgn" href="/app/"><span>Coba gratis 30 hari</span></a>}</article></main>
+<Baca judul={judul} tanggal={tanggal}><article><slot /></article>{panduan && <a class="mgn" href="/app/"><span>Mulai gratis</span></a>}</Baca>
 </Tata>

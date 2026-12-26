@@ -5,14 +5,26 @@ test('landing page: tombolnya ke aplikasi, contoh kasirnya jalan, datanya lengka
   page.on('pageerror', e => rusak.push(e.message));
   page.on('response', r => { if (r.status() >= 400) rusak.push(r.url()); });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kasir warung gratis 30 hari');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kasir warung, gratis');
+  await expect(page.getByText('Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup.')).toBeVisible(); // syaratnya harus terbaca di dekat tombol daftar
   for (const t of await page.locator('a.mgn').all()) await expect(t).toHaveAttribute('href', '/app/');
-  await page.locator('.pg .hp').getByRole('button', { name: /Kopi sachet/ }).click();
-  await expect(page.locator('.pg .hp .kr')).toContainText('5 barang');
+  const d = page.locator('#demo');
+  await d.getByRole('button', { name: 'Kopi sachet' }).click();
+  await expect(d.locator('.tot')).toContainText('Rp24.000');
+  await d.getByRole('button', { name: 'Bayar' }).click();
+  await expect(d.getByRole('button', { name: 'Selesai' })).toBeDisabled();
+  await d.getByRole('button', { name: '50rb' }).click();
+  await d.getByRole('button', { name: 'Selesai' }).click();
+  await expect(d.locator('.kem')).toContainText('Rp26.000');
+  await page.locator('#kasih').getByRole('button', { name: '100rb' }).click();
+  await expect(page.locator('#kembali')).toContainText('Rp64.000');
+  await page.locator('#orang').getByRole('button', { name: 'Neng Rina' }).click();
+  await expect(page.locator('#pesan')).toContainText('Halo Neng Rina');
+  await expect(page.locator('#jam')).toContainText('19.05');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://kaswar.my.id/');
   const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
   expect(data['@graph'].map((x: { '@type': string }) => x['@type'])).toEqual(['SoftwareApplication', 'FAQPage']);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  for (const width of [page.viewportSize()!.width, 320]) { await page.setViewportSize({ width, height: 640 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); }
   expect(rusak).toEqual([]);
 });
 

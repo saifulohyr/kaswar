@@ -6,7 +6,7 @@ const jumlah = z.number().gt(0).max(10_000).refine(n => Math.abs(n * 1000 - Math
 const stok = z.number().min(-100_000).max(100_000);
 const teks = (maks: number) => z.string().trim().min(1).max(maks);
 
-export const KATEGORI = ['Sembako', 'Makanan', 'Minuman', 'Cuci', 'Lainnya'] as const;
+export const KATEGORI = ['Sembako', 'Makanan', 'Minuman', 'Rokok', 'Cuci', 'Lainnya'] as const;
 
 export const isiBarang = z.object({
   nama: teks(60),

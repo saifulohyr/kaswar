@@ -127,6 +127,22 @@ test('isi stok lewat scan', async ({ page, w }) => {
   expect([await stok(w, 'Minyak 1 L'), await stok(w, 'Sabun cuci')]).toEqual([16, 50]);
 });
 
+test('rokok dikenali dari mereknya, bukan jadi gula, dan masuk kategori Rokok', async ({ page, w }) => {
+  await masuk(page, w.pemilik);
+  await page.goto('/app/stok/baru');
+  for (const [nama, gambar] of [['Gudang Garam Filter 12', 'rokok'], ['Sampoerna Mild 16', 'rokok'], ['Garam 250 gr', 'gula'], ['Korek gas', 'data:']] as const) {
+    await page.getByLabel('Nama barang').fill(nama);
+    await expect(page.locator('.kpl img')).toHaveAttribute('src', new RegExp(gambar));
+  }
+  await page.getByLabel('Nama barang').fill('Gudang Garam Filter 12');
+  await expect(page.getByLabel('Kategori')).toHaveValue('Rokok');
+  await page.getByLabel('Harga jual').fill('26000');
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await page.goto('/app/jual');
+  await page.getByRole('button', { name: 'Rokok', exact: true }).click();
+  await expect(page.locator('.gd button')).toHaveCount(1);
+});
+
 test('barang: ubah, foto sendiri, dan hak kasir', async ({ page, w, browser, baseURL }) => {
   await masuk(page, w.pemilik);
   await page.getByRole('button', { name: 'Stok', exact: true }).click();

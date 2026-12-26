@@ -4,10 +4,10 @@ const alamat = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
 /** Gambar siap pakai dan kategori yang biasanya cocok. */
 export const SIAP: Record<string, string> = {
   mi: 'Makanan', mikuah: 'Makanan', kecap: 'Makanan', biskuit: 'Makanan', kerupuk: 'Makanan', kopi: 'Minuman', teh: 'Minuman', susu: 'Minuman', galon: 'Minuman',
-  telur: 'Sembako', beras: 'Sembako', minyak: 'Sembako', gula: 'Sembako', gas: 'Sembako', sabun: 'Cuci', sampo: 'Cuci', kardus: 'Lainnya',
+  telur: 'Sembako', beras: 'Sembako', minyak: 'Sembako', gula: 'Sembako', gas: 'Sembako', rokok: 'Rokok', sabun: 'Cuci', sampo: 'Cuci', kardus: 'Lainnya',
 };
 const TEBAK: [RegExp, string][] = [
-  [/\bkorek\b/, ''], [/\bkopi\b/, 'kopi'], [/\b(mi|mie|bihun)\b.*\b(kuah|soto|ayam|kari)\b/, 'mikuah'], [/\b(mi|mie|bihun)\b/, 'mi'], [/\b(sampo|shampo|shampoo)\b/, 'sampo'],
+  [/\bkorek\b/, ''], [/\b(rokok|kretek|gudang garam|garpit|garfit|surya \d+|sampoerna|djarum|marlboro|dji ?sam ?soe|sam ?soe|esse|camel|dunhill|lucky strike|(clas|class|a|star|la) mild|la (bold|lights?|ice)|wismilak|magnum (filter|mild))\b/, 'rokok'], [/\bkopi\b/, 'kopi'], [/\b(mi|mie|bihun)\b.*\b(kuah|soto|ayam|kari)\b/, 'mikuah'], [/\b(mi|mie|bihun)\b/, 'mi'], [/\b(sampo|shampo|shampoo)\b/, 'sampo'],
   [/\b(sabun|deterjen|detergen)\b/, 'sabun'], [/\bberas\b/, 'beras'], [/\b(gula|garam)\b/, 'gula'], [/\b(telur|telor)\b/, 'telur'], [/\bminyak\b/, 'minyak'],
   [/\b(kecap|saus|saos)\b/, 'kecap'], [/\bgalon\b/, 'galon'], [/\b(gas|elpiji|lpg)\b/, 'gas'], [/\b(biskuit|wafer|roti)\b/, 'biskuit'], [/\b(kerupuk|krupuk|keripik)\b/, 'kerupuk'],
   [/\bsusu\b/, 'susu'], [/\bteh\b/, 'teh'],

@@ -1,0 +1,6 @@
+---
+import Nav from './Nav.astro';
+const { judul, tanggal } = Astro.props;
+---
+<header class="pita kepala"><Nav /><div><h1>{judul}</h1>{tanggal && <p>{new Date(tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}</div></header>
+<main class="pita baca"><div><slot /></div></main>
