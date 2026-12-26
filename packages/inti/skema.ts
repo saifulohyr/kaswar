@@ -66,7 +66,7 @@ export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().m
 /** Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
 export const HARGA_AKTIVASI = 105_000;
 
-/** Nama bank, atau 'lain' untuk halaman bayar DOKU. Aplikasi versi lama tidak mengirim apa-apa. */
+/** Satu dari `Aktivasi.cara`, atau 'lain' untuk halaman bayar DOKU. Aplikasi versi lama tidak mengirim apa-apa. */
 export const pilihBayar = z.object({ cara: z.string().max(20).catch('lain') }).catch({ cara: 'lain' });
 
 export type Daftar = z.infer<typeof daftar>;
@@ -87,7 +87,7 @@ export type Orang = { id: string; nama: string; peran: Peran };
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
 export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
-export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null; bank: string[]; va: { bank: string; nomor: string } | null };
+export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null; cara: string[]; bayar: { cara: string; kode: string } | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;
   harga: number; harga_beli?: number | null; stok: number; batas_tipis: number; gambar: string | null;

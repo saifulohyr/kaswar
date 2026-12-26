@@ -1,9 +1,9 @@
 // Perintah untuk mencoba dan membantu pelanggan, langsung ke database. Hanya bisa dijalankan pemegang DATABASE_URL.
 import { bacaQris } from '@kaswar/inti/qris';
 import { terimaKode } from './akun.ts';
-import { alamat, cekKunci, cobaCaraBayar } from './aktivasi.ts';
+import { alamat, cekKunci, cobaCaraBayar, daftarCara } from './aktivasi.ts';
 import { db } from './db.ts';
-import { cekToken, daftarBank } from './va.ts';
+import { caraSnap, cekToken } from './snap.ts';
 
 const [perintah, a = '', b = ''] = process.argv.slice(2);
 const nomor = (s: string) => s.replace(/\D/g, '').replace(/^0/, '62');
@@ -18,8 +18,10 @@ else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif
 else if (perintah === 'doku') {
   const { diterima, jawaban } = await cekKunci();
   console.log(diterima ? 'Kunci DOKU diterima.' : `Kunci DOKU DITOLAK atau DOKU sedang tidak menjawab: ${jawaban}`);
-  if (diterima) await (daftarBank().length ? cekToken(alamat()).then(() => console.log(`Nomor bank tampil di Kaswar: ${daftarBank().join(', ')}.`), e => console.log(`Nomor bank BELUM bisa dibuat, DOKU menolak kunci publiknya: ${(e as Error).message}`))
-    : console.log('Nomor bank belum diatur, jadi pembeli dibawa ke halaman DOKU.'));
+  if (diterima) {
+    console.log(daftarCara().length ? `Tampil langsung di Kaswar: ${daftarCara().join(', ')}.` : 'Semua pembayaran masih lewat halaman DOKU.');
+    if (caraSnap().length) await cekToken(alamat()).then(() => console.log('Kunci publiknya diterima DOKU.'), e => console.log(`TAPI ${caraSnap().join(', ')} belum bisa dipakai, DOKU menolak kunci publiknya: ${(e as Error).message}`));
+  }
   // Membuat 19 halaman bayar percobaan, dan akun DOKU baru dibatasi jumlah transaksinya. Jadi hanya kalau diminta.
   if (diterima && a === 'cara') for await (const c of cobaCaraBayar()) console.log(c.bisa ? `BISA   ${c.cara}` : `tidak  ${c.cara}: ${c.jawaban}`);
 } else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar

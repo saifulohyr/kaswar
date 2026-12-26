@@ -25,7 +25,7 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar perbarui` | Memasang versi terbaru dari GitHub. Kalau versinya rusak, kembali sendiri ke yang lama |
 | `sudo kaswar google` | Memasang kunci masuk Google |
 | `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
-| `sudo kaswar doku-bank` | Menampilkan nomor bank langsung di Kaswar, tanpa pindah ke halaman DOKU |
+| `sudo kaswar doku-cara` | Memilih cara bayar yang tampil langsung di Kaswar: Alfamart, Indomaret, bank, QRIS |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
 | `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
@@ -57,16 +57,19 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
 
-### Nomor bank langsung di Kaswar
+### Bayar langsung di layar Kaswar
 
-Tanpa langkah ini pembayaran tetap jalan, tapi pembeli dibawa ke halaman DOKU. Akun DOKU harus sudah disetujui.
+Tanpa langkah ini pembayaran tetap jalan, tapi pembeli dibawa ke halaman DOKU. Kodenya sudah siap untuk semua cara di bawah, tinggal dinyalakan satu per satu
+dengan `sudo kaswar doku-cara`. Perintah itu boleh diulang kapan saja: Enter membiarkan yang lama, `-` mematikan.
 
-1. Tanya ke bantuan DOKU: minta **Direct API SNAP Virtual Account (DGPC, Closed Amount)** diaktifkan, dan minta **BIN / partnerServiceId** tiap bank.
-2. Di VPS jalankan `sudo kaswar doku-bank`. Kunci publiknya muncul: tempel di DOKU, Settings, API Keys, Merchant Public Key.
-3. Tulis BIN tiap bank, misalnya `BRI=12345 BNI=67890`. Bank yang tidak ditulis tidak ditampilkan.
-4. Tunggu tulisan **Nomor bank tampil di Kaswar**, lalu coba satu pembayaran sungguhan.
+| Cara | Yang muncul di Kaswar | Yang dibutuhkan dari DOKU |
+|---|---|---|
+| Alfamart, Indomaret | Kode bayar | Layanannya aktif. Tidak ada kode tambahan |
+| Transfer bank | Nomor virtual account | Direct API SNAP Virtual Account (DGPC, Closed Amount) aktif, BIN tiap bank, dan kunci publik dari perintah di atas ditempel di Settings, API Keys |
+| QRIS | Gambar QR | QRIS disetujui, Merchant ID QRIS, dan kunci publik yang sama |
 
-Alfamart, Indomaret, dan QRIS tetap lewat halaman DOKU. Untuk membatalkan, jalankan lagi dan kosongkan isian banknya.
+Setelah menyalakan satu cara, coba satu pembayaran sungguhan. Kalau satu cara gagal, pembeli diminta memilih yang lain, dan halaman DOKU selalu tersedia
+sebagai cadangan. DANA, OVO, dan ShopeePay dibayar lewat QRIS. Kartu kredit tetap di halaman DOKU, karena nomor kartu tidak boleh lewat server kita.
 
 Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku cara`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
 aktifkan dulu di dashboard DOKU (Settings, Services), lalu centang juga di pengaturan Checkout Page. Perintah ini membuat 19 halaman bayar percobaan,

@@ -39,6 +39,15 @@ export function Qr({ isi, label }: { isi: string; label: string }) {
   const { data, size } = encode(isi, { ecc: 'M', border: 2 });
   return <div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#111" d={data.map((b, j) => b.map((h, i) => (h ? `M${i} ${j}h1v1h-1z` : '')).join('')).join('')} /></svg></div>;
 }
+/** QR sebagai gambar, untuk dibuka dari galeri di aplikasi bayar pada HP yang sama. */
+export function simpanQr(isi: string, nama: string) {
+  const { data, size } = encode(isi, { ecc: 'M', border: 4 }), k = document.createElement('canvas'), g = k.getContext('2d')!;
+  k.width = k.height = size * 12;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, k.width, k.height); g.fillStyle = '#111';
+  data.forEach((b, j) => b.forEach((h, i) => { if (h) g.fillRect(i * 12, j * 12, 12, 12); }));
+  const a = document.createElement('a');
+  a.href = k.toDataURL('image/png'); a.download = nama; a.click();
+}
 export const jam = (w: string) => {
   const d = new Date(w), j = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? j : `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}, ${j}`;

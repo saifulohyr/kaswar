@@ -5,7 +5,7 @@ import type { Aktivasi as Data } from '@kaswar/inti/skema';
 import { api, klien } from '../api.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
-import { Argo, Ikon, kabari, Kepala, Tombol, useKerja } from '../komponen.tsx';
+import { Argo, Ikon, kabari, Kepala, Qr, simpanQr, Tombol, useKerja } from '../komponen.tsx';
 import { segarkanStatus } from './Akun.tsx';
 import { keluar, useWarung } from './Menu.tsx';
 
@@ -47,13 +47,14 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
 const Pilihan = ({ i, t, k, mati, tekan }: { i: keyof typeof IKON; t: string; k: string; mati: boolean; tekan: () => void }) => (
   <button className="r" disabled={mati} onClick={tekan}><span className="bl"><Ikon n={i} /></span><div><b>{t}</b>{k}</div><Ikon n="caret-right" /></button>
 );
+const TOKO = ['Alfamart', 'Indomaret'];
 const sampaiJam = (w: string) => new Date(w).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 export function Bayar({ tutup, lunas }: { tutup: () => void; lunas: () => void }) {
   const cek = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('GET', '/aktivasi'), refetchInterval: 5000, staleTime: 0, gcTime: 0 });
   // Kosong: ikut tagihan terakhir di server. null: pembeli sedang memilih cara lain.
   const [dibuat, setDibuat] = useState<Data | null>(), [jalan, setJalan] = useState(''), [salah, setSalah] = useState('');
-  const d = dibuat === undefined ? cek.data : dibuat, va = d?.va, bank = cek.data?.bank ?? [], selesai = useRef(lunas), sudah = !!(cek.data?.lunas || dibuat?.lunas);
+  const d = dibuat === undefined ? cek.data : dibuat, b = d?.bayar, cara = cek.data?.cara ?? [], selesai = useRef(lunas), sudah = !!(cek.data?.lunas || dibuat?.lunas);
   useEffect(() => { selesai.current = lunas; });
   useEffect(() => { if (sudah) selesai.current(); }, [sudah]);
   const pilih = async (cara: string) => {
@@ -65,22 +66,32 @@ export function Bayar({ tutup, lunas }: { tutup: () => void; lunas: () => void }
   const salin = async (nomor: string) => { try { await navigator.clipboard.writeText(nomor); kabari('Nomornya disalin.'); } catch { kabari('Tidak bisa menyalin. Tekan lama nomornya.'); } };
   const cekTombol = <Tombol jenis="sk pol" t={cek.isFetching && !jalan ? 'Mengecek' : 'Sudah bayar, cek'} mati={cek.isFetching} tekan={tanya} />;
 
-  if (va && d.habis && new Date(d.habis) > new Date()) return <section className="pan"><div className="a"><Kepala judul={`Transfer ${va.bank}`} tutup={() => setDibuat(null)} /><div className="px">
-    <div className="s">Bayar pas</div><div className="bs">{rupiah(HARGA)}</div>
-    <div className="kot va"><span>Nomor virtual account {va.bank}</span><b>{va.nomor.replace(/(.{4})(?=.)/g, '$1 ')}</b></div>
-    <p className="s">Bayar sebelum {sampaiJam(d.habis)}.</p>
-    <ol className="lkh"><li>Buka m-banking {va.bank}, lalu pilih {va.bank === 'BRI' ? 'BRIVA' : 'Virtual Account'}.</li><li>Tempel nomor di atas.</li><li>Pastikan namanya Kaswar dan jumlahnya {rupiah(HARGA)}, lalu bayar.</li></ol>
-    <p className="s">Setelah uangnya masuk, layar ini berubah sendiri.</p>
-  </div></div><div className="kk"><Tombol t="Salin nomor" tekan={() => salin(va.nomor)} />{cekTombol}</div></section>;
+  if (b && d.habis && new Date(d.habis) > new Date()) {
+    const qr = b.cara === 'QRIS', toko = TOKO.includes(b.cara);
+    const langkah = qr ? ['Scan QR ini dari GoPay, DANA, OVO, ShopeePay, atau m-banking.', 'Pakai HP yang sama? Simpan gambarnya, lalu buka dari galeri di aplikasi bayarnya.', `Pastikan jumlahnya ${rupiah(HARGA)}, lalu bayar.`]
+      : toko ? [`Datang ke kasir ${b.cara} dan bilang mau bayar tagihan DOKU.`, 'Tunjukkan kode di atas.', 'Bayar di kasir dan simpan struknya.']
+      : [`Buka m-banking ${b.cara}, lalu pilih ${b.cara === 'BRI' ? 'BRIVA' : 'Virtual Account'}.`, 'Tempel nomor di atas.', `Pastikan namanya Kaswar dan jumlahnya ${rupiah(HARGA)}, lalu bayar.`];
+    return <section className="pan"><div className="a"><Kepala judul={qr ? 'Bayar QRIS' : toko ? `Bayar di ${b.cara}` : `Transfer ${b.cara}`} tutup={() => setDibuat(null)} /><div className="px">
+      <div className="s">Bayar pas</div><div className="bs">{rupiah(HARGA)}</div>
+      {qr ? <Qr isi={b.kode} label={`QRIS Kaswar ${rupiah(HARGA)}`} /> : <div className="kot va"><span>{toko ? 'Kode bayar' : 'Nomor virtual account'} {b.cara}</span><b>{b.kode.replace(/(.{4})(?=.)/g, '$1 ')}</b></div>}
+      <p className="s">Bayar sebelum {sampaiJam(d.habis)}.</p>
+      <ol className="lkh">{langkah.map(l => <li key={l}>{l}</li>)}</ol>
+      <p className="s">Setelah uangnya masuk, layar ini berubah sendiri.</p>
+    </div></div><div className="kk">{qr ? <Tombol t="Simpan gambar QR" tekan={() => simpanQr(b.kode, 'qris-kaswar.png')} /> : <Tombol t={toko ? 'Salin kode' : 'Salin nomor'} tekan={() => salin(b.kode)} />}{cekTombol}</div></section>;
+  }
 
+  const baris = (i: keyof typeof IKON, c: string, k: string, t = c) => <Pilihan key={c} i={i} t={t} k={jalan === c ? 'Menyiapkan' : k} mati={!!jalan} tekan={() => pilih(c)} />;
+  const bank = cara.filter(c => c !== 'QRIS' && !TOKO.includes(c)), toko = cara.filter(c => TOKO.includes(c));
   return <section className="pan"><div className="a"><Kepala judul="Bayar aktivasi" tutup={tutup} /><div className="px">
     <div className="s">Sekali bayar, seumur hidup</div><div className="bs">{rupiah(HARGA)}</div>
     {(salah || cek.error) && <p className="sr mr" role="alert">{salah || cek.error!.message}</p>}
-    {!cek.data ? !cek.error && <p className="sr">Menyiapkan pembayaran</p> : bank.length ? <>
-      <h2 className="jd">Transfer bank</h2>{bank.map(b => <Pilihan key={b} i="money" t={b} k={jalan === b ? 'Menyiapkan nomor' : 'Nomornya langsung muncul di sini'} mati={!!jalan} tekan={() => pilih(b)} />)}
-      <h2 className="jd">Cara lain</h2><Pilihan i="storefront" t="Alfamart, Indomaret, dan lainnya" k={jalan === 'lain' ? 'Membuka halaman DOKU' : 'Dibuka di halaman DOKU'} mati={!!jalan} tekan={() => pilih('lain')} /></>
+    {!cek.data ? !cek.error && <p className="sr">Menyiapkan pembayaran</p> : cara.length ? <>
+      {cara.includes('QRIS') && <><h2 className="jd">Scan QR</h2>{baris('qr-code', 'QRIS', 'GoPay, DANA, OVO, ShopeePay, m-banking')}</>}
+      {!!bank.length && <><h2 className="jd">Transfer bank</h2>{bank.map(c => baris('money', c, 'Nomornya langsung muncul di sini'))}</>}
+      {!!toko.length && <><h2 className="jd">Bayar tunai</h2>{toko.map(c => baris('storefront', c, 'Tunjukkan kodenya ke kasir'))}</>}
+      <h2 className="jd">Tidak ada yang cocok?</h2>{baris('wallet', 'lain', 'Dibuka di halaman DOKU', 'Cara bayar lain')}</>
       : <div className="tny"><p><b>Pilih cara bayarnya di DOKU</b>Kamu dibawa ke halaman DOKU. Ikuti petunjuknya sampai selesai, lalu kamu kembali ke sini.</p><p><b>Halamannya tertutup?</b>Buka lagi dari sini. Tagihannya tetap yang sama, jadi tidak perlu bayar dua kali.</p></div>}
-  </div></div><div className="kk">{!bank.length && <Tombol t={jalan ? 'Menyiapkan pembayaran' : salah ? 'Coba lagi' : 'Lanjut bayar'} mati={!cek.data || !!jalan} tekan={() => pilih('lain')} />}{cekTombol}</div></section>;
+  </div></div><div className="kk">{!cara.length && <Tombol t={jalan ? 'Menyiapkan pembayaran' : salah ? 'Coba lagi' : 'Lanjut bayar'} mati={!cek.data || !!jalan} tekan={() => pilih('lain')} />}{cekTombol}</div></section>;
 }
 
 /** Popup setelah 30 hari. Hanya tampilannya: penguncian sebenarnya ada di server, jadi menghapusnya tidak membuka apa pun. */

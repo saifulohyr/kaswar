@@ -3,7 +3,7 @@ import { HARGA_AKTIVASI, type Aktivasi } from '@kaswar/inti/skema';
 import { db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
 import type { Perangkat } from './perangkat.ts';
-import { bacaKabarVa, buatVa, daftarBank, vaLunas } from './va.ts';
+import { bacaKabarVa, buatQris, buatVa, caraSnap, qrisLunas, vaLunas } from './snap.ts';
 import { cocok } from './whatsapp.ts';
 
 const klien = () => process.env.DOKU_KLIEN ?? '', rahasia = () => process.env.DOKU_RAHASIA ?? '';
@@ -17,7 +17,7 @@ const MENIT = 24 * 60; // transfer bank bisa menunggu orangnya ke ATM dulu
 const tandaTangan = (id: string, waktu: string, path: string, isi?: string) => 'HMACSHA256=' + createHmac('sha256', rahasia()).update(
   [`Client-Id:${klien()}`, `Request-Id:${id}`, `Request-Timestamp:${waktu}`, `Request-Target:${path}`, ...(isi === undefined ? [] : ['Digest:' + createHash('sha256').update(isi).digest('base64')])].join('\n')).digest('base64');
 
-type Jawaban = { order?: { invoice_number?: string; amount?: number | string; status?: string }; transaction?: { status?: string }; response?: { payment?: { url?: string } } };
+type Jawaban = { order?: { invoice_number?: string; amount?: number | string; status?: string }; transaction?: { status?: string }; response?: { payment?: { url?: string } }; online_to_offline_info?: { payment_code?: string } };
 const terpasang = () => { if (!klien() || !rahasia()) throw new Tolak(503, 'belum_dipasang', 'Pembayaran belum dipasang di server ini.'); };
 function kirim(method: string, path: string, data?: unknown) {
   terpasang();
@@ -55,9 +55,24 @@ async function doku(method: string, path: string, data?: unknown): Promise<Jawab
   }
 }
 
-/** `qr_isi` berisi alamat halaman bayar DOKU. Namanya dibiarkan, supaya versi lama tetap jalan kalau pembaruan dibatalkan. `va` berisi nomor bank yang tampil di Kaswar. */
-type Bayar = { order_id: string; warung_id: string; jumlah: number; status: string; qr_isi: string | null; habis: string; bank: string | null; va: string | null };
-const KOLOM = 'order_id, warung_id, jumlah, status, qr_isi, habis, bank, va';
+// Kode bayar toko memakai kunci yang sama dengan halaman DOKU, jadi cukup dinyalakan.
+const TOKO: Record<string, string> = { Alfamart: 'alfa', Indomaret: 'indomaret' };
+/** Yang bisa dibayar tanpa keluar dari Kaswar. Kosong berarti semuanya lewat halaman DOKU. */
+export const daftarCara = () => [...caraSnap(), ...(klien() && rahasia() ? (process.env.DOKU_TOKO ?? '').split(/\s+/).filter(t => t in TOKO) : [])];
+async function buatToko(toko: string, order: string, warung: string) {
+  const j = await doku('POST', `/${TOKO[toko]}-online-to-offline/v2/payment-code`, {
+    order: { invoice_number: order, amount: HARGA_AKTIVASI }, online_to_offline_info: { expired_time: MENIT, reusable_status: false, info: 'Kaswar seumur hidup' },
+    customer: { name: warung.replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 60) || 'Kaswar' }, ...(toko === 'Indomaret' && { indomaret_info: { receipt: { description: 'Kaswar seumur hidup' } } }),
+  });
+  const kode = j.online_to_offline_info?.payment_code ?? '';
+  if (!/^\d{6,20}$/.test(kode)) throw new Error(`kode bayar tidak wajar: ${JSON.stringify(j).slice(0, 300)}`);
+  return { kode, rujukan: null };
+}
+
+/** `qr_isi` berisi alamat halaman bayar DOKU. Namanya dibiarkan, supaya versi lama tetap jalan kalau pembaruan dibatalkan. `kode` berisi nomor atau QR yang tampil di Kaswar. */
+type Bayar = { order_id: string; warung_id: string; jumlah: number; status: string; qr_isi: string | null; habis: string; cara: string | null; kode: string | null; rujukan: string | null };
+const KOLOM = 'order_id, warung_id, jumlah, status, qr_isi, habis, cara, kode, rujukan';
+const lewatSnap = (b: Bayar) => !!b.cara && !(b.cara in TOKO);
 
 async function lunaskan(b: Bayar) {
   await transaksiPusat(async k => {
@@ -70,8 +85,9 @@ async function lunaskan(b: Bayar) {
 
 /** DOKU sendiri yang ditanya, dan jumlahnya harus pas. */
 async function periksa(b: Bayar) {
-  if (b.va) {
-    try { if (await vaLunas(alamat(), { bank: b.bank!, va: b.va, order_id: b.order_id, jumlah: b.jumlah })) return await lunaskan(b); } catch (e) { console.error('doku va', b.order_id, e); }
+  if (lewatSnap(b)) {
+    const { order_id, jumlah } = b;
+    try { if (await (b.rujukan ? qrisLunas(alamat(), { rujukan: b.rujukan, order_id, jumlah }) : vaLunas(alamat(), { bank: b.cara!, va: b.kode!, order_id, jumlah }))) return await lunaskan(b); } catch (e) { console.error('doku', b.cara, order_id, e); }
     return false;
   }
   const j = await doku('GET', `/orders/v1/status/${b.order_id}`);
@@ -83,12 +99,17 @@ async function periksa(b: Bayar) {
 
 const sudahAktif = async (p: Perangkat) => (await db.query<{ aktif: boolean }>('select aktif_pada is not null aktif from warung where id = $1', [p.warung_id])).rows[0]!.aktif;
 /** Yang terbaru di depan. Pembeli bisa sempat membuat nomor BRI lalu pindah ke BNI, jadi semuanya diperiksa. */
-const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select ${KOLOM} from pembayaran where warung_id = $1 and status = 'tunggu' and coalesce(qr_isi, va) is not null and habis > now() - interval '1 day' order by dibuat desc limit 5`, [p.warung_id])).rows;
-const adaLunas = async (s: Bayar[]) => { for (const b of s) if (await periksa(b)) return true; return false; };
-const LUNAS: Aktivasi = { lunas: true, tautan: null, habis: null, bank: [], va: null };
-const jawab = (b?: Pick<Bayar, 'qr_isi' | 'habis' | 'bank' | 'va'>): Aktivasi => {
+const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select ${KOLOM} from pembayaran where warung_id = $1 and status = 'tunggu' and coalesce(qr_isi, kode) is not null and habis > now() - interval '1 day' order by dibuat desc limit 12`, [p.warung_id])).rows;
+const adaLunas = async (s: Bayar[]) => {
+  const h = await Promise.allSettled(s.map(periksa)), gagal = h.find(x => x.status === 'rejected');
+  if (h.some(x => x.status === 'fulfilled' && x.value)) return true;
+  if (gagal) throw gagal.reason; // belum pasti, jadi jangan sampai dibuatkan tagihan kedua
+  return false;
+};
+const LUNAS: Aktivasi = { lunas: true, tautan: null, habis: null, cara: [], bayar: null };
+const jawab = (b?: Bayar): Aktivasi => {
   const hidup = b && new Date(b.habis) > new Date() ? b : null;
-  return { lunas: false, tautan: hidup?.qr_isi ?? null, habis: hidup?.habis ?? null, bank: daftarBank(), va: hidup?.va ? { bank: hidup.bank!, nomor: hidup.va } : null };
+  return { lunas: false, tautan: hidup?.qr_isi ?? null, habis: hidup?.habis ?? null, cara: daftarCara(), bayar: hidup?.kode ? { cara: hidup.cara!, kode: hidup.kode } : null };
 };
 const terakhirTanya = new Map<string, number>();
 /** Aplikasi bertanya tiap beberapa detik. DOKU cukup ditanya sekali per 10 detik untuk tiap warung. */
@@ -107,7 +128,7 @@ export async function lihatAktivasi(p: Perangkat): Promise<Aktivasi> {
 }
 
 const sedangDibuat = new Map<string, Promise<Aktivasi>>();
-/** Menekan Bayar berkali-kali mendapat tagihan yang sama, supaya tidak terbayar dua kali. `cara` berisi nama bank, atau 'lain' untuk halaman DOKU. */
+/** Menekan Bayar berkali-kali mendapat tagihan yang sama, supaya tidak terbayar dua kali. `cara` satu dari daftarCara(), atau 'lain' untuk halaman DOKU. */
 export function mulaiAktivasi(p: Perangkat, cara: string): Promise<Aktivasi> {
   const kunci = `${p.warung_id} ${cara}`, kerja = sedangDibuat.get(kunci) ?? buat(p, cara).finally(() => sedangDibuat.delete(kunci));
   sedangDibuat.set(kunci, kerja);
@@ -116,24 +137,25 @@ export function mulaiAktivasi(p: Perangkat, cara: string): Promise<Aktivasi> {
 async function buat(p: Perangkat, cara: string): Promise<Aktivasi> {
   if (await sudahAktif(p)) return LUNAS;
   terpasang();
-  if (cara !== 'lain' && !daftarBank().includes(cara)) throw new Tolak(400, 'bank', 'Bank ini belum tersedia. Pilih yang lain.');
+  if (cara !== 'lain' && !daftarCara().includes(cara)) throw new Tolak(400, 'cara', 'Cara bayar ini belum tersedia. Pilih yang lain.');
   const s = await tertunda(p);
   if (await adaLunas(s)) return LUNAS;
-  const lama = s.find(b => (b.bank ?? 'lain') === cara && new Date(b.habis).getTime() - Date.now() > 2 * 60_000);
+  const lama = s.find(b => (b.cara ?? 'lain') === cara && new Date(b.habis).getTime() - Date.now() > 2 * 60_000);
   if (lama) return jawab(lama);
 
   const order = 'KSW' + randomBytes(9).toString('hex');
   await db.query('insert into pembayaran (order_id, warung_id, jumlah) values ($1, $2, $3)', [order, p.warung_id, HARGA_AKTIVASI]);
-  const simpan = async (kolom: 'qr_isi' | 'va', isi: string) => jawab((await db.query<Bayar>(`update pembayaran set ${kolom} = $2, bank = $4, habis = now() + make_interval(mins => $3) where order_id = $1 returning ${KOLOM}`, [order, isi, MENIT, kolom === 'va' ? cara : null])).rows[0]);
+  const simpan = async (isi: { tautan?: string; kode?: string; rujukan?: string | null }) => jawab((await db.query<Bayar>(`update pembayaran set qr_isi = $2, cara = $3, kode = $4, rujukan = $5, habis = now() + make_interval(mins => $6) where order_id = $1 returning ${KOLOM}`,
+    [order, isi.tautan ?? null, isi.kode ? cara : null, isi.kode ?? null, isi.rujukan ?? null, MENIT])).rows[0]);
   const batal = () => db.query(`update pembayaran set status = 'gagal' where order_id = $1`, [order]);
   if (cara !== 'lain') {
     try {
-      const { rows } = await db.query<{ nama: string }>('select nama from warung where id = $1', [p.warung_id]);
-      return await simpan('va', await buatVa(alamat(), cara, order, rows[0]!.nama, HARGA_AKTIVASI, MENIT));
+      const { nama } = (await db.query<{ nama: string }>('select nama from warung where id = $1', [p.warung_id])).rows[0]!;
+      return await simpan(cara === 'QRIS' ? await buatQris(alamat(), order, HARGA_AKTIVASI, MENIT) : cara in TOKO ? await buatToko(cara, order, nama) : { kode: await buatVa(alamat(), cara, order, nama, HARGA_AKTIVASI, MENIT) });
     } catch (e) {
-      console.error('doku va', cara, e);
+      console.error('doku', cara, e);
       await batal();
-      throw new Tolak(502, 'doku', `Nomor ${cara} sedang tidak bisa dibuat. Pilih bank lain atau cara lain.`);
+      throw new Tolak(502, 'doku', `${cara} sedang tidak bisa dipakai. Pilih cara bayar yang lain.`);
     }
   }
   const j = await doku('POST', '/checkout/v1/payment', {
@@ -147,23 +169,28 @@ async function buat(p: Perangkat, cara: string): Promise<Aktivasi> {
     await batal();
     throw new Tolak(502, 'doku', 'Halaman pembayaran gagal dibuat. Coba lagi sebentar.');
   }
-  return simpan('qr_isi', tautan);
+  return simpan({ tautan });
 }
 
 const cariBayar = async (order?: string) => (await db.query<Bayar>(`select ${KOLOM} from pembayaran where order_id = $1`, [order])).rows[0];
-/** Kabar VA. Tanda tangan yang cocok cukup untuk mengaktifkan. Kalau tidak cocok, isinya diabaikan dan DOKU sendiri yang ditanya. */
+const tolakKabar = () => new Tolak(401, 'tanda_tangan', 'Tanda tangan salah.');
+/** Isi kabarnya tidak dipakai, DOKU sendiri yang ditanya. */
+const tanyaUlang = async (b?: Bayar) => { if (!b || (b.status !== 'lunas' && !(bolehTanya(b.warung_id) && await periksa(b)))) throw tolakKabar(); };
+/** Kabar VA. Tanda tangan yang cocok cukup untuk mengaktifkan. */
 async function terimaVa(kepala: (n: string) => string | undefined, path: string, mentah: string) {
   const { sah, order, jumlah, balasan } = bacaKabarVa(kepala, path, mentah), b = await cariBayar(order);
-  if (sah && b?.va && b.status !== 'lunas') { if (jumlah === b.jumlah) await lunaskan(b); else console.error('doku: jumlah VA tidak pas', order, jumlah); }
-  if (!sah && !(b?.va && (b.status === 'lunas' || (bolehTanya(b.warung_id) && await periksa(b))))) throw new Tolak(401, 'tanda_tangan', 'Tanda tangan salah.');
+  if (!sah || (b && (!lewatSnap(b) || b.rujukan))) await tanyaUlang(b);
+  else if (b && b.status !== 'lunas') { if (jumlah === b.jumlah) await lunaskan(b); else console.error('doku: jumlah VA tidak pas', order, jumlah); }
   return balasan;
 }
+/** Kabar QRIS datang tanpa tanda tangan, dengan nomor tagihan di alamatnya. */
+export const terimaQris = async (order: string) => { await tanyaUlang(await cariBayar(order)); };
 
 /** Kabar dari DOKU. `kepala` membaca header, `mentah` isi persis seperti yang dikirim. */
 export async function terimaDoku(kepala: (n: string) => string | undefined, path: string, mentah: string): Promise<object | undefined> {
   if (kepala('x-signature')) return terimaVa(kepala, path, mentah);
   const benar = tandaTangan(kepala('request-id') ?? '', kepala('request-timestamp') ?? '', path, mentah);
-  if (!klien() || !rahasia() || kepala('client-id') !== klien() || !cocok(kepala('signature') ?? '', benar)) throw new Tolak(401, 'tanda_tangan', 'Tanda tangan salah.');
+  if (!klien() || !rahasia() || kepala('client-id') !== klien() || !cocok(kepala('signature') ?? '', benar)) throw tolakKabar();
   // Isi kiriman ini tidak dipercaya. Statusnya ditanyakan ulang ke DOKU.
   const n = JSON.parse(mentah) as Jawaban;
   const b = await cariBayar(n.order?.invoice_number);

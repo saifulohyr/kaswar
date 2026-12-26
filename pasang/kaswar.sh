@@ -42,6 +42,8 @@ DOKU_KLIEN=
 DOKU_RAHASIA=
 DOKU_KUNCI_PRIBADI=
 DOKU_BANK=
+DOKU_TOKO=
+DOKU_QRIS=
 VITE_WA_BANTUAN=
 
 # Penyimpanan cadangan di luar server (Backblaze B2 atau yang memakai cara S3)
@@ -114,20 +116,32 @@ doku() {
   periksa
 }
 
-# Supaya nomor bank tampil di Kaswar. Kunci pribadinya dibuat di sini dan tidak pernah keluar dari server ini.
-doku_bank() {
-  local kunci bank baru=$RUMAH/.env.baru
-  kunci=$(sed -n 's/^DOKU_KUNCI_PRIBADI=//p' "$RUMAH/.env")
+# Memilih cara bayar yang tampil langsung di Kaswar. Yang belum siap dilewati dulu, dan bisa dinyalakan kapan saja.
+# Kunci pribadinya dibuat di sini dan tidak pernah keluar dari server ini.
+doku_cara() {
+  local kunci bank toko qris isi baru=$RUMAH/.env.baru
+  ambil() { sed -n "s/^$1=//p" "$RUMAH/.env"; }
+  kunci=$(ambil DOKU_KUNCI_PRIBADI) bank=$(ambil DOKU_BANK) toko=$(ambil DOKU_TOKO) qris=$(ambil DOKU_QRIS)
   [[ -n $kunci ]] || kunci=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | base64 -w0)
-  simpan_bank() { ( umask 077; grep -vE '^DOKU_(KUNCI_PRIBADI|BANK)=' "$RUMAH/.env" >"$baru"; printf '\nDOKU_KUNCI_PRIBADI=%s\nDOKU_BANK=%s\n' "$kunci" "$1" >>"$baru" ); mv "$baru" "$RUMAH/.env"; }
-  simpan_bank "$(sed -n 's/^DOKU_BANK=//p' "$RUMAH/.env")"
-  echo 'Salin semua baris ini, lalu tempel di DOKU: Settings, API Keys, Merchant Public Key.'
-  echo; base64 -d <<<"$kunci" | openssl pkey -pubout; echo
-  echo 'Lalu tulis awalan nomor (BIN) tiap bank dari DOKU, dipisah spasi. Contoh bentuknya: BRI=12345 BNI=67890'
-  echo 'Pilihan bank: BRI BNI Mandiri BSI CIMB Permata Danamon BTN. Kosongkan untuk tetap memakai halaman DOKU.'
-  read -rp 'Awalan bank, lalu Enter: ' bank </dev/tty
-  [[ -z $bank || $bank =~ ^((BRI|BNI|Mandiri|BSI|CIMB|Permata|Danamon|BTN)=[0-9]{1,8}\ *)+$ ]] || gagal 'penulisannya belum benar. Contoh: BRI=12345 BNI=67890'
-  simpan_bank "$bank"
+  simpan_cara() { ( umask 077; grep -vE '^DOKU_(KUNCI_PRIBADI|BANK|TOKO|QRIS)=' "$RUMAH/.env" >"$baru"; printf 'DOKU_KUNCI_PRIBADI=%s\nDOKU_BANK=%s\nDOKU_TOKO=%s\nDOKU_QRIS=%s\n' "$kunci" "$bank" "$toko" "$qris" >>"$baru" ); mv "$baru" "$RUMAH/.env"; }
+  simpan_cara
+  echo 'Di tiap pertanyaan: Enter untuk membiarkan, atau ketik - untuk mematikan.'
+  echo; echo "1. Alfamart dan Indomaret. Sekarang: ${toko:-mati}"
+  read -rp '   Ketik yang mau ditampilkan, misalnya: Alfamart Indomaret : ' isi </dev/tty
+  [[ -z $isi || $isi == - || $isi =~ ^((Alfamart|Indomaret)\ *)+$ ]] || gagal 'tulis Alfamart, Indomaret, atau keduanya.'
+  [[ -z $isi ]] || toko=${isi#-}
+  echo; echo '   Untuk bank dan QRIS, salin semua baris ini lalu tempel di DOKU: Settings, API Keys, Merchant Public Key.'
+  echo; base64 -d <<<"$kunci" | openssl pkey -pubout
+  echo; echo "2. Transfer bank. Sekarang: ${bank:-mati}"
+  echo '   Tulis awalan nomor (BIN) tiap bank dari DOKU. Pilihan: BRI BNI BCA Mandiri BSI CIMB Permata Danamon BTN Sinarmas BJB'
+  read -rp '   Contoh bentuknya BRI=12345 BNI=67890 : ' isi </dev/tty
+  [[ -z $isi || $isi == - || $isi =~ ^((BRI|BNI|BCA|Mandiri|BSI|CIMB|Permata|Danamon|BTN|Sinarmas|BJB)=[0-9]{1,8}\ *)+$ ]] || gagal 'penulisannya belum benar. Contoh: BRI=12345 BNI=67890'
+  [[ -z $isi ]] || bank=${isi#-}
+  echo; echo "3. QRIS. Sekarang: ${qris:-mati}"
+  read -rp '   Tulis Merchant ID QRIS dari DOKU, spasi, lalu kode pos usahamu : ' isi </dev/tty
+  [[ -z $isi || $isi == - || $isi =~ ^[A-Za-z0-9][A-Za-z0-9-]*\ [0-9]{5}$ ]] || gagal 'penulisannya belum benar. Contoh: 12345 60123'
+  [[ -z $isi ]] || qris=${isi#-}
+  simpan_cara
   dc up -d --wait
   dc exec -T aplikasi node src/admin.ts doku
   periksa
@@ -157,12 +171,12 @@ utama() {
     periksa) periksa ;;
     google) google ;;
     doku) doku ;;
-    doku-bank) doku_bank ;;
+    doku-cara) doku_cara ;;
     admin) dc exec -T aplikasi node src/admin.ts "$@" ;;
     cadangkan) dc exec -T cadangan bash /cadangan.sh sekali ;;
     pulihkan) pulihkan "$@" ;;
     log) dc logs --tail 100 "${1:-aplikasi}" ;;
-    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | doku-bank | admin ... | cadangkan | pulihkan FILE | log' ;;
+    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | doku-cara | admin ... | cadangkan | pulihkan FILE | log' ;;
   esac
 }
 utama "$@"

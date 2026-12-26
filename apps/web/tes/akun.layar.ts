@@ -64,7 +64,7 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await db.query(`insert into pembayaran (order_id, warung_id, jumlah, qr_isi, habis) values ($1, $2, 105000, 'https://doku.uji/contoh', now() + interval '14 minutes')`, ['uji-' + w.id, w.id]);
   // DOKU dan halaman bayarnya dipalsukan di sini. Logikanya diuji di akun.test.ts.
   let lunas = false;
-  const jawab = () => ({ json: { lunas, tautan: lunas ? null : 'https://doku.uji/contoh', habis: null, bank: [], va: null } });
+  const jawab = () => ({ json: { lunas, tautan: lunas ? null : 'https://doku.uji/contoh', habis: null, cara: [], bayar: null } });
   await page.route('**/api/aktivasi', r => r.fulfill(jawab()));
   await page.route('https://doku.uji/contoh', r => r.fulfill({ contentType: 'text/html', body: `<a href="${baseURL}/app/menu/aktivasi?bayar">Kembali</a>` }));
   await hp(page, w.pemilik);
@@ -97,7 +97,7 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
 test('bayar: DOKU gagal langsung kelihatan, tidak diam-diam dicoba ulang', async ({ page }) => {
   const w = await buatWarung('Warung Bu Sitti', 2);
   let n = 0;
-  await page.route('**/api/aktivasi', r => { if (r.request().method() === 'GET') return r.fulfill({ json: { lunas: false, tautan: null, habis: null, bank: [], va: null } }); n++; return r.fulfill({ status: 502, json: { galat: 'doku', pesan: 'Layanan pembayaran sedang tidak bisa dihubungi.' } }); });
+  await page.route('**/api/aktivasi', r => { if (r.request().method() === 'GET') return r.fulfill({ json: { lunas: false, tautan: null, habis: null, cara: [], bayar: null } }); n++; return r.fulfill({ status: 502, json: { galat: 'doku', pesan: 'Layanan pembayaran sedang tidak bisa dihubungi.' } }); });
   await hp(page, w.pemilik);
   await page.goto('/app/menu/aktivasi');
   await page.getByRole('button', { name: 'Bayar sekali Rp105.000' }).click();
@@ -108,21 +108,21 @@ test('bayar: DOKU gagal langsung kelihatan, tidak diam-diam dicoba ulang', async
   await expect.poll(() => n).toBe(2);
 });
 
-test('bayar transfer bank tanpa keluar dari Kaswar', async ({ page, context, browserName }) => {
+test('bayar transfer bank, toko, dan QRIS tanpa keluar dari Kaswar', async ({ page, context, browserName }) => {
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const w = await buatWarung('Warung Bu Sitti', 2), dikirim: string[] = [];
   let lunas = false;
-  const isi = (va: { bank: string; nomor: string } | null) => ({ json: { lunas, tautan: null, habis: va && new Date(Date.now() + 86_400_000), bank: ['BRI', 'BNI', 'CIMB', 'Permata'], va } });
+  const isi = (bayar: { cara: string; kode: string } | null) => ({ json: { lunas, tautan: null, habis: bayar && new Date(Date.now() + 86_400_000), cara: ['QRIS', 'BRI', 'BNI', 'Alfamart', 'Indomaret'], bayar } });
   await page.route('**/api/aktivasi', r => {
     if (r.request().method() === 'GET') return r.fulfill(isi(null));
     const { cara } = r.request().postDataJSON(); dikirim.push(cara);
-    return cara === 'BNI' ? r.fulfill({ status: 502, json: { galat: 'doku', pesan: 'Nomor BNI sedang tidak bisa dibuat. Pilih bank lain atau cara lain.' } }) : r.fulfill(isi({ bank: cara, nomor: '1236260022556471' }));
+    return cara === 'BNI' ? r.fulfill({ status: 502, json: { galat: 'doku', pesan: 'BNI sedang tidak bisa dipakai. Pilih cara bayar yang lain.' } }) : r.fulfill(isi({ cara, kode: cara === 'QRIS' ? '00020101021226570011ID.DANA.WWW'.repeat(6) : '1236260022556471' }));
   });
   await hp(page, w.pemilik);
   await page.goto('/app/menu/aktivasi');
   await page.getByRole('button', { name: 'Bayar sekali Rp105.000' }).click();
   await page.getByRole('button', { name: /^BNI/ }).click();
-  await expect(page.getByRole('alert')).toContainText('Pilih bank lain');
+  await expect(page.getByRole('alert')).toContainText('Pilih cara bayar yang lain');
   await muat(page);
   await page.getByRole('button', { name: /^BRI/ }).click();
   await expect(page.getByRole('heading', { name: 'Transfer BRI' })).toBeVisible();
@@ -132,9 +132,18 @@ test('bayar transfer bank tanpa keluar dari Kaswar', async ({ page, context, bro
   await expect(page.getByText('Nomornya disalin')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('1236260022556471');
   await page.getByRole('button', { name: 'Kembali' }).click(); // pilih cara lain
-  await expect(page.getByRole('button', { name: /^Alfamart/ })).toBeVisible();
-  await page.getByRole('button', { name: /^BRI/ }).click();
-  expect(dikirim).toEqual(['BNI', 'BRI', 'BRI']);
+  await page.getByRole('button', { name: /^Alfamart/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bayar di Alfamart' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Salin kode' })).toBeVisible();
+  await muat(page);
+  await page.getByRole('button', { name: 'Kembali' }).click();
+  await page.getByRole('button', { name: /^QRIS GoPay/ }).click();
+  await expect(page.getByRole('img', { name: 'QRIS Kaswar Rp105.000' })).toBeVisible();
+  await muat(page);
+  const unduh = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Simpan gambar QR' }).click();
+  expect((await unduh).suggestedFilename()).toBe('qris-kaswar.png');
+  expect(dikirim).toEqual(['BNI', 'BRI', 'Alfamart', 'QRIS']);
   await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
   lunas = true;
   await expect(page.getByRole('heading', { name: 'Aktif seumur hidup' })).toBeVisible({ timeout: 10_000 });

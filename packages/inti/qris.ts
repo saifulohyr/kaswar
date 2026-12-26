@@ -34,6 +34,8 @@ export function bacaQris(s: string): Qris | { salah: string } {
   const id = pusat || penyedia;
   return id && ambil('59') ? { id, nama: ambil('59')!, kota: ambil('60') ?? '' } : { salah: 'Data merchant di QRIS ini tidak lengkap.' };
 }
+/** Nominal di QRIS sekali pakai. NaN kalau isinya rusak atau tidak bernominal. */
+export const nominalQris = (s: string) => (s.length < 512 && s.startsWith('000201') && pemeriksa(s.slice(0, -4)) === s.slice(-4).toUpperCase() ? Number(urai(s)?.find(([n]) => n === '54')?.[1]) : NaN);
 /** QRIS yang sama dengan nominal terisi: tanda statis menjadi sekali pakai, nominal disisipkan, pemeriksa dihitung ulang. */
 export function qrisBernominal(s: string, jumlah: number) {
   const b = urai(s)!.filter(([n]) => !['01', '54', '63'].includes(n));

@@ -1,6 +1,7 @@
 import { createHash, createHmac, createVerify, generateKeyPairSync, randomInt } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { Hono, type Context } from 'hono';
+import { qrisBernominal } from '@kaswar/inti/qris';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 // DOKU palsu. Bentuk jawabannya mengikuti dokumen resmi, tapi belum dicoba dengan kunci sungguhan.
@@ -56,6 +57,29 @@ palsu.post('/orders/v1.0/transfer-va/status', async c => {
   const i = await isiVa(c), v = va.get(i.customerNo)!;
   expect(i.virtualAccountNo).toBe('   12362' + i.customerNo);
   return c.json({ responseCode: '2002600', virtualAccountData: { paymentFlagReason: { english: v.sebab }, partnerServiceId: i.partnerServiceId, customerNo: i.customerNo, paidAmount: { value: v.bayar, currency: 'IDR' } }, additionalInfo: { trxId: v.trxId } });
+});
+// QRIS lewat SNAP, dan kode bayar toko dengan tanda tangan yang sama seperti halaman DOKU.
+const qrUji = (n: number) => qrisBernominal('00020101021126570011ID.DANA.WWW011893600915302259148102090225914810303UMI51440014ID.CO.QRIS.WWW0215ID10200176114730303UMI5204581253033605802ID5922Warung Sayur Bu Sugeng6010Kab. Demak610559567630458C7', n);
+const qrisDoku = new Map<string, { order: string; status: string; bayar: string }>();
+let qrRusak = '';
+palsu.post('/snap-adapter/b2b/v1.0/qr/qr-mpm-generate', async c => {
+  const i = await isiVa(c), referenceNo = 'R' + randomInt(1e9, 9e9);
+  expect(i).toMatchObject({ amount: { value: '105000.00', currency: 'IDR' }, merchantId: '8812', terminalId: 'KASWAR01', additionalInfo: { postalCode: '60123', feeType: '1' } });
+  qrisDoku.set(referenceNo, { order: i.partnerReferenceNo, status: '03', bayar: '105000.00' });
+  return c.json({ responseCode: '2004700', referenceNo, partnerReferenceNo: i.partnerReferenceNo, qrContent: qrRusak || qrUji(105000) });
+});
+palsu.post('/snap-adapter/b2b/v1.0/qr/qr-mpm-query', async c => {
+  const i = await isiVa(c), q = qrisDoku.get(i.originalReferenceNo)!;
+  expect(i).toEqual({ originalReferenceNo: i.originalReferenceNo, originalPartnerReferenceNo: q.order, serviceCode: '47', merchantId: '8812' });
+  return c.json({ responseCode: '2005100', originalPartnerReferenceNo: q.order, latestTransactionStatus: q.status, amount: { value: q.bayar, currency: 'IDR' } });
+});
+for (const toko of ['alfa', 'indomaret']) palsu.post(`/${toko}-online-to-offline/v2/payment-code`, async c => {
+  const isi = await c.req.text(), i = JSON.parse(isi);
+  expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), c.req.path, isi));
+  expect(i).toMatchObject({ order: { amount: 105000 }, online_to_offline_info: { expired_time: 1440, reusable_status: false }, customer: { name: 'Bu Sitti Jaya' } });
+  expect(i.indomaret_info?.receipt.description).toBe(toko === 'indomaret' ? 'Kaswar seumur hidup' : undefined);
+  pesanan.set(i.order.invoice_number, { status: 'PENDING', amount: 105000 });
+  return c.json({ order: { invoice_number: i.order.invoice_number }, online_to_offline_info: { payment_code: '60590000' + randomInt(1e7, 9e7) } });
 });
 const doku = serve({ fetch: palsu.fetch, port: 0 });
 Object.assign(process.env, { DOKU_KLIEN: 'BRN-uji', DOKU_RAHASIA: 'SK-uji', WA_RAHASIA: 'rahasia', WA_TOKEN: 'token', WA_NOMOR: '6281234567890' });
@@ -227,7 +251,7 @@ test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas'
   await Promise.all([lapor(order), lapor(order), h('GET', '/api/aktivasi')]);
   expect((await h('GET', '/api/barang')).status).toBe(200);
   expect((await hp(w.kasir)('GET', '/api/barang')).status).toBe(200);
-  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null, bank: [], va: null });
+  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null, cara: [], bayar: null });
   expect((await h('GET', '/api/warung')).isi.aktif).toBe(true);
   await db.query(`update warung set mulai_gratis = now() - interval '10 years' where id = $1`, [w.id]);
   expect((await h('GET', '/api/barang')).status).toBe(200); // seumur hidup
@@ -257,22 +281,22 @@ const kabarVa = (nomor: string, jumlah = '105000.00', rahasia = 'SK-uji', trxId 
 
 test('aktivasi: nomor bank tampil di Kaswar, dan hanya uang yang pas yang membuka', async () => {
   const w = await buatWarung('Bu Sitti* Jaya', 31), h = hp(w.pemilik), terkunci = async () => expect((await h('GET', '/api/barang')).status).toBe(402);
-  expect((await h('GET', '/api/aktivasi')).isi.bank).toEqual([]); // sebelum diatur, semuanya lewat halaman DOKU
+  expect((await h('GET', '/api/aktivasi')).isi.cara).toEqual([]); // sebelum diatur, semuanya lewat halaman DOKU
   expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).status).toBe(400);
   process.env.DOKU_KUNCI_PRIBADI = Buffer.from(rsa.privateKey.export({ type: 'pkcs8', format: 'pem' })).toString('base64');
   process.env.DOKU_BANK = 'BRI=12362 Ngawur=1 BNI=abc';
-  expect((await h('GET', '/api/aktivasi')).isi).toEqual({ lunas: false, tautan: null, habis: null, bank: ['BRI'], va: null });
+  expect((await h('GET', '/api/aktivasi')).isi).toEqual({ lunas: false, tautan: null, habis: null, cara: ['BRI'], bayar: null });
   expect((await h('POST', '/api/aktivasi', { cara: 'BNI' })).status).toBe(400);
 
   vaRusak = true;
-  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.pesan).toContain('Pilih bank lain');
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.pesan).toContain('Pilih cara bayar yang lain');
   vaRusak = false;
-  const buat = await Promise.all(Array.from({ length: 5 }, () => h('POST', '/api/aktivasi', { cara: 'BRI' }))), nomor: string = buat[0]!.isi.va.nomor;
+  const buat = await Promise.all(Array.from({ length: 5 }, () => h('POST', '/api/aktivasi', { cara: 'BRI' }))), nomor: string = buat[0]!.isi.bayar.kode;
   expect(nomor).toMatch(/^12362\d{11}$/); // tanpa nol atau spasi isian
-  expect(new Set(buat.map(b => b.isi.va.nomor)).size).toBe(1);
-  expect((await h('GET', '/api/aktivasi')).isi.va).toEqual({ bank: 'BRI', nomor });
+  expect(new Set(buat.map(b => b.isi.bayar.kode)).size).toBe(1);
+  expect((await h('GET', '/api/aktivasi')).isi.bayar).toEqual({ cara: 'BRI', kode: nomor });
   expect((await h('POST', '/api/aktivasi')).isi.tautan).toContain('https://doku.uji/'); // pindah ke halaman DOKU
-  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.va.nomor).toBe(nomor); // kembali: nomornya tetap
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.bayar.kode).toBe(nomor); // kembali: nomornya tetap
   expect(kaliToken).toBe(1);
 
   expect((await kabarVa(nomor, '105000.00', 'SK-tebakan')).status).toBe(401); await terkunci();
@@ -285,9 +309,48 @@ test('aktivasi: nomor bank tampil di Kaswar, dan hanya uang yang pas yang membuk
 
 test('aktivasi: VA tanpa kabar pun terbuka setelah DOKU ditanya, status aneh dan jumlah kurang tidak', async () => {
   const coba = async (sebab: string, bayar = '105000.00') => {
-    const w = await buatWarung('Bu Sitti Jaya', 31), h = hp(w.pemilik), nomor: string = (await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.va.nomor;
+    const w = await buatWarung('Bu Sitti Jaya', 31), h = hp(w.pemilik), nomor: string = (await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.bayar.kode;
     Object.assign(va.get(nomor.slice(5))!, { sebab, bayar });
     return (await h('GET', '/api/aktivasi')).isi.lunas;
   };
   expect([await coba('Success'), await coba('Pending'), await coba('Success', '1000.00'), await coba('Entah')]).toEqual([true, false, false, false]);
+});
+
+const orderBaru = async (warung: string) => (await db.query<{ order_id: string }>(`select order_id from pembayaran where warung_id = $1 and status = 'tunggu' order by dibuat desc limit 1`, [warung])).rows[0]!.order_id;
+
+test('aktivasi: QRIS tampil di Kaswar begitu dinyalakan, dan DOKU yang menentukan lunasnya', async () => {
+  process.env.DOKU_QRIS = '8812 60123';
+  const mulai = async () => { const w = await buatWarung('Bu Sitti Jaya', 31); return { w, h: hp(w.pemilik) }; };
+  const { w, h } = await mulai(), kabar = (order: string) => app.request(`/api/doku?INVOICE=${order}&TXNSTATUS=S&AMOUNT=105000`, { method: 'POST', body: '{}' });
+  expect((await h('GET', '/api/aktivasi')).isi.cara).toEqual(['QRIS', 'BRI']);
+  for (const rusak of [qrUji(1000), qrUji(105000).slice(0, -1) + 'Z', 'halo']) { qrRusak = rusak; expect((await h('POST', '/api/aktivasi', { cara: 'QRIS' })).status).toBe(502); }
+  qrRusak = '';
+  const satu = (await h('POST', '/api/aktivasi', { cara: 'QRIS' })).isi;
+  expect(satu.bayar).toEqual({ cara: 'QRIS', kode: qrUji(105000) });
+  const order = await orderBaru(w.id), q = [...qrisDoku.values()].find(x => x.order === order)!;
+  expect((await kabar(order)).status).toBe(401); // kabarnya bilang berhasil, DOKU bilang belum
+  expect((await kabar('KSWtidakada')).status).toBe(401);
+  expect((await h('GET', '/api/barang')).status).toBe(402);
+  q.status = '00';
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.lunas).toBe(true); // pindah cara setelah bayar: tidak ditagih lagi
+  expect((await kabar(order)).status).toBe(200);
+  expect((await h('GET', '/api/barang')).status).toBe(200);
+
+  const coba = async (ubah: object) => { const x = await mulai(); await x.h('POST', '/api/aktivasi', { cara: 'QRIS' }); const o = await orderBaru(x.w.id); Object.assign([...qrisDoku.values()].find(v => v.order === o)!, ubah); return (await kabar(o)).status; };
+  expect([await coba({ status: '00' }), await coba({ status: '00', bayar: '1000.00' }), await coba({ status: '04' })]).toEqual([200, 401, 401]);
+});
+
+test('aktivasi: kode Alfamart dan Indomaret tampil di Kaswar', async () => {
+  process.env.DOKU_TOKO = 'Alfamart Indomaret Warteg';
+  for (const cara of ['Alfamart', 'Indomaret']) {
+    const w = await buatWarung('Bu Sitti* Jaya', 31), h = hp(w.pemilik);
+    expect((await h('GET', '/api/aktivasi')).isi.cara).toEqual(['QRIS', 'BRI', 'Alfamart', 'Indomaret']);
+    const { bayar } = (await h('POST', '/api/aktivasi', { cara })).isi, order = await orderBaru(w.id);
+    expect(bayar).toEqual({ cara, kode: expect.stringMatching(/^60590000\d{8}$/) });
+    expect((await h('POST', '/api/aktivasi', { cara })).isi.bayar).toEqual(bayar);
+    expect((await lapor(order)).status).toBe(503);
+    pesanan.set(order, { status: 'SUCCESS', amount: 105000 });
+    expect((await lapor(order)).status).toBe(200);
+    expect((await h('GET', '/api/barang')).status).toBe(200);
+  }
 });

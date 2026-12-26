@@ -1,16 +1,19 @@
 import { createHash, createHmac, createPrivateKey, createSign, randomInt } from 'node:crypto';
+import { nominalQris } from '@kaswar/inti/qris';
 import { cocok } from './whatsapp.ts';
 
-// Nomor virtual account langsung dari DOKU (Direct API, format SNAP dari Bank Indonesia), supaya pembeli tidak keluar dari Kaswar.
-// Panduannya: https://developers.doku.com/accept-payments/direct-api/snap/integration-guide/virtual-account
-const SALURAN = { BRI: 'VIRTUAL_ACCOUNT_BRI', BNI: 'VIRTUAL_ACCOUNT_BNI', Mandiri: 'VIRTUAL_ACCOUNT_BANK_MANDIRI', BSI: 'VIRTUAL_ACCOUNT_BSI', CIMB: 'VIRTUAL_ACCOUNT_BANK_CIMB', Permata: 'VIRTUAL_ACCOUNT_BANK_PERMATA', Danamon: 'VIRTUAL_ACCOUNT_BANK_DANAMON', BTN: 'VIRTUAL_ACCOUNT_BTN' };
+// Nomor virtual account dan QRIS langsung dari DOKU (Direct API, format SNAP dari Bank Indonesia), supaya pembeli tidak keluar dari Kaswar.
+// Panduannya: https://developers.doku.com/accept-payments/direct-api/snap/integration-guide
+const SALURAN = { BRI: 'VIRTUAL_ACCOUNT_BRI', BNI: 'VIRTUAL_ACCOUNT_BNI', Mandiri: 'VIRTUAL_ACCOUNT_BANK_MANDIRI', BSI: 'VIRTUAL_ACCOUNT_BSI', CIMB: 'VIRTUAL_ACCOUNT_BANK_CIMB', Permata: 'VIRTUAL_ACCOUNT_BANK_PERMATA', Danamon: 'VIRTUAL_ACCOUNT_BANK_DANAMON', BTN: 'VIRTUAL_ACCOUNT_BTN', BCA: 'VIRTUAL_ACCOUNT_BCA', Sinarmas: 'VIRTUAL_ACCOUNT_SINARMAS', BJB: 'VIRTUAL_ACCOUNT_BANK_BJB' };
 type Bank = keyof typeof SALURAN;
 const id = () => process.env.DOKU_KLIEN ?? '', rahasia = () => process.env.DOKU_RAHASIA ?? '', pribadi = () => process.env.DOKU_KUNCI_PRIBADI ?? '';
 
 /** DOKU_BANK berisi awalan nomor tiap bank dari dashboard DOKU, misalnya "BRI=12362 BNI=84920". */
 const awalan = () => new Map((process.env.DOKU_BANK ?? '').split(/\s+/).map(x => x.split('=')).filter((x): x is [Bank, string] => x[0]! in SALURAN && /^\d{1,8}$/.test(x[1] ?? '')));
-/** Bank yang nomornya bisa tampil di Kaswar. Kosong berarti semua pembayaran lewat halaman DOKU. */
-export const daftarBank = (): string[] => (id() && rahasia() && pribadi() ? [...awalan().keys()] : []);
+/** DOKU_QRIS berisi nomor merchant QRIS dari DOKU dan kode pos usaha, misalnya "12345 60123". */
+const qris = () => /^([A-Za-z0-9-]+) (\d{5})$/.exec(process.env.DOKU_QRIS ?? '');
+/** Yang kode atau QR-nya bisa tampil di Kaswar lewat SNAP. */
+export const caraSnap = (): string[] => (id() && rahasia() && pribadi() ? [...(qris() ? ['QRIS'] : []), ...awalan().keys()] : []);
 
 const jakarta = (geser = 0) => new Date(Date.now() + geser + 7 * 3_600_000).toISOString().slice(0, 19) + '+07:00';
 const tanda = (path: string, token: string, isi: string, waktu: string) => createHmac('sha512', rahasia())
@@ -71,11 +74,28 @@ export async function vaLunas(alamat: string, b: { bank: string; va: string; ord
   });
 }
 
+export async function buatQris(alamat: string, order: string, jumlah: number, menit: number) {
+  const [, merchantId, postalCode] = qris()!;
+  const j = await kirim<{ qrContent?: string; referenceNo?: string }>(alamat, '/snap-adapter/b2b/v1.0/qr/qr-mpm-generate',
+    { partnerReferenceNo: order, amount: { value: `${jumlah}.00`, currency: 'IDR' }, merchantId, terminalId: 'KASWAR01', validityPeriod: jakarta(menit * 60_000), additionalInfo: { postalCode, feeType: '1' } });
+  if (!j.referenceNo || !j.qrContent || nominalQris(j.qrContent) !== jumlah) throw new Error(`QRIS tidak wajar: ${JSON.stringify(j).slice(0, 700)}`);
+  return { kode: j.qrContent, rujukan: j.referenceNo };
+}
+
+/** 00 berarti berhasil. Kode lain berarti belum, batal, atau dikembalikan. */
+export async function qrisLunas(alamat: string, b: { rujukan: string; order_id: string; jumlah: number }) {
+  const merchantId = qris()?.[1];
+  if (!merchantId) return false;
+  const j = await kirim<{ latestTransactionStatus?: string; originalPartnerReferenceNo?: string; amount?: { value?: string } }>(alamat, '/snap-adapter/b2b/v1.0/qr/qr-mpm-query',
+    { originalReferenceNo: b.rujukan, originalPartnerReferenceNo: b.order_id, serviceCode: '47', merchantId });
+  return j.latestTransactionStatus === '00' && (j.originalPartnerReferenceNo ?? b.order_id) === b.order_id && Number(j.amount?.value) === b.jumlah;
+}
+
 /** Kabar VA dari DOKU. `sah` kalau tanda tangannya cocok, yang hanya bisa dibuat pemegang Secret Key. */
 export function bacaKabarVa(kepala: (n: string) => string | undefined, path: string, mentah: string) {
-  const isi = JSON.parse(mentah) as DataVa & { virtualAccountName?: string; paymentRequestId?: string };
+  const isi = JSON.parse(mentah) as DataVa & { virtualAccountName?: string; paymentRequestId?: string; originalPartnerReferenceNo?: string };
   const t = (kepala('authorization') ?? '').replace(/^Bearer\s+/i, ''), waktu = kepala('x-timestamp') ?? '', dari = kepala('x-signature') ?? '';
   const sah = !!rahasia() && [mentah, JSON.stringify(isi)].some(x => cocok(dari, tanda(path, t, x, waktu)));
-  return { sah, order: isi.trxId, jumlah: Number(isi.paidAmount?.value), balasan: { responseCode: '2002500', responseMessage: 'Successful', virtualAccountData: {
+  return { sah, order: isi.trxId ?? isi.originalPartnerReferenceNo, jumlah: Number(isi.paidAmount?.value), balasan: { responseCode: '2002500', responseMessage: 'Successful', virtualAccountData: {
     partnerServiceId: isi.partnerServiceId, customerNo: isi.customerNo, virtualAccountNo: isi.virtualAccountNo, virtualAccountName: isi.virtualAccountName, paymentRequestId: isi.paymentRequestId, paidAmount: isi.paidAmount } } };
 }
