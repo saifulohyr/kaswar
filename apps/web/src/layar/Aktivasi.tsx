@@ -44,19 +44,43 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
     </div></div><div className="kk"><Tombol t={`Bayar sekali ${rupiah(HARGA)}`} tekan={bayar} /></div></section>;
 }
 
+const Pilihan = ({ i, t, k, mati, tekan }: { i: keyof typeof IKON; t: string; k: string; mati: boolean; tekan: () => void }) => (
+  <button className="r" disabled={mati} onClick={tekan}><span className="bl"><Ikon n={i} /></span><div><b>{t}</b>{k}</div><Ikon n="caret-right" /></button>
+);
+const sampaiJam = (w: string) => new Date(w).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
 export function Bayar({ tutup, lunas }: { tutup: () => void; lunas: () => void }) {
-  const { data, error, refetch, isFetching } = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('POST', '/aktivasi'), staleTime: Infinity, gcTime: 0, retry: false });
-  const cek = useQuery({ queryKey: ['aktivasi', 'cek'], queryFn: () => api<Data>('GET', '/aktivasi'), enabled: !!data?.tautan, refetchInterval: 5000, gcTime: 0 });
-  const selesai = useRef(lunas), sudah = !!(data?.lunas || cek.data?.lunas), habis = !!cek.data && !cek.data.lunas && !cek.data.tautan;
+  const cek = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('GET', '/aktivasi'), refetchInterval: 5000, staleTime: 0, gcTime: 0 });
+  // Kosong: ikut tagihan terakhir di server. null: pembeli sedang memilih cara lain.
+  const [dibuat, setDibuat] = useState<Data | null>(), [jalan, setJalan] = useState(''), [salah, setSalah] = useState('');
+  const d = dibuat === undefined ? cek.data : dibuat, va = d?.va, bank = cek.data?.bank ?? [], selesai = useRef(lunas), sudah = !!(cek.data?.lunas || dibuat?.lunas);
   useEffect(() => { selesai.current = lunas; });
   useEffect(() => { if (sudah) selesai.current(); }, [sudah]);
+  const pilih = async (cara: string) => {
+    setJalan(cara); setSalah('');
+    try { const r = await api<Data>('POST', '/aktivasi', { cara }); if (r.tautan) location.href = r.tautan; else setDibuat(r); } catch (e) { setSalah((e as Error).message); }
+    setJalan('');
+  };
+  const tanya = async () => { const r = await cek.refetch(); if (r.error) kabari(r.error.message); else if (!r.data?.lunas) kabari('Uangnya belum masuk. Tunggu sebentar lalu cek lagi.'); };
+  const salin = async (nomor: string) => { try { await navigator.clipboard.writeText(nomor); kabari('Nomornya disalin.'); } catch { kabari('Tidak bisa menyalin. Tekan lama nomornya.'); } };
+  const cekTombol = <Tombol jenis="sk pol" t={cek.isFetching && !jalan ? 'Mengecek' : 'Sudah bayar, cek'} mati={cek.isFetching} tekan={tanya} />;
+
+  if (va && d.habis && new Date(d.habis) > new Date()) return <section className="pan"><div className="a"><Kepala judul={`Transfer ${va.bank}`} tutup={() => setDibuat(null)} /><div className="px">
+    <div className="s">Bayar pas</div><div className="bs">{rupiah(HARGA)}</div>
+    <div className="kot va"><span>Nomor virtual account {va.bank}</span><b>{va.nomor.replace(/(.{4})(?=.)/g, '$1 ')}</b></div>
+    <p className="s">Bayar sebelum {sampaiJam(d.habis)}.</p>
+    <ol className="lkh"><li>Buka m-banking {va.bank}, lalu pilih {va.bank === 'BRI' ? 'BRIVA' : 'Virtual Account'}.</li><li>Tempel nomor di atas.</li><li>Pastikan namanya Kaswar dan jumlahnya {rupiah(HARGA)}, lalu bayar.</li></ol>
+    <p className="s">Setelah uangnya masuk, layar ini berubah sendiri.</p>
+  </div></div><div className="kk"><Tombol t="Salin nomor" tekan={() => salin(va.nomor)} />{cekTombol}</div></section>;
+
   return <section className="pan"><div className="a"><Kepala judul="Bayar aktivasi" tutup={tutup} /><div className="px">
     <div className="s">Sekali bayar, seumur hidup</div><div className="bs">{rupiah(HARGA)}</div>
-    {error ? <p className="sr">{error.message}</p> : habis ? <p className="sr">Halaman bayarnya sudah lewat waktunya. Belum ada uang yang terpotong.</p>
-      : data?.tautan ? <div className="tny"><p><b>Pilih cara bayarnya di DOKU</b>Kamu dibawa ke halaman DOKU. Ikuti petunjuknya sampai selesai, lalu kamu kembali ke sini.</p><p><b>Halamannya tertutup?</b>Buka lagi dari sini. Tagihannya tetap yang sama, jadi tidak perlu bayar dua kali.</p></div> : <p className="sr">Menyiapkan pembayaran</p>}
-  </div></div><div className="kk">{error || habis ? <Tombol t="Coba lagi" mati={isFetching} tekan={() => { klien.removeQueries({ queryKey: ['aktivasi', 'cek'] }); void refetch(); }} />
-    : <><Tombol t="Lanjut bayar" mati={!data?.tautan} tekan={() => { location.href = data!.tautan!; }} />
-      <Tombol jenis="sk pol" t={cek.isFetching ? 'Mengecek' : 'Sudah bayar, cek'} mati={!data?.tautan || cek.isFetching} tekan={async () => { const r = await cek.refetch(); if (r.data && !r.data.lunas) kabari('Uangnya belum masuk. Tunggu sebentar lalu cek lagi.'); }} /></>}</div></section>;
+    {(salah || cek.error) && <p className="sr mr" role="alert">{salah || cek.error!.message}</p>}
+    {!cek.data ? !cek.error && <p className="sr">Menyiapkan pembayaran</p> : bank.length ? <>
+      <h2 className="jd">Transfer bank</h2>{bank.map(b => <Pilihan key={b} i="money" t={b} k={jalan === b ? 'Menyiapkan nomor' : 'Nomornya langsung muncul di sini'} mati={!!jalan} tekan={() => pilih(b)} />)}
+      <h2 className="jd">Cara lain</h2><Pilihan i="storefront" t="Alfamart, Indomaret, dan lainnya" k={jalan === 'lain' ? 'Membuka halaman DOKU' : 'Dibuka di halaman DOKU'} mati={!!jalan} tekan={() => pilih('lain')} /></>
+      : <div className="tny"><p><b>Pilih cara bayarnya di DOKU</b>Kamu dibawa ke halaman DOKU. Ikuti petunjuknya sampai selesai, lalu kamu kembali ke sini.</p><p><b>Halamannya tertutup?</b>Buka lagi dari sini. Tagihannya tetap yang sama, jadi tidak perlu bayar dua kali.</p></div>}
+  </div></div><div className="kk">{!bank.length && <Tombol t={jalan ? 'Menyiapkan pembayaran' : salah ? 'Coba lagi' : 'Lanjut bayar'} mati={!cek.data || !!jalan} tekan={() => pilih('lain')} />}{cekTombol}</div></section>;
 }
 
 /** Popup setelah 30 hari. Hanya tampilannya: penguncian sebenarnya ada di server, jadi menghapusnya tidak membuka apa pun. */

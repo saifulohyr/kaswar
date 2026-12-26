@@ -40,6 +40,8 @@ WA_RAHASIA=
 WA_TOKEN=
 DOKU_KLIEN=
 DOKU_RAHASIA=
+DOKU_KUNCI_PRIBADI=
+DOKU_BANK=
 VITE_WA_BANTUAN=
 
 # Penyimpanan cadangan di luar server (Backblaze B2 atau yang memakai cara S3)
@@ -105,8 +107,27 @@ doku() {
   [[ $id =~ ^[A-Za-z0-9-]{8,}$ ]] || gagal 'Client ID kosong atau tidak lengkap. Salin lagi dari DOKU.'
   read -rsp 'Tempel Secret Key DOKU, lalu Enter (tidak akan terlihat): ' rahasia </dev/tty; echo
   [[ $rahasia =~ ^[A-Za-z0-9_-]{10,}$ ]] || gagal 'Secret Key kosong atau tidak lengkap. Salin lagi dari DOKU.'
-  ( umask 077; grep -v '^DOKU_' "$RUMAH/.env" >"$baru"; printf '\nDOKU_KLIEN=%s\nDOKU_RAHASIA=%s\n' "$id" "$rahasia" >>"$baru" )
+  ( umask 077; grep -vE '^DOKU_(KLIEN|RAHASIA)=' "$RUMAH/.env" >"$baru"; printf '\nDOKU_KLIEN=%s\nDOKU_RAHASIA=%s\n' "$id" "$rahasia" >>"$baru" )
   mv "$baru" "$RUMAH/.env"
+  dc up -d --wait
+  dc exec -T aplikasi node src/admin.ts doku
+  periksa
+}
+
+# Supaya nomor bank tampil di Kaswar. Kunci pribadinya dibuat di sini dan tidak pernah keluar dari server ini.
+doku_bank() {
+  local kunci bank baru=$RUMAH/.env.baru
+  kunci=$(sed -n 's/^DOKU_KUNCI_PRIBADI=//p' "$RUMAH/.env")
+  [[ -n $kunci ]] || kunci=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | base64 -w0)
+  simpan_bank() { ( umask 077; grep -vE '^DOKU_(KUNCI_PRIBADI|BANK)=' "$RUMAH/.env" >"$baru"; printf '\nDOKU_KUNCI_PRIBADI=%s\nDOKU_BANK=%s\n' "$kunci" "$1" >>"$baru" ); mv "$baru" "$RUMAH/.env"; }
+  simpan_bank "$(sed -n 's/^DOKU_BANK=//p' "$RUMAH/.env")"
+  echo 'Salin semua baris ini, lalu tempel di DOKU: Settings, API Keys, Merchant Public Key.'
+  echo; base64 -d <<<"$kunci" | openssl pkey -pubout; echo
+  echo 'Lalu tulis awalan nomor (BIN) tiap bank dari DOKU, dipisah spasi. Contoh bentuknya: BRI=12345 BNI=67890'
+  echo 'Pilihan bank: BRI BNI Mandiri BSI CIMB Permata Danamon BTN. Kosongkan untuk tetap memakai halaman DOKU.'
+  read -rp 'Awalan bank, lalu Enter: ' bank </dev/tty
+  [[ -z $bank || $bank =~ ^((BRI|BNI|Mandiri|BSI|CIMB|Permata|Danamon|BTN)=[0-9]{1,8}\ *)+$ ]] || gagal 'penulisannya belum benar. Contoh: BRI=12345 BNI=67890'
+  simpan_bank "$bank"
   dc up -d --wait
   dc exec -T aplikasi node src/admin.ts doku
   periksa
@@ -136,11 +157,12 @@ utama() {
     periksa) periksa ;;
     google) google ;;
     doku) doku ;;
+    doku-bank) doku_bank ;;
     admin) dc exec -T aplikasi node src/admin.ts "$@" ;;
     cadangkan) dc exec -T cadangan bash /cadangan.sh sekali ;;
     pulihkan) pulihkan "$@" ;;
     log) dc logs --tail 100 "${1:-aplikasi}" ;;
-    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | admin ... | cadangkan | pulihkan FILE | log' ;;
+    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | doku-bank | admin ... | cadangkan | pulihkan FILE | log' ;;
   esac
 }
 utama "$@"

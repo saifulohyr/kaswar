@@ -106,7 +106,7 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 |---|---|---|
 | `/api/masuk/...` | Semua. Tiket Google dan WhatsApp, daftar warung, dan tautan undangan | Terbuka |
 | `GET, POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
-| `POST /api/doku` | DOKU, tanda tangannya dicek dan statusnya ditanyakan ulang ke DOKU | Terbuka |
+| `POST /api/doku` | DOKU, tanda tangannya dicek dan statusnya ditanyakan ulang ke DOKU. Kabar VA cukup dari tanda tangannya | Terbuka |
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |
 | `GET, POST /api/aktivasi` | Perangkat yang sudah masuk | Terbuka |
 | `GET /api/orang`, `POST /api/pin`, `POST /api/ganti-orang` | Perangkat | Tertutup |

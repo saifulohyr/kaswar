@@ -1,6 +1,6 @@
-import { createHash, createHmac, randomInt } from 'node:crypto';
+import { createHash, createHmac, createVerify, generateKeyPairSync, randomInt } from 'node:crypto';
 import { serve } from '@hono/node-server';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 // DOKU palsu. Bentuk jawabannya mengikuti dokumen resmi, tapi belum dicoba dengan kunci sungguhan.
@@ -14,7 +14,7 @@ palsu.post('/checkout/v1/payment', async c => {
   expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/checkout/v1/payment', isi));
   expect(c.req.header('request-timestamp')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   if (o.invoice_number.startsWith('CEK')) return p.payment_method_types?.[0] === 'QRIS' ? c.json({ response: { payment: { url: 'https://doku.uji/cek' } } }) : c.json({ message: ['PLEASE USE ANOTHER PAYMENT METHOD'] }, 400);
-  expect([o.amount, o.auto_redirect, p]).toEqual([105000, true, { payment_due_date: 1440 }]);
+  expect([o.amount, o.auto_redirect, o.language, p]).toEqual([105000, true, 'ID', { payment_due_date: 1440 }]);
   expect(o.invoice_number).toMatch(/^[A-Za-z0-9]{1,30}$/);
   kaliBuat++;
   pesanan.set(o.invoice_number, { status: 'PENDING', amount: 105000 });
@@ -24,6 +24,38 @@ palsu.get('/orders/v1/status/:id', c => {
   const id = c.req.param('id'), p = pesanan.get(id);
   expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/orders/v1/status/' + id));
   return p ? c.json({ order: { invoice_number: id, amount: p.amount }, transaction: { status: p.status } }) : c.json({ message: ['NOT FOUND'] }, 404);
+});
+// Nomor VA lewat SNAP. Bentuknya dari contoh di dokumen DOKU.
+const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 }), va = new Map<string, { trxId: string; sebab: string; bayar: string }>();
+let kaliToken = 0, vaRusak = false;
+const tandaVa = (path: string, token: string, isi: string, waktu: string, rahasia = 'SK-uji') => createHmac('sha512', rahasia).update(`POST:${path}:${token}:${createHash('sha256').update(isi).digest('hex')}:${waktu}`).digest('base64');
+palsu.post('/authorization/v1/access-token/b2b', async c => {
+  kaliToken++;
+  expect(await c.req.json()).toEqual({ grantType: 'client_credentials' });
+  expect(createVerify('RSA-SHA256').update(`BRN-uji|${c.req.header('x-timestamp')}`).verify(rsa.publicKey, c.req.header('x-signature')!, 'base64')).toBe(true);
+  return c.json({ responseCode: '2007300', accessToken: 'token-uji', tokenType: 'Bearer', expiresIn: 900 });
+});
+const isiVa = async (c: Context) => {
+  const isi = await c.req.text();
+  expect(c.req.header('authorization')).toBe('Bearer token-uji');
+  expect(c.req.header('x-timestamp')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+07:00$/);
+  expect(c.req.header('x-signature')).toBe(tandaVa(c.req.path, 'token-uji', isi, c.req.header('x-timestamp')!));
+  return JSON.parse(isi);
+};
+palsu.post('/virtual-accounts/bi-snap-va/v1.1/transfer-va/create-va', async c => {
+  const i = await isiVa(c);
+  if (vaRusak) return c.json({ responseCode: '5002700', responseMessage: 'General Error' }, 500);
+  expect(i).toMatchObject({ partnerServiceId: '   12362', virtualAccountTrxType: 'C', totalAmount: { value: '105000.00', currency: 'IDR' }, additionalInfo: { channel: 'VIRTUAL_ACCOUNT_BRI', virtualAccountConfig: { reusableStatus: false } } });
+  expect(i.virtualAccountName).toBe('Kaswar Bu Sitti Jaya');
+  const jam = (new Date(i.expiredDate).getTime() - Date.now()) / 3_600_000; expect(jam).toBeGreaterThan(23.9); expect(jam).toBeLessThan(24.1);
+  const customerNo = String(randomInt(1e10, 9e10));
+  va.set(customerNo, { trxId: i.trxId, sebab: 'Pending', bayar: '105000.00' });
+  return c.json({ responseCode: '2002700', virtualAccountData: { ...i, customerNo, virtualAccountNo: '00012362' + customerNo } });
+});
+palsu.post('/orders/v1.0/transfer-va/status', async c => {
+  const i = await isiVa(c), v = va.get(i.customerNo)!;
+  expect(i.virtualAccountNo).toBe('   12362' + i.customerNo);
+  return c.json({ responseCode: '2002600', virtualAccountData: { paymentFlagReason: { english: v.sebab }, partnerServiceId: i.partnerServiceId, customerNo: i.customerNo, paidAmount: { value: v.bayar, currency: 'IDR' } }, additionalInfo: { trxId: v.trxId } });
 });
 const doku = serve({ fetch: palsu.fetch, port: 0 });
 Object.assign(process.env, { DOKU_KLIEN: 'BRN-uji', DOKU_RAHASIA: 'SK-uji', WA_RAHASIA: 'rahasia', WA_TOKEN: 'token', WA_NOMOR: '6281234567890' });
@@ -195,7 +227,7 @@ test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas'
   await Promise.all([lapor(order), lapor(order), h('GET', '/api/aktivasi')]);
   expect((await h('GET', '/api/barang')).status).toBe(200);
   expect((await hp(w.kasir)('GET', '/api/barang')).status).toBe(200);
-  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null });
+  expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null, bank: [], va: null });
   expect((await h('GET', '/api/warung')).isi.aktif).toBe(true);
   await db.query(`update warung set mulai_gratis = now() - interval '10 years' where id = $1`, [w.id]);
   expect((await h('GET', '/api/barang')).status).toBe(200); // seumur hidup
@@ -215,4 +247,47 @@ test('aktivasi: tanpa webhook pun terbuka, halaman kedaluwarsa diganti, dan baya
   const x = await buatWarung('Habis', 31), g = hp(x.pemilik), tiga = orderDari((await g('POST', '/api/aktivasi')).isi.tautan);
   pesanan.set(tiga, { status: 'SUCCESS', amount: '105000.00' });
   expect((await g('GET', '/api/aktivasi')).isi.lunas).toBe(true);
+});
+
+const kabarVa = (nomor: string, jumlah = '105000.00', rahasia = 'SK-uji', trxId = va.get(nomor.slice(5))!.trxId) => {
+  const isi = JSON.stringify({ partnerServiceId: '   12362', customerNo: nomor.slice(5), virtualAccountNo: '   ' + nomor, virtualAccountName: 'Kaswar', trxId, paymentRequestId: 'p-1', paidAmount: { value: jumlah, currency: 'IDR' }, additionalInfo: { channel: 'VIRTUAL_ACCOUNT_BRI' } });
+  const waktu = '2026-12-26T10:00:00+07:00';
+  return app.request('/api/doku', { method: 'POST', body: isi, headers: { authorization: 'Bearer apa-saja', 'x-timestamp': waktu, 'x-signature': tandaVa('/api/doku', 'apa-saja', isi, waktu, rahasia) } });
+};
+
+test('aktivasi: nomor bank tampil di Kaswar, dan hanya uang yang pas yang membuka', async () => {
+  const w = await buatWarung('Bu Sitti* Jaya', 31), h = hp(w.pemilik), terkunci = async () => expect((await h('GET', '/api/barang')).status).toBe(402);
+  expect((await h('GET', '/api/aktivasi')).isi.bank).toEqual([]); // sebelum diatur, semuanya lewat halaman DOKU
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).status).toBe(400);
+  process.env.DOKU_KUNCI_PRIBADI = Buffer.from(rsa.privateKey.export({ type: 'pkcs8', format: 'pem' })).toString('base64');
+  process.env.DOKU_BANK = 'BRI=12362 Ngawur=1 BNI=abc';
+  expect((await h('GET', '/api/aktivasi')).isi).toEqual({ lunas: false, tautan: null, habis: null, bank: ['BRI'], va: null });
+  expect((await h('POST', '/api/aktivasi', { cara: 'BNI' })).status).toBe(400);
+
+  vaRusak = true;
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.pesan).toContain('Pilih bank lain');
+  vaRusak = false;
+  const buat = await Promise.all(Array.from({ length: 5 }, () => h('POST', '/api/aktivasi', { cara: 'BRI' }))), nomor: string = buat[0]!.isi.va.nomor;
+  expect(nomor).toMatch(/^12362\d{11}$/); // tanpa nol atau spasi isian
+  expect(new Set(buat.map(b => b.isi.va.nomor)).size).toBe(1);
+  expect((await h('GET', '/api/aktivasi')).isi.va).toEqual({ bank: 'BRI', nomor });
+  expect((await h('POST', '/api/aktivasi')).isi.tautan).toContain('https://doku.uji/'); // pindah ke halaman DOKU
+  expect((await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.va.nomor).toBe(nomor); // kembali: nomornya tetap
+  expect(kaliToken).toBe(1);
+
+  expect((await kabarVa(nomor, '105000.00', 'SK-tebakan')).status).toBe(401); await terkunci();
+  expect((await kabarVa(nomor, '1.00')).status).toBe(200); await terkunci();
+  expect((await kabarVa(nomor, '105000.00', 'SK-uji', 'KSWtidakada')).status).toBe(200); await terkunci();
+  const r = await Promise.all([kabarVa(nomor), kabarVa(nomor)]);
+  expect((await r[0]!.json()).responseCode).toBe('2002500');
+  expect((await h('GET', '/api/barang')).status).toBe(200);
+});
+
+test('aktivasi: VA tanpa kabar pun terbuka setelah DOKU ditanya, status aneh dan jumlah kurang tidak', async () => {
+  const coba = async (sebab: string, bayar = '105000.00') => {
+    const w = await buatWarung('Bu Sitti Jaya', 31), h = hp(w.pemilik), nomor: string = (await h('POST', '/api/aktivasi', { cara: 'BRI' })).isi.va.nomor;
+    Object.assign(va.get(nomor.slice(5))!, { sebab, bayar });
+    return (await h('GET', '/api/aktivasi')).isi.lunas;
+  };
+  expect([await coba('Success'), await coba('Pending'), await coba('Success', '1000.00'), await coba('Entah')]).toEqual([true, false, false, false]);
 });

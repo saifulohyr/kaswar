@@ -25,6 +25,7 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar perbarui` | Memasang versi terbaru dari GitHub. Kalau versinya rusak, kembali sendiri ke yang lama |
 | `sudo kaswar google` | Memasang kunci masuk Google |
 | `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
+| `sudo kaswar doku-bank` | Menampilkan nomor bank langsung di Kaswar, tanpa pindah ke halaman DOKU |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
 | `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
@@ -55,6 +56,17 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 5. Tunggu tulisan **Kunci DOKU diterima**, lalu coba satu pembayaran sungguhan.
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
+
+### Nomor bank langsung di Kaswar
+
+Tanpa langkah ini pembayaran tetap jalan, tapi pembeli dibawa ke halaman DOKU. Akun DOKU harus sudah disetujui.
+
+1. Tanya ke bantuan DOKU: minta **Direct API SNAP Virtual Account (DGPC, Closed Amount)** diaktifkan, dan minta **BIN / partnerServiceId** tiap bank.
+2. Di VPS jalankan `sudo kaswar doku-bank`. Kunci publiknya muncul: tempel di DOKU, Settings, API Keys, Merchant Public Key.
+3. Tulis BIN tiap bank, misalnya `BRI=12345 BNI=67890`. Bank yang tidak ditulis tidak ditampilkan.
+4. Tunggu tulisan **Nomor bank tampil di Kaswar**, lalu coba satu pembayaran sungguhan.
+
+Alfamart, Indomaret, dan QRIS tetap lewat halaman DOKU. Untuk membatalkan, jalankan lagi dan kosongkan isian banknya.
 
 Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku cara`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
 aktifkan dulu di dashboard DOKU (Settings, Services), lalu centang juga di pengaturan Checkout Page. Perintah ini membuat 19 halaman bayar percobaan,

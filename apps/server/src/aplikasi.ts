@@ -110,9 +110,9 @@ app.get('/api/status', async c => c.json(await status(c.var.hp)));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
 app.post('/api/wa', async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });
-app.post('/api/doku', async c => { await aktivasi.terimaDoku(n => c.req.header(n), c.req.path, await c.req.text()); return c.body(null, 200); });
+app.post('/api/doku', async c => { const j = await aktivasi.terimaDoku(n => c.req.header(n), c.req.path, await c.req.text()); return j ? c.json(j) : c.body(null, 200); });
 app.get('/api/aktivasi', async c => c.json(await aktivasi.lihatAktivasi(c.var.hp)));
-app.post('/api/aktivasi', async c => c.json(await aktivasi.mulaiAktivasi(c.var.hp)));
+app.post('/api/aktivasi', async c => { const { cara } = skema.pilihBayar.parse(await c.req.json().catch(() => ({}))); return c.json(await aktivasi.mulaiAktivasi(c.var.hp, cara)); });
 
 app.get('/api/orang', async c => c.json(await akun.daftarOrang(c.var.hp)));
 app.post('/api/pin', async c => { const { kasir_id, pin } = await baca(c, skema.pakaiPin); await akun.masukPin(c.var.hp, kasir_id, pin); return c.body(null, 204); });
