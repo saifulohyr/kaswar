@@ -49,7 +49,7 @@ export function SambungNotif({ kunci }: { kunci: string }) {
     <div className="kk"><a className="sk tgh" href={PASANG_NOTIF}>1. Pasang aplikasinya</a><a className="tb" href={buka}>2. Sambungkan HP ini</a></div></section></div>;
 }
 
-const CONTOH: Transaksi = { id: '', waktu: new Date().toISOString(), cara: 'tunai', status: 'selesai', total: 7000, diterima: 10000, kasir: 'Contoh', orang_id: null, orang: null, dicek: null, isi: [{ barang_id: '', nama: 'Mi goreng', jumlah: 2, harga: 3500 }] };
+const CONTOH: Transaksi = { id: '', waktu: new Date().toISOString(), cara: 'tunai', status: 'selesai', total: 7000, diterima: 10000, kasir: 'Contoh', orang_id: null, orang: null, dicek: null, isi: [{ barang_id: '', nama: 'Mi goreng', jumlah: 2, harga: 3500 }], pulsa: [] };
 export function Printer() {
   const s = useStatus().data!, printer = usePrinter(), [jalan, kerja] = useKerja(), isi = struk(CONTOH, { nama: s.warung, alamat: s.alamat });
   const pilih = () => void kerja(async () => { try { await pilihPrinter(); kabari('Printer tersambung'); } catch (e) { if ((e as Error).name !== 'NotFoundError') throw e; } }); // NotFoundError: orangnya menutup daftar
@@ -61,6 +61,6 @@ export function Printer() {
 }
 
 const TANYA = [['QRIS sudah dibayar tapi layar belum selesai', 'Cek uangnya di aplikasi QRIS, lalu tekan Sudah dicek.'], ['Salah memasukkan barang', 'Buka Riwayat, pilih transaksinya, lalu minta pemilik membatalkan.'],
-  ['Internet mati', 'Aplikasi butuh internet untuk jualan. Keranjangmu tetap ada, tekan Selesai lagi setelah tersambung.'], ['Ganti HP', 'Masuk pakai akun yang sama. Datanya tetap ada.'], ['Lupa PIN', 'Kasir minta pemilik menggantinya di Menu, Kasir. Pemilik menekan Lupa PIN di layar PIN.']] as const;
+  ['Internet mati', 'Aplikasi butuh internet untuk jualan. Keranjangmu tetap ada, tekan Selesai lagi setelah tersambung.'], ['Jualan pulsa dan token', 'Ketuk Pulsa di layar Jual, isi modal dan harganya. Pulsanya tetap dikirim dari aplikasi langgananmu, Kaswar mencatat uang, laba, dan sisa saldonya.'], ['Ganti HP', 'Masuk pakai akun yang sama. Datanya tetap ada.'], ['Lupa PIN', 'Kasir minta pemilik menggantinya di Menu, Kasir. Pemilik menekan Lupa PIN di layar PIN.']] as const;
 export const Bantuan = () => <section className="pan"><div className="a"><Kepala judul="Bantuan" balik="/menu" /><div className="px"><div className="tny">{TANYA.map(([a, b]) => <p key={a}><b>{a}</b>{b}</p>)}</div></div></div>
   {import.meta.env.VITE_WA_BANTUAN && <div className="kk"><a className="tb" target="_blank" rel="noreferrer" href={`https://wa.me/${import.meta.env.VITE_WA_BANTUAN}`}>Tanya lewat WhatsApp</a></div>}</section>;

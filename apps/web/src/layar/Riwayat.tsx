@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Redirect } from 'wouter';
-import { angka, nilai, rupiah } from '@kaswar/inti';
+import { angka, namaPulsa, nilai, rupiah } from '@kaswar/inti';
 import { CARA, struk, strukPrinter, strukWa } from '@kaswar/inti/struk';
 import type { Transaksi, UangTercatat } from '@kaswar/inti/skema';
 import { api, segarkan, useBarang, useRiwayat, useStatus } from '../api.ts';
+import { gambarPulsa } from '../gambar.ts';
 import { pindah } from '../gerak.ts';
 import { Gambar, Ikon, jam, kabari, Kepala, Keterangan, Struk, Tombol, useKerja } from '../komponen.tsx';
 import { cetak, usePrinter } from '../printer.ts';
@@ -12,8 +13,8 @@ import { cetak, usePrinter } from '../printer.ts';
 /** Yang dicari orang di riwayat adalah barangnya, jadi gambar dan nama barang di depan, cara bayarnya di bawah. */
 export function BarisTransaksi({ t }: { t: Transaksi }) {
   const { data } = useBarang(), utama = t.isi[0], b = data?.find(b => b.id === utama?.barang_id) ?? { nama: utama?.nama ?? '', gambar: null };
-  return <button className="r" onClick={() => pindah(`/riwayat/${t.id}`)}><Gambar b={b} />
-    <div className="jj"><b>{t.isi.map(b => b.nama).join(', ')}</b>{jam(t.waktu)}, {t.status === 'batal' ? 'dibatalkan' : t.status === 'tunggu' ? <span className="mr">QRIS belum dibayar</span> : t.orang ? <span className="mr">kasbon {t.orang}</span> : t.cara === 'qris' ? CARA.qris : CARA[t.cara].toLowerCase()}{t.dicek && `, dicek ${t.dicek}`}</div>
+  return <button className="r" onClick={() => pindah(`/riwayat/${t.id}`)}>{utama ? <Gambar b={b} /> : <img src={gambarPulsa(t.pulsa[0]?.jenis ?? 'pulsa')} alt="" />}
+    <div className="jj"><b>{[...t.isi.map(b => b.nama), ...t.pulsa.map(namaPulsa)].join(', ')}</b>{jam(t.waktu)}, {t.status === 'batal' ? 'dibatalkan' : t.status === 'tunggu' ? <span className="mr">QRIS belum dibayar</span> : t.orang ? <span className="mr">kasbon {t.orang}</span> : t.cara === 'qris' ? CARA.qris : CARA[t.cara].toLowerCase()}{t.dicek && `, dicek ${t.dicek}`}</div>
     <strong className={t.status === 'batal' ? 'coret' : ''}>{angka(t.total)}</strong></button>;
 }
 
@@ -33,14 +34,15 @@ export function DetailTransaksi({ id }: { id: string }) {
   const t = data?.find(t => t.id === id);
   if (!t) return data ? <Redirect to="/riwayat" replace /> : <section className="pan"><Keterangan>Memuat</Keterangan></section>;
   const batal = () => (yakin ? void kerja(async () => {
-    try { await api<Transaksi>('POST', `/transaksi/${id}/batal`); await segarkan(); kabari(t.status === 'tunggu' ? 'Dibatalkan.' : t.cara === 'kasbon' ? 'Dibatalkan. Stok dan kasbonnya sudah dikembalikan.' : 'Dibatalkan. Kembalikan uang pembelinya.'); } finally { setYakin(false); }
+    try { await api<Transaksi>('POST', `/transaksi/${id}/batal`); await segarkan(); kabari(t.status === 'tunggu' ? 'Dibatalkan.' : t.cara === 'kasbon' ? 'Dibatalkan. Kasbonnya sudah dikembalikan.' : 'Dibatalkan. Kembalikan uang pembelinya.'); } finally { setYakin(false); }
   }) : setYakin(true));
   const isi = struk(t, { nama: s.warung, alamat: s.alamat });
   return <section className="pan"><div className="a"><Kepala judul="Transaksi" balik="/riwayat" /><div className="px">
     <div className="s">{jam(t.waktu)}, kasir {t.kasir}, {t.cara === 'qris' ? 'QRIS' : CARA[t.cara].toLowerCase()}{t.orang && ` ${t.orang}`}</div><div className={'bs' + (t.status === 'batal' ? ' coret' : '')}>{rupiah(t.total)}</div>
-    {t.status === 'batal' && <p className="kot mrh"><b>Dibatalkan.</b> Stoknya sudah dikembalikan.</p>}{t.status === 'tunggu' && <p className="kot"><b>Belum dibayar.</b> Stoknya belum berkurang.</p>}
+    {t.status === 'batal' && <p className="kot mrh"><b>Dibatalkan.</b> {t.isi.length > 0 && 'Stoknya sudah dikembalikan. '}{t.pulsa.length > 0 && 'Saldo pulsanya juga dikembalikan. Kalau pulsanya terlanjur terkirim, samakan lagi di Saldo pulsa.'}</p>}{t.status === 'tunggu' && <p className="kot"><b>Belum dibayar.</b> {t.isi.length > 0 ? 'Stoknya belum berkurang.' : 'Jangan kirim pulsanya dulu.'}</p>}
     {t.status === 'selesai' && t.dicek && <p className="kot"><b>Dicek sendiri oleh {t.dicek}.</b> Belum ada kabar uang masuk yang cocok. Samakan dengan mutasi QRIS warung.</p>}
     <div className="kot">{t.isi.map(b => <div className="br" key={b.barang_id}><span>{b.nama} x {angka(b.jumlah)}</span><b>{angka(nilai(b))}</b></div>)}
+      {t.pulsa.map(p => <div className="br" key={p.id}><span>{namaPulsa(p)}{p.nomor && <><br /><small>{p.nomor}</small></>}</span><b>{angka(p.harga)}</b></div>)}
       <div className="br jm"><span>Total</span><b>{rupiah(t.total)}</b></div>
       {t.diterima !== null && <><div className="br"><span>Dibayar</span><b>{rupiah(t.diterima)}</b></div><div className="br"><span>Kembalian</span><b>{rupiah(t.diterima - t.total)}</b></div></>}</div>
     {t.status !== 'tunggu' && <><a className="r" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(strukWa(isi))}`}><span className="bl"><Ikon n="whatsapp-logo" /></span><div><b>Kirim struk</b>Lewat WhatsApp</div><Ikon n="caret-right" /></a>

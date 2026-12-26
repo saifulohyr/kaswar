@@ -14,6 +14,7 @@ import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, no
 import * as kasbon from './kasbon.ts';
 import { mulaiGoogle, terimaGoogle } from './google.ts';
 import * as laporan from './laporan.ts';
+import * as pulsa from './pulsa.ts';
 import * as shift from './shift.ts';
 import * as transaksi from './transaksi.ts';
 import { cekLanggananWhatsapp, terimaWhatsapp } from './whatsapp.ts';
@@ -145,6 +146,10 @@ app.post('/api/transaksi', async c => c.json(await transaksi.jual(c.var.masuk, a
 app.get('/api/transaksi/:id', async c => c.json(await transaksi.lihat(c.var.masuk, idnya(c))));
 app.post('/api/transaksi/:id/dicek', async c => c.json(await transaksi.dicek(c.var.masuk, idnya(c))));
 app.post('/api/transaksi/:id/batal', async c => c.json(await transaksi.batalkan(c.var.masuk, idnya(c))));
+
+app.get('/api/pulsa', async c => c.json(await pulsa.lihat(c.var.masuk)));
+app.post('/api/pulsa/saldo', async c => { await pulsa.isi(c.var.masuk, await baca(c, skema.isiSaldo)); return c.body(null, 204); });
+app.put('/api/pulsa/saldo', async c => { await pulsa.atur(pemilik(c), await baca(c, skema.aturSaldo)); return c.body(null, 204); });
 
 app.get('/api/shift', async c => c.json(await shift.lihat(c.var.masuk)));
 app.post('/api/shift', async c => c.json(await shift.buka(c.var.masuk, await baca(c, skema.bukaShift))));

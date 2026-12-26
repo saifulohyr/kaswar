@@ -12,6 +12,7 @@ import { Bayar, Selesai } from './layar/Bayar.tsx';
 import { Jual, Keranjang } from './layar/Jual.tsx';
 import { BayarKasbon, Kasbon, Orang, OrangBaru, UbahOrang } from './layar/Kasbon.tsx';
 import { Kasir, KasirBaru, Menu, UbahKasir, Warung } from './layar/Menu.tsx';
+import { JualPulsa, SaldoPulsa } from './layar/Pulsa.tsx';
 import { DetailTransaksi, Riwayat } from './layar/Riwayat.tsx';
 import { Scan } from './layar/Scan.tsx';
 import { Belanja, Label, Stok } from './layar/Stok.tsx';
@@ -66,6 +67,8 @@ function Isi({ pemilik }: { pemilik: boolean }) {
     <Route path="/jual">{jual(null)}</Route>
     <Route path="/jual/scan">{jual(<Scan key="jual" mode="jual" />)}</Route>
     <Route path="/jual/keranjang">{jual(<Keranjang />)}</Route>
+    <Route path="/jual/pulsa">{jual(<JualPulsa />)}</Route>
+    <Route path="/jual/saldo">{jual(<SaldoPulsa />)}</Route>
     <Route path="/jual/bayar">{jual(<Bayar />)}</Route>
     <Route path="/jual/selesai">{jual(<Selesai />)}</Route>
     <Route path="/stok">{stok(null)}</Route>

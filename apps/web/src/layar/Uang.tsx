@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { angka, idBaru, rupiah } from '@kaswar/inti';
 import type { Laporan as DataLaporan, Setoran as DataSetoran, Shift } from '@kaswar/inti/skema';
-import { api, klien, segarkan, useBarang, useKasbon, useRiwayat, useShift, useStatus } from '../api.ts';
+import { api, klien, segarkan, useBarang, useKasbon, usePulsa, useRiwayat, useShift, useStatus } from '../api.ts';
+import { gambarPulsa } from '../gambar.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
 import { Argo, Gambar, Ikon, IsiUang, jam, kabari, Kepala, Keterangan, Tombol, useKerja } from '../komponen.tsx';
@@ -37,12 +38,13 @@ function Banding({ kini, dulu, dengan, n }: { kini: number; dulu: number; dengan
 type Tugas = { isi: ReactNode; t: string; i: keyof typeof IKON; ke: string; wa?: string };
 /** Yang perlu dikerjakan sekarang, satu per satu. Kalau semuanya beres, kartunya tidak ada. */
 function Perlu({ warung }: { warung: string }) {
-  const { data: shift } = useShift(), { data: kasbon = [] } = useKasbon(), { data: barang = [] } = useBarang(), [ke, setKe] = useState(0), kini = hariIni(), stok = kurang(barang), tugas: Tugas[] = [];
+  const { data: shift } = useShift(), { data: kasbon = [] } = useKasbon(), { data: barang = [] } = useBarang(), { data: pulsa } = usePulsa(), [ke, setKe] = useState(0), kini = hariIni(), stok = kurang(barang), tugas: Tugas[] = [];
   if (shift === null) tugas.push({ isi: 'Belum ada yang jaga. Hitung uang di laci dulu sebelum mulai jualan.', t: 'Buka shift', i: 'wallet', ke: '/shift' });
   for (const o of kasbon.filter(o => o.utang > 0 && o.janji && o.janji <= kini).sort((a, b) => a.janji!.localeCompare(b.janji!))) {
     const lewat = Math.round((Date.parse(kini) - Date.parse(o.janji!)) / 86_400_000);
     tugas.push({ isi: <>{o.nama} {lewat ? <>lewat janji <b>{lewat} hari</b></> : <>janji bayar <b>hari ini</b></>}. Kasbonnya <b>{rupiah(o.utang)}</b> belum dibayar.</>, t: `Ingatkan ${o.nama}`, i: 'whatsapp-logo', ke: `/kasbon/${o.id}`, wa: o.wa ? waKasbon(o, warung) : undefined });
   }
+  if (pulsa && pulsa.saldo !== null && pulsa.saldo <= pulsa.batas!) tugas.push({ isi: pulsa.saldo < 0 ? <>Catatan saldo pulsa <b>minus {rupiah(-pulsa.saldo)}</b>. Mungkin ada isi ulang yang belum dicatat.</> : <>Saldo pulsa tinggal <b>{rupiah(pulsa.saldo)}</b>. Isi dulu sebelum ada yang beli.</>, t: 'Saldo pulsa', i: 'device-mobile', ke: '/jual/saldo' });
   if (stok) tugas.push({ isi: stok, t: 'Daftar belanja', i: 'shopping-cart', ke: '/stok/belanja' });
   const n = tugas.length, x = tugas[ke % n], tombol = x && <><Ikon n={x.i} />{x.t}</>;
   if (!x) return null;
@@ -115,6 +117,7 @@ function Rincian({ l, r, error, lalu }: { l?: DataLaporan; r: Rentang; error: Er
   return <><Grafik key={r} isi={l.grafik} />
       <div className="kartu lbx"><div className="br"><span>Laba kotor<b className={l.laba < 0 ? 'mr' : ''}>{rupiah(l.laba)}</b></span><span>{lalu ? <>Omzet<b>{rupiah(l.omzet)}</b></> : <>Transaksi<b>{angka(l.transaksi)}</b></>}</span></div>
         {masuk > 0 && <><div className="bagi" aria-hidden="true">{[l.masuk_tunai, l.masuk_qris].map((n, i) => n > 0 && <i key={i} style={{ flexGrow: n }} />)}</div><div className="br"><span className="ttk">Tunai {rupiah(l.masuk_tunai)}</span><span className="ttk">QRIS {rupiah(l.masuk_qris)}</span></div></>}</div>
+      {l.pulsa.jumlah > 0 && <div className="r"><img src={gambarPulsa('pulsa')} alt="" /><div><b>Laba pulsa dan token</b>{angka(l.pulsa.jumlah)} terjual, omzet {rupiah(l.pulsa.omzet)}</div><strong className={l.pulsa.laba < 0 ? 'mr' : ''}>{rupiah(l.pulsa.laba)}</strong></div>}
       {l.tanpa_beli > 0 && <button className="r" onClick={() => pindah('/stok')}><span className="bl"><Ikon n="package" /></span><div><b>{l.tanpa_beli} barang belum ada harga beli</b>Labanya belum ikut dihitung. Isi di Stok.</div><Ikon n="caret-right" /></button>}
       {!lalu && <button className="r" onClick={() => pindah('/laporan/setoran')}><span className="bl"><Ikon n="wallet" /></span><div><b>Setoran shift</b>Selisih uang tiap shift</div><Ikon n="caret-right" /></button>}
       <h2 className="jd">Terlaris</h2>{l.laris.map(b => <div className="r lrs" key={b.id}><Gambar b={b} /><div><div className="br"><b>{b.nama}</b><span>{angka(b.jumlah)} {b.satuan}</span></div><div className="br5"><i style={{ width: `${b.jumlah / l.laris[0]!.jumlah * 100}%` }} /></div></div></div>)}{!l.laris.length && <Keterangan>Belum ada.</Keterangan>}

@@ -27,14 +27,22 @@ const tanpaKembar = <T extends { barang_id: string }>(isi: T[]) => new Set(isi.m
 export const stokMasuk = z.object({
   isi: z.array(z.object({ id: z.uuid(), barang_id: z.uuid(), jumlah })).min(1).max(200).refine(tanpaKembar, 'Barang kembar'),
 });
+export const JENIS_PULSA = ['pulsa', 'data', 'token', 'ewallet', 'tagihan'] as const;
+const nomorPulsa = z.string().max(40).transform(s => s.replace(/\D/g, '').slice(0, 24) || null).nullable();
 export const jual = z.object({
   id: z.uuid(),
   total: z.number().int().min(0),
   cara: z.enum(['tunai', 'qris', 'kasbon']),
   diterima: z.number().int().min(0).max(10_000_000_000).nullable(),
   orang_id: z.uuid().nullable(),
-  isi: z.array(z.object({ barang_id: z.uuid(), jumlah })).min(1).max(200).refine(tanpaKembar, 'Barang kembar'),
-}).refine(j => (j.cara === 'tunai') === (j.diterima !== null) && (j.cara === 'kasbon') === (j.orang_id !== null));
+  isi: z.array(z.object({ barang_id: z.uuid(), jumlah })).max(200).refine(tanpaKembar, 'Barang kembar'),
+  // Aplikasi versi lama tidak mengirim pulsa.
+  pulsa: z.array(z.object({ id: z.uuid(), jenis: z.enum(JENIS_PULSA), ket: z.string().trim().max(40), nomor: nomorPulsa, harga: uang.min(1), modal: uang })).max(20).default([]),
+}).refine(j => j.isi.length + j.pulsa.length > 0 && (j.cara === 'tunai') === (j.diterima !== null) && (j.cara === 'kasbon') === (j.orang_id !== null));
+
+export const isiSaldo = z.object({ id: z.uuid(), jumlah: uang.min(1) });
+/** dari: angka yang dilihat pemilik, atau kosong kalau saldonya belum pernah dicatat. */
+export const aturSaldo = z.object({ id: z.uuid(), dari: z.number().int().nullable(), jadi: uang, batas: uang });
 
 export const bukaShift = z.object({ id: z.uuid(), uang_awal: uang });
 export const tutupShift = z.object({ id: z.uuid(), uang_akhir: uang });
@@ -75,6 +83,8 @@ export type BarangBaru = z.infer<typeof barangBaru>;
 export type UbahBarang = z.infer<typeof ubahBarang>;
 export type StokMasuk = z.infer<typeof stokMasuk>;
 export type Jual = z.infer<typeof jual>;
+export type AturSaldo = z.infer<typeof aturSaldo>;
+export type JenisPulsa = (typeof JENIS_PULSA)[number];
 export type OrangBaru = z.infer<typeof orangBaru>;
 export type BayarKasbon = z.infer<typeof bayarKasbon>;
 export type UangMasuk = z.infer<typeof uangMasuk>;
@@ -97,6 +107,12 @@ export type Transaksi = {
   total: number; diterima: number | null; kasir: string; orang_id: string | null; orang: string | null;
   /** Yang menekan "Sudah dicek", selama belum ada kabar uang masuk yang cocok. */ dicek: string | null;
   isi: { barang_id: string; nama: string; jumlah: number; harga: number }[];
+  pulsa: { id: string; jenis: JenisPulsa; ket: string; nomor: string | null; harga: number }[];
+};
+/** saldo kosong: pemilik belum mencatatnya, jadi tidak dihitung dan tidak diingatkan. */
+export type Pulsa = {
+  saldo: number | null; batas: number | null; sering: { jenis: JenisPulsa; ket: string; harga: number; modal: number }[];
+  catatan: { id: string; waktu: string; jumlah: number; sebab: 'isi' | 'koreksi'; kasir: string }[];
 };
 /** Rincian satu transaksi. qr hanya ada selama menunggu dibayar. uang: ada kiriman uang yang pas tapi belum jelas milik siapa. */
 export type TransaksiTunggu = Transaksi & { qr: string | null; uang: boolean };
@@ -109,6 +125,7 @@ export type Pengutang = { id: string; nama: string; wa: string | null; janji: st
 export type CatatanKasbon = { id: string; waktu: string; jenis: 'belanja' | 'batal' | 'utang' | 'bayar'; jumlah: number; kasir: string };
 export type Laporan = {
   omzet: number; transaksi: number; laba: number; /** Barang yang laba-nya belum terhitung. */ tanpa_beli: number;
+  /** Bagian dari omzet dan laba di atas yang berasal dari pulsa dan token. */ pulsa: { jumlah: number; omzet: number; laba: number };
   masuk_tunai: number; masuk_qris: number; /** Rentang sebelumnya, sampai jam yang sama. */ dulu_omzet: number; dulu_masuk: number; grafik: { label: string; jumlah: number }[];
   laris: { id: string; nama: string; gambar: string | null; jumlah: number; satuan: string }[]; sepi: { id: string; nama: string; terakhir: string | null }[];
 };

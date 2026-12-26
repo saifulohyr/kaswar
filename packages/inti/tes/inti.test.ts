@@ -33,10 +33,13 @@ test('kiriman ngawur ditolak', () => {
 });
 test('struk muat di kertas 58 mm', () => {
   const baris = struk({ id: '', waktu: '2026-12-25T10:00:00Z', cara: 'tunai', status: 'selesai', total: 1234567, diterima: 2000000, kasir: 'Ani', orang_id: null, orang: null, dicek: null,
-    isi: [{ barang_id: '', nama: 'Minyak goreng kemasan isi ulang dua liter ekstra', jumlah: 1.25, harga: 987654 }] }, { nama: 'Warung Bu Sitti yang di ujung gang dekat masjid', alamat: 'Jl. Trunojoyo 7' });
+    isi: [{ barang_id: '', nama: 'Minyak goreng kemasan isi ulang dua liter ekstra', jumlah: 1.25, harga: 987654 }],
+    pulsa: [{ id: '', jenis: 'token', ket: '20rb', nomor: '32012345678', harga: 22500 }, { id: '', jenis: 'pulsa', ket: 'Telkomsel 10rb', nomor: null, harga: 12000 }] }, { nama: 'Warung Bu Sitti yang di ujung gang dekat masjid', alamat: 'Jl. Trunojoyo 7' });
   expect(baris.filter(b => b.length > 32)).toEqual([]);
   expect(baris).toContain('Total                Rp1.234.567');
   expect(baris).toContain('  1,25 x 987.654       1.234.568');
+  expect(baris).toContain('  32012345678             22.500');
+  expect(baris).toContain('Pulsa Telkomsel 10rb      12.000');
   const cetak = strukPrinter(['Kopi é']), teks = String.fromCharCode(...cetak), gambar = teks.indexOf('\x1dv0\0');
   expect(teks.startsWith('\x1b@Kopi e\n')).toBe(true);
   expect([...cetak.slice(gambar + 4, gambar + 8)]).toEqual([24, 0, 48, 0]); // printer menunggu tepat 24 x 48 byte, lebih atau kurang membuat sisanya tercetak acak

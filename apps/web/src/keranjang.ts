@@ -5,6 +5,8 @@ import type { Jual, StokMasuk, Transaksi } from '@kaswar/inti/skema';
 // Isian yang belum selesai disimpan di HP, jadi tidak hilang kalau aplikasinya tertutup.
 type Isi = {
   isi: Record<string, number>;
+  pulsa: Jual['pulsa'];
+  /** Id barang atau pulsa, menurut urutan masuknya. */
   ketuk: string[];
   /** Sedang dikirim, atau jawabannya tidak sampai. Isi dan id-nya dikunci supaya kiriman ulang tidak tercatat dua kali. */
   kirim?: Jual;
@@ -13,8 +15,14 @@ type Isi = {
   terakhir?: Transaksi;
 };
 const KUNCI = 'kaswar.belanja';
-const kosong = (): Isi => ({ isi: {}, ketuk: [], masuk: [] });
-const baca = (): Isi => { try { return { ...kosong(), ...JSON.parse(localStorage.getItem(KUNCI) ?? '{}') }; } catch { return kosong(); } };
+const kosong = (): Isi => ({ isi: {}, pulsa: [], ketuk: [], masuk: [] });
+const baca = (): Isi => {
+  try {
+    const s: Isi = { ...kosong(), ...JSON.parse(localStorage.getItem(KUNCI) ?? '{}') };
+    for (const t of [s.kirim, s.terakhir]) if (t) t.pulsa ??= []; // disimpan versi yang belum mengenal pulsa
+    return s;
+  } catch { return kosong(); }
+};
 let kini = baca();
 const pendengar = new Set<() => void>();
 // Dua tab di laptop memakai keranjang yang sama.
@@ -37,9 +45,11 @@ const setel = (barang: string, jumlah: number, ketuk = kini.ketuk) => {
 export const keranjang = {
   tambah: (b: string, n = 1) => setel(b, (kini.isi[b] ?? 0) + n, n > 0 ? [...kini.ketuk, b].slice(-50) : kini.ketuk),
   setel: (b: string, n: number) => setel(b, n),
-  batalKetuk: () => { const b = kini.ketuk.at(-1) ?? Object.keys(kini.isi).at(-1); if (b) setel(b, (kini.isi[b] ?? 0) - 1, kini.ketuk.slice(0, -1)); },
+  tambahPulsa: (p: Jual['pulsa'][number]) => { if (!kini.kirim) ubah({ pulsa: [...kini.pulsa, p], ketuk: [...kini.ketuk, p.id].slice(-50) }); },
+  hapusPulsa: (id: string) => { if (!kini.kirim) ubah({ pulsa: kini.pulsa.filter(p => p.id !== id), ketuk: kini.ketuk.filter(k => k !== id) }); },
+  batalKetuk: () => { const b = kini.ketuk.at(-1) ?? Object.keys(kini.isi).at(-1) ?? kini.pulsa.at(-1)?.id; if (b && kini.pulsa.some(p => p.id === b)) keranjang.hapusPulsa(b); else if (b) setel(b, (kini.isi[b] ?? 0) - 1, kini.ketuk.slice(0, -1)); },
   kosongkan: () => { if (!kini.kirim) keranjang.selesai(); },
-  selesai: (terakhir?: Transaksi) => ubah({ isi: {}, ketuk: [], kirim: undefined, terakhir }),
+  selesai: (terakhir?: Transaksi) => ubah({ isi: {}, pulsa: [], ketuk: [], kirim: undefined, terakhir }),
   tandaiKirim: (kirim?: Jual) => ubah({ kirim }),
   buang: (ada: Set<string>) => {
     const lepas = (id: string) => !ada.has(id);

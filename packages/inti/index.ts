@@ -6,6 +6,10 @@ export type Baris = { harga: number; jumlah: number };
 export const nilai = ({ harga, jumlah }: Baris) => Math.round((harga * Math.round(jumlah * 1000)) / 1000);
 export const total = (isi: Baris[]) => isi.reduce((n, b) => n + nilai(b), 0);
 
+const PULSA = { pulsa: 'Pulsa', data: 'Paket data', token: 'Token PLN', ewallet: 'E-wallet', tagihan: 'Tagihan' } as const;
+/** "Pulsa Telkomsel 10rb". Tanpa keterangan, jenisnya saja. */
+export const namaPulsa = (p: { jenis: keyof typeof PULSA; ket: string }) => (p.ket ? `${PULSA[p.jenis]} ${p.ket}` : PULSA[p.jenis]);
+
 export const angka = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 3 });
 export const rupiah = (n: number) => (n < 0 ? '-Rp' : 'Rp') + angka(Math.abs(n));
 

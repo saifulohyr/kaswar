@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { rupiah } from '@kaswar/inti';
 import type { DataWarung, Orang } from '@kaswar/inti/skema';
-import { api, klien, useStatus } from '../api.ts';
+import { api, klien, usePulsa, useStatus } from '../api.ts';
 import { pindah } from '../gerak.ts';
 import type { IKON } from '../ikon.ts';
 import { Ikon, kabari, Kepala, Qr, Tombol, useKerja } from '../komponen.tsx';
@@ -16,10 +17,10 @@ const Baris = ({ i, t, k, ke }: { i: keyof typeof IKON; t: string; k?: string; k
 );
 
 export function Menu() {
-  const s = useStatus().data!, pemilik = s.peran === 'pemilik', [yakin, setYakin] = useState(false), [jalan, kerja] = useKerja();
+  const s = useStatus().data!, pemilik = s.peran === 'pemilik', saldo = usePulsa().data?.saldo ?? null, [yakin, setYakin] = useState(false), [jalan, kerja] = useKerja();
   return <section className="pan"><div className="a"><Kepala judul="Menu" /><div className="px">
     <button className="r" disabled={jalan} onClick={() => kerja(async () => { await api('POST', '/ganti-orang'); await segarkanStatus(); })}><span className="av kcl">{inisial(s.orang!)}</span><div><b>{s.orang}</b>{pemilik ? 'Pemilik' : 'Kasir'}, ketuk untuk ganti orang</div></button>
-    <div className="grup">{pemilik && <Baris i="chart-bar" t="Laporan" ke="/laporan" />}<Baris i="receipt" t="Riwayat transaksi" ke="/riwayat" /><Baris i="wallet" t="Shift dan setoran" ke="/shift" /><Baris i="shopping-cart" t="Daftar belanja" ke="/stok/belanja" /></div>
+    <div className="grup">{pemilik && <Baris i="chart-bar" t="Laporan" ke="/laporan" />}<Baris i="receipt" t="Riwayat transaksi" ke="/riwayat" /><Baris i="wallet" t="Shift dan setoran" ke="/shift" /><Baris i="shopping-cart" t="Daftar belanja" ke="/stok/belanja" /><Baris i="device-mobile" t="Saldo pulsa" k={saldo === null ? undefined : rupiah(saldo)} ke="/jual/saldo" /></div>
     <div className="grup">{pemilik && <><Baris i="users" t="Kasir yang jaga" ke="/menu/kasir" /><Baris i="storefront" t="Data warung" k={s.warung} ke="/menu/warung" /><Baris i="qr-code" t="QRIS warung" k={s.qris ? 'Terpasang' : 'Belum dipasang'} ke="/menu/qris" /><Baris i="bell" t="Notifikasi uang masuk" k={s.notif ? 'Aktif' : 'Mati'} ke="/menu/notif" /></>}<Baris i="printer" t="Struk dan printer" ke="/menu/printer" /></div>
     <div className="grup">{pemilik && <Baris i="seal-check" t="Aktivasi" k="Rp105.000 seumur hidup" ke="/menu/aktivasi" />}<Baris i="question" t="Bantuan" ke="/menu/bantuan" /></div>
     <div className="jr" />

@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import type { Barang, Galat, Pengutang, Shift, Status, Transaksi } from '@kaswar/inti/skema';
+import type { Barang, Galat, Pengutang, Pulsa, Shift, Status, Transaksi } from '@kaswar/inti/skema';
 
 export class GalatApi extends Error {
   galat: string;
@@ -32,5 +32,6 @@ export const useBarang = () => useQuery({ queryKey: ['barang'], queryFn: () => a
 export const useRiwayat = () => useQuery({ queryKey: ['transaksi'], queryFn: () => api<Transaksi[]>('GET', '/transaksi') });
 export const useShift = () => useQuery({ queryKey: ['shift'], queryFn: () => api<Shift | null>('GET', '/shift'), refetchInterval: 60_000 });
 export const useKasbon = () => useQuery({ queryKey: ['kasbon'], queryFn: () => api<Pengutang[]>('GET', '/kasbon') });
+export const usePulsa = () => useQuery({ queryKey: ['pulsa'], queryFn: () => api<Pulsa>('GET', '/pulsa') });
 /** Setelah ada yang dicatat. Satu belanja bisa mengubah stok, laci, kasbon, dan laporan sekaligus. */
-export const segarkan = () => Promise.all(['barang', 'transaksi', 'shift', 'kasbon', 'laporan', 'setoran', 'uang-masuk'].map(k => klien.invalidateQueries({ queryKey: [k] })));
+export const segarkan = () => Promise.all(['barang', 'transaksi', 'shift', 'kasbon', 'pulsa', 'laporan', 'setoran', 'uang-masuk'].map(k => klien.invalidateQueries({ queryKey: [k] })));

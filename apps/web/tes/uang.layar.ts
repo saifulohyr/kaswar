@@ -167,3 +167,84 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
   await page.reload();
   await expect(page.getByRole('link', { name: '2. Sambungkan HP ini' })).toHaveAttribute('href', /^intent:\/\/sambung\?server=http.*&kunci=[\w-]{43}#Intent;scheme=kaswarnotif;/);
 });
+
+test('pulsa: saldo dicatat, dijual bersama barang, saldo berkurang, lalu dibatalkan', async ({ page, w }) => {
+  await hp(page, w.pemilik);
+  await page.goto('/app/jual');
+  await barang(page, 'Mi goreng').click();
+  await barang(page, 'dan token').click();
+  await page.getByRole('button', { name: /Saldo pulsa/ }).click();
+  await page.getByLabel('Saldo di aplikasi sekarang').fill('60000');
+  await expect(page.getByLabel('Ingatkan kalau tinggal')).toHaveValue('50.000');
+  await page.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.locator('.bs .baca').last()).toHaveText('Rp60.000');
+  await muat(page);
+  await page.getByRole('button', { name: 'Kembali' }).click();
+
+  const masuk = page.getByRole('button', { name: 'Masukkan keranjang' });
+  await page.getByRole('button', { name: 'Token', exact: true }).click();
+  await page.getByLabel('Nominal token').fill('20rb');
+  await page.getByLabel('Modal').fill('20500');
+  await expect(masuk).toBeDisabled();
+  await page.getByLabel('Harga jual').fill('22500');
+  await page.getByLabel('Nomor meter').fill('3201 2345 678');
+  await expect(page.locator('.kot .br', { hasText: 'Untung' })).toContainText('Rp2.000');
+  await expect(page.locator('.kot .br', { hasText: 'Sisa saldo nanti' })).toContainText('Rp39.500');
+  await muat(page);
+  await masuk.click();
+  await expect(barang(page, 'dan token').locator('em')).toHaveText('1');
+
+  await page.goto('/app/jual/keranjang'); // isinya juga bertahan setelah dimuat ulang
+  await expect(page.locator('.r', { hasText: 'Token PLN 20rb' }).last()).toContainText('Rp22.500, 32012345678');
+  await muat(page);
+  await page.goto('/app/jual/bayar');
+  await page.getByRole('button', { name: 'Uang pas' }).click();
+  await page.getByRole('button', { name: 'Selesai' }).click();
+  await expect(page.getByText('kirim sekarang: Token PLN 20rb ke 32012345678')).toBeVisible();
+  await muat(page);
+  await page.getByRole('button', { name: 'Struk' }).click();
+  await expect(page.locator('.struk pre')).toContainText('Token PLN 20rb');
+  await page.goto('/app/beranda');
+  await expect(page.getByText(/Saldo pulsa tinggal/)).toContainText('Rp39.500');
+  await page.goto('/app/laporan');
+  await expect(page.locator('.r', { hasText: 'Laba pulsa dan token' }).last()).toContainText('1 terjual, omzet Rp22.500');
+
+  await page.goto('/app/riwayat');
+  await page.locator('.r', { hasText: 'Mi goreng, Token PLN 20rb' }).click();
+  await page.getByRole('button', { name: 'Batalkan transaksi' }).click();
+  await page.getByRole('button', { name: 'Tekan sekali lagi' }).click();
+  await expect(page.getByText('Saldo pulsanya juga dikembalikan')).toBeVisible();
+  await page.goto('/app/jual/saldo');
+  await expect(page.locator('.bs .baca').last()).toHaveText('Rp60.000');
+  await expect(page.locator('.r', { hasText: 'Disamakan' })).toContainText('+60.000');
+});
+
+test('pulsa di HP kasir: yang sering dijual tinggal diketuk, isi saldo dicatat, saldo tidak bisa disamakan', async ({ page, w }) => {
+  await db.query('insert into saldo_pulsa (warung_id, saldo, batas) values ($1, 100000, 50000)', [w.id]);
+  await hp(page, w.kasir);
+  // Struk terakhir yang tersimpan sebelum pulsa ada tidak boleh membuat layar gagal dibuka.
+  await page.addInitScript(() => { if (!localStorage.getItem('kaswar.belanja')) localStorage.setItem('kaswar.belanja', JSON.stringify({ isi: {}, ketuk: [], masuk: [], terakhir: { id: 'x', waktu: '2026-12-26T01:00:00Z', cara: 'tunai', status: 'selesai', total: 3500, diterima: 5000, kasir: 'Ani', orang_id: null, orang: null, dicek: null, isi: [{ barang_id: 'x', nama: 'Mi lama', jumlah: 1, harga: 3500 }] } })); });
+  await page.goto('/app/jual/selesai');
+  await expect(page.getByText('Mi lama')).toBeVisible();
+  await page.goto('/app/jual/pulsa');
+  await page.getByLabel('Operator dan nominal').fill('Telkomsel 10rb');
+  await page.getByLabel('Modal').fill('10500');
+  await page.getByLabel('Harga jual').fill('12000');
+  await page.getByRole('button', { name: 'Masukkan keranjang' }).click();
+  await page.goto('/app/jual/bayar');
+  await page.getByRole('button', { name: 'Uang pas' }).click();
+  await page.getByRole('button', { name: 'Selesai' }).click();
+  await page.getByRole('button', { name: 'Pembeli berikutnya' }).click();
+  await barang(page, 'dan token').click();
+  await page.getByRole('button', { name: 'Telkomsel 10rb' }).click();
+  await expect(page.getByLabel('Harga jual')).toHaveValue('12.000');
+  await expect(page.getByLabel('Modal')).toHaveValue('10.500');
+  await muat(page);
+  await page.goto('/app/jual/saldo');
+  await expect(page.locator('.bs .baca').last()).toHaveText('Rp89.500');
+  await expect(page.getByRole('button', { name: 'Samakan' })).toHaveCount(0);
+  await page.getByLabel('Baru isi saldo berapa').fill('100000');
+  await page.getByRole('button', { name: 'Catat isi saldo' }).click();
+  await expect(page.locator('.bs .baca').last()).toHaveText('Rp189.500');
+  await expect(page.locator('.r', { hasText: 'Isi saldo' }).last()).toContainText('+100.000');
+});

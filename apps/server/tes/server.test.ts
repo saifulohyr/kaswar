@@ -147,7 +147,7 @@ test('setiap alamat server menolak warung terkunci, HP asing, HP tanpa PIN, dan 
     if (!TETAP_TERBUKA.includes(a) && a !== 'POST /api/ganti-orang' && (await minta(W.kasir, method, p, isi)).isi?.galat === 'bukan_pemilik') khususPemilik.push(a);
   }
   expect(khususPemilik.sort()).toEqual(['DELETE /api/barang/:id', 'DELETE /api/kasir/:id', 'DELETE /api/notif', 'DELETE /api/qris', 'GET /api/laporan', 'GET /api/notif', 'GET /api/setoran', 'GET /api/warung', 'PATCH /api/kasir/:id', 'PATCH /api/warung', 'POST /api/kasir', 'POST /api/notif',
-    'POST /api/perangkat/keluarkan', 'POST /api/undangan', 'POST /api/warung/google', 'PUT /api/qris']);
+    'POST /api/perangkat/keluarkan', 'POST /api/undangan', 'POST /api/warung/google', 'PUT /api/pulsa/saldo', 'PUT /api/qris']);
   expect((await minta(K.pemilik, 'GET', '/api/status')).isi).toEqual({ terbuka: false, warung: 'Terkunci', alamat: '', orang: 'Pemilik', peran: 'pemilik', qris: false, notif: false }); // tidak ada hitung mundur
   const H = await buatWarung('Hampir', 29.99);
   expect((await minta(H.kasir, 'GET', '/api/barang')).status).toBe(200);

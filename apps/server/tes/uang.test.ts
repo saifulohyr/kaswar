@@ -200,3 +200,57 @@ test('laporan satu tanggal: hanya hari itu, dari 00.00 sampai 23.59 jam setempat
   expect((await minta(w.pemilik, 'GET', '/api/laporan?tanggal=2026-02-30')).status).toBe(400);
   expect((await minta(w.kasir, 'GET', '/api/laporan?tanggal=2026-03-10')).status).toBe(403);
 });
+
+const pulsa = (x = {}) => ({ id: randomUUID(), jenis: 'pulsa', ket: 'Telkomsel 10rb', nomor: '0812-3456-789', harga: 12000, modal: 10500, ...x });
+const jualPulsa = (p: { harga: number }[], x: object = {}) => { const total = p.reduce((n, a) => n + a.harga, 0); return { id: randomUUID(), total, cara: 'tunai', diterima: total, orang_id: null, isi: [], pulsa: p, ...x }; };
+const saldo = async (w: W) => (await lancar(w.kasir, 'GET', '/api/pulsa')).saldo;
+
+test('pulsa: saldo berkurang sebesar modal, digabung dengan barang, dibatalkan, dan kiriman ganda', async () => {
+  const w = await buatWarung(), b = await barang(w), o = await orangBaru(w, 'Bu Tini');
+  await lancar(w.kasir, 'POST', '/api/transaksi', jualPulsa([pulsa()])); // tanpa saldo pun tetap bisa dicatat
+  expect(await lancar(w.kasir, 'GET', '/api/pulsa')).toMatchObject({ saldo: null, batas: null, catatan: [], sering: [{ jenis: 'pulsa', ket: 'Telkomsel 10rb', harga: 12000, modal: 10500 }] });
+  expect((await minta(w.kasir, 'POST', '/api/pulsa/saldo', { id: randomUUID(), jumlah: 1000 })).isi.galat).toBe('belum_saldo');
+
+  const awal = { id: randomUUID(), dari: null, jadi: 200000, batas: 50000 };
+  await Promise.all([1, 2, 3].map(() => lancar(w.pemilik, 'PUT', '/api/pulsa/saldo', awal)));
+  expect(await saldo(w)).toBe(200000);
+  expect((await minta(w.pemilik, 'PUT', '/api/pulsa/saldo', { ...awal, id: randomUUID() })).isi.galat).toBe('saldo_berubah');
+
+  const p = pulsa(), j = { ...jualPulsa([p, pulsa({ jenis: 'token', ket: '20rb', nomor: null, harga: 22500, modal: 20500 })]), isi: [{ barang_id: b.id, jumlah: 2 }], total: 44500, diterima: 50000 };
+  const hasil = await Promise.all([1, 2, 3].map(() => lancar(w.kasir, 'POST', '/api/transaksi', j)));
+  expect(hasil[0]).toMatchObject({ total: 44500, isi: [{ nama: 'Mi goreng' }], pulsa: [{ id: p.id, nomor: '08123456789', harga: 12000 }, { jenis: 'token', nomor: null }] });
+  expect(JSON.stringify(hasil)).not.toContain('modal');
+  expect([await saldo(w), await stok(w, b.id)]).toEqual([169000, 98]);
+  expect((await minta(w.kasir, 'POST', '/api/transaksi', { ...j, pulsa: [p], total: 22000 })).isi.galat).toBe('sudah_tercatat');
+  expect((await minta(w.kasir, 'POST', '/api/transaksi', { ...jualPulsa([pulsa()]), total: 1 })).isi.galat).toBe('harga_berubah');
+  expect((await minta(w.kasir, 'POST', '/api/transaksi', jualPulsa([]))).status).toBe(400);
+  await Promise.all([1, 2].map(() => lancar(w.pemilik, 'POST', `/api/transaksi/${j.id}/batal`)));
+  expect([await saldo(w), await stok(w, b.id)]).toEqual([200000, 100]);
+
+  await lancar(w.kasir, 'POST', '/api/transaksi', jualPulsa([pulsa()], { cara: 'kasbon', diterima: null, orang_id: o }));
+  expect([(await utang(w, o)).utang, await saldo(w)]).toEqual([12000, 189500]);
+  const isi = { id: randomUUID(), jumlah: 100000 };
+  await Promise.all([1, 2].map(() => lancar(w.kasir, 'POST', '/api/pulsa/saldo', isi)));
+  await lancar(w.pemilik, 'PUT', '/api/pulsa/saldo', { id: randomUUID(), dari: 289500, jadi: 289000, batas: 60000 });
+  await lancar(w.kasir, 'POST', '/api/transaksi', jualPulsa([pulsa()]));
+  // Pemilik masih melihat angka sebelum pulsa itu terjual.
+  expect((await minta(w.pemilik, 'PUT', '/api/pulsa/saldo', { id: randomUUID(), dari: 289000, jadi: 300000, batas: 60000 })).isi.galat).toBe('saldo_berubah');
+  expect(await lancar(w.kasir, 'GET', '/api/pulsa')).toMatchObject({ saldo: 278500, batas: 60000, catatan: [{ sebab: 'koreksi', jumlah: -500 }, { sebab: 'isi', jumlah: 100000, kasir: 'Ani' }, { sebab: 'koreksi', jumlah: 200000 }] });
+
+  const l = await lancar(w.pemilik, 'GET', '/api/laporan?rentang=hari&zona=Asia/Jakarta');
+  expect(l).toMatchObject({ omzet: 36000, laba: 4500, transaksi: 3, pulsa: { jumlah: 3, omzet: 36000, laba: 4500 }, laris: [] });
+  const lain = await buatWarung();
+  expect(await lancar(lain.pemilik, 'GET', '/api/pulsa')).toEqual({ saldo: null, batas: null, sering: [], catatan: [] });
+});
+
+test('pulsa lewat QRIS: saldo baru berkurang setelah uangnya masuk', async () => {
+  const w = await buatWarung();
+  await pasang(w);
+  await lancar(w.pemilik, 'PUT', '/api/pulsa/saldo', { id: randomUUID(), dari: null, jadi: 50000, batas: 0 });
+  const j = jualPulsa([pulsa()], qris), k = jualPulsa([pulsa()], qris);
+  for (const x of [j, k]) await lancar(w.kasir, 'POST', '/api/transaksi', x);
+  expect(await saldo(w)).toBe(50000);
+  await lancar(w.kasir, 'POST', `/api/transaksi/${j.id}/dicek`);
+  await lancar(w.kasir, 'POST', `/api/transaksi/${k.id}/batal`);
+  expect(await saldo(w)).toBe(39500);
+});

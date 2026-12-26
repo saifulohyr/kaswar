@@ -1,4 +1,4 @@
-import { angka, nilai, rupiah } from './index.ts';
+import { angka, namaPulsa, nilai, rupiah } from './index.ts';
 import type { Transaksi } from './skema.ts';
 
 const LEBAR = 32; // huruf per baris di kertas 58 mm
@@ -20,7 +20,8 @@ export function struk(t: Transaksi, warung: { nama: string; alamat: string }) {
   return [
     ...tengah(warung.nama), ...tengah(warung.alamat), garis,
     ...kiriKanan(`${w.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })} ${w.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`, t.kasir), garis,
-    ...t.isi.flatMap(b => [...potong(b.nama), ...kiriKanan(`  ${angka(b.jumlah)} x ${angka(b.harga)}`, angka(nilai(b)))]), garis,
+    ...t.isi.flatMap(b => [...potong(b.nama), ...kiriKanan(`  ${angka(b.jumlah)} x ${angka(b.harga)}`, angka(nilai(b)))]),
+    ...t.pulsa.flatMap(p => (p.nomor ? [...potong(namaPulsa(p)), ...kiriKanan(`  ${p.nomor}`, angka(p.harga))] : kiriKanan(namaPulsa(p), angka(p.harga)))), garis,
     ...kiriKanan('Total', rupiah(t.total)),
     ...(t.diterima !== null ? [...kiriKanan('Dibayar', rupiah(t.diterima)), ...kiriKanan('Kembalian', rupiah(t.diterima - t.total))] : kiriKanan('Cara bayar', CARA[t.cara])),
     ...(t.orang ? kiriKanan('Kasbon', t.orang) : []),

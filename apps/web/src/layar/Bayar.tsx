@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Redirect } from 'wouter';
-import { angka, idBaru, nilai, rupiah } from '@kaswar/inti';
+import { angka, idBaru, namaPulsa, nilai, rupiah } from '@kaswar/inti';
 import { CARA } from '@kaswar/inti/struk';
 import type { Jual, Transaksi, TransaksiTunggu } from '@kaswar/inti/skema';
 import { api, GalatApi, klien, segarkan, useKasbon, useShift, useStatus } from '../api.ts';
+import { gambarPulsa } from '../gambar.ts';
 import { kring, pindah } from '../gerak.ts';
 import { keranjang, useKeranjang } from '../keranjang.ts';
 import { Argo, Gambar, Ikon, kabari, Kepala, Keterangan, Pecahan, Qr, rupaUang, Tombol, useKerja } from '../komponen.tsx';
@@ -24,7 +25,7 @@ export function Bayar() {
   if (baru) return <OrangBaru dariBayar tutup={() => setBaru(false)} jadi={id => { setOrang(id); setBaru(false); }} />;
 
   const kirim = async (c = cara) => {
-    const j: Jual = k ?? { id: idBaru(), total, cara: c, diterima: c === 'tunai' ? diterima : null, orang_id: c === 'kasbon' ? orang! : null, isi: h.isi.map(b => ({ barang_id: b.id, jumlah: b.jumlah })) };
+    const j: Jual = k ?? { id: idBaru(), total, cara: c, diterima: c === 'tunai' ? diterima : null, orang_id: c === 'kasbon' ? orang! : null, isi: h.isi.map(b => ({ barang_id: b.id, jumlah: b.jumlah })), pulsa: h.pulsa };
     keranjang.tandaiKirim(j);
     setJalan(true);
     try {
@@ -47,8 +48,8 @@ export function Bayar() {
   const uangKe = (n: number) => <button key={n} {...rupaUang(n)} className={'lbr' + (!k && uang.includes(n) ? ' pk' : '')} onClick={() => setUang(u => (u.length < 99 ? [...u, n] : u))}>{n / 1000}rb</button>;
   return <section className="pan melar">
     <div className="a g byr">
-      <div className="atas"><Kepala judul="Bayar" tutup={() => (k?.cara === 'qris' && !jalan ? void kerja(async () => { await urungkan(k.id); pindah('/jual'); }) : pindah('/jual'))}><div className="tump" aria-hidden="true">{h.isi.slice(0, 3).map(b => <span key={b.id}><Gambar b={b} />{b.jumlah !== 1 && <em>{angka(b.jumlah)}</em>}</span>)}</div></Kepala>
-        <div className="px"><div className="lbl">{(k?.isi.length ?? h.n)} barang</div><div className="bs"><Argo n={total} /></div></div></div>
+      <div className="atas"><Kepala judul="Bayar" tutup={() => (k?.cara === 'qris' && !jalan ? void kerja(async () => { await urungkan(k.id); pindah('/jual'); }) : pindah('/jual'))}><div className="tump" aria-hidden="true">{[...h.isi.map(b => <span key={b.id}><Gambar b={b} />{b.jumlah !== 1 && <em>{angka(b.jumlah)}</em>}</span>), ...h.pulsa.map(p => <span key={p.id}><img src={gambarPulsa(p.jenis)} alt="" /></span>)].slice(0, 3)}</div></Kepala>
+        <div className="px"><div className="lbl">{k ? k.isi.length + k.pulsa.length : h.n} barang</div><div className="bs"><Argo n={total} /></div></div></div>
       <div className="px"><div className="kartu">
         <div className="sg cara">{(['tunai', 'qris', 'kasbon'] as const).map(c => <button key={c} className={c === cara ? 'on' : ''} aria-pressed={c === cara} onClick={() => ganti(c)}>{CARA[c]}</button>)}</div>
         {cara === 'tunai' && <><div className="br up"><span>Uang pembeli</span><b>{rupiah(diterima)}</b></div>
@@ -94,14 +95,16 @@ export function Selesai() {
   const { terakhir: t } = useKeranjang(), { data: kasbon } = useKasbon(), { warung } = useStatus().data!;
   if (!t) return <Redirect to="/jual" replace />;
   const utang = kasbon?.find(o => o.id === t.orang_id)?.utang;
+  const baris = [...t.isi.map(b => ({ id: b.barang_id, nama: b.nama + (b.jumlah !== 1 ? ` x ${angka(b.jumlah)}` : ''), uang: nilai(b) })), ...t.pulsa.map(p => ({ id: p.id, nama: namaPulsa(p), uang: p.harga }))];
   const [judul, n, teks] = t.cara === 'qris' ? ['Uang masuk', t.total, 'Lewat QRIS'] as const
     : t.cara === 'kasbon' ? ['Kasbon dicatat', t.total, `Kasbon ${t.orang}${utang ? ` jadi ${rupiah(utang)}` : ''}`] as const
       : ['Kembaliannya', (t.diterima ?? t.total) - t.total, `Belanja ${rupiah(t.total)}, dibayar ${rupiah(t.diterima ?? t.total)}`] as const;
   return <section className="pan ms">
     <div className="bn"><Ikon n="check-circle-fill" />{judul}</div><div className="bs"><Argo n={n} dariNol /></div><p>{teks}</p>
     {t.cara === 'tunai' && n > 0 && <Pecahan n={n} />}
-    <div className="nota" aria-hidden="true"><div><h2>{warung}</h2><div className="s">Kasir {t.kasir}</div>{t.isi.slice(0, 4).map(b => <div className="br" key={b.barang_id}><span>{b.nama}{b.jumlah !== 1 && ` x ${angka(b.jumlah)}`}</span><b>{angka(nilai(b))}</b></div>)}
-      {t.isi.length > 4 && <div className="br"><span>{t.isi.length - 4} barang lagi</span></div>}<div className="br jm"><span>Total</span><b>{angka(t.total)}</b></div></div></div>
+    {t.pulsa.length > 0 && <p className="ingat"><Ikon n="device-mobile" /><span>Kalau belum, kirim sekarang: {t.pulsa.map(p => namaPulsa(p) + (p.nomor ? ` ke ${p.nomor}` : '')).join(', ')}.</span></p>}
+    <div className="nota" aria-hidden="true"><div><h2>{warung}</h2><div className="s">Kasir {t.kasir}</div>{baris.slice(0, 4).map(b => <div className="br" key={b.id}><span>{b.nama}</span><b>{angka(b.uang)}</b></div>)}
+      {baris.length > 4 && <div className="br"><span>{baris.length - 4} barang lagi</span></div>}<div className="br jm"><span>Total</span><b>{angka(t.total)}</b></div></div></div>
     <Tombol t="Pembeli berikutnya" tekan={() => pindah('/jual', true)} /><Tombol jenis="sk pol" t="Struk" tekan={() => pindah(`/riwayat/${t.id}`)} />
   </section>;
 }

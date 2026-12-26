@@ -10,6 +10,7 @@ tanggal: 2026-12-25
 - **Kasir:** nama dan PIN. PIN disimpan dalam bentuk acak yang tidak bisa dibaca kembali.
 - **Catatan warung:** barang, foto barang, transaksi, stok, shift, dan isi QRIS warung.
 - **Orang yang kasbon:** nama, nomor WhatsApp kalau diisi, jumlah utang, dan janji bayarnya.
+- **Pembeli pulsa dan token:** nomor HP atau nomor meter, hanya kalau kasir mengisinya.
 
 ## Aplikasi Kaswar Notif
 
