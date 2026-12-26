@@ -12,9 +12,10 @@ export const BARANG = [['Mi goreng', 3500, 'mi', 'Makanan', 48, 'bungkus', '8990
 const WARNA = { 100000: '#d9443f', 50000: '#3f74b8', 20000: '#3f9a5b', 10000: '#7d5aa6', 5000: '#b57a3c', 2000: '#8c8f94', 1000: '#a3a84a' };
 const u = n => `style="--u:${WARNA[n] ?? '#9a9a96'}"`;
 
+const ANGKA = [...'0123456789'].map(n => `<em>${n}</em>`).join('');
 /** Angka yang berputar seperti argo, dari `dulu` ke `t`. Panjangnya boleh beda. */
 export const argo = (t, dulu = t) => { const d = dulu.replace(/\D/g, ''), n = t.replace(/\D/g, '').length; let i = d.length - n;
-  return `<span class="bisu">${t}</span><span aria-hidden="true">${[...t].map(c => (/\d/.test(c) ? `<span class="tk" style="--d:${d[i++] ?? 0}" data-d="${c}"><span>${c}</span><i>0\n1\n2\n3\n4\n5\n6\n7\n8\n9</i></span>` : c)).join('')}</span>`; };
+  return `<span class="bisu">${t}</span><span aria-hidden="true">${[...t].map(c => (/\d/.test(c) ? `<span class="tk" style="--d:${d[i++] ?? 0}" data-d="${c}"><span>${c}</span><i>${ANGKA}</i></span>` : c)).join('')}</span>`; };
 
 /** Kembalian dalam lembar yang harus diambil dari laci. */
 export const lembar = n => `<div class="lm">${pecahan(n).map(p => `<span class="lbr" ${u(p.uang)}>${p.jumlah} ${p.uang < 1000 ? `keping ${p.uang}` : `lembar ${p.uang / 1000}rb`}</span>`).join('')}</div>`;

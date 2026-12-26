@@ -2,6 +2,7 @@
 import Nav from '../tata/Nav.astro';
 import Tata from '../tata/Tata.astro';
 import { AWAL, BARANG, ic, im, KASBON, kode, masuk, pesan, qr, rupiah, SCAN, uang, V } from '../layar.js';
+import hp from '../hp-malam.webp';
 import laptop from '../laptop-malam.webp';
 
 const TANYA = [
@@ -26,18 +27,19 @@ const data = [
   <div class="hi"><div><h1>Kasir warung, gratis</h1><p>Kaswar itu singkatan dari Kasir Warung. Jualan, stok, kasbon, dan QRIS di satu aplikasi, terbuka untuk semua kasirmu.</p><a class="mgn" href="/app/"><span>Mulai gratis sekarang</span></a><small>Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup.</small></div>
     <div class="cb"><p>Coba jualan, ketuk barangnya</p><div class="hp" id="demo" set:html={V.jual(AWAL)} /></div></div></header>
 <main>
-<div class="hari" id="fitur"><div class="jam" aria-hidden="true"><b id="jam">05.30</b></div>
-  <section class="wkt pagi" data-jam="05.30"><div><h2><span class="bisu">Jam 05.30. </span>Scan barcode, barangnya langsung terdata</h2><p>Cukup sekali. Semua kasir di warungmu bisa langsung menjualnya, dan stoknya berkurang sendiri.</p>
+<section class="pita buka" id="fitur"><h2>Satu hari di warung, dari subuh sampai malam</h2></section>
+<div class="hari"><div class="jam" aria-hidden="true"><div><b id="jam">05.30</b><span id="acara">Barang datang</span></div></div>
+  <section class="wkt pagi" data-jam="05.30" data-acara="Barang datang"><div><h2><span class="bisu">Jam 05.30, barang datang. </span>Scan barcode, barangnya langsung terdata</h2><p>Cukup sekali. Semua kasir di warungmu bisa langsung menjualnya, dan stoknya berkurang sendiri.</p>
     <div class="bnd"><button class="kam" id="scan" aria-label="Scan barang berikutnya"><i></i><i></i><i></i><i></i><Fragment set:html={im(BARANG[SCAN[0]][2])} /><span class="kd" set:html={kode(BARANG[SCAN[0]][6])} /></button><div class="kartu dft2" id="masuk" aria-live="polite" set:html={masuk(3) + masuk(2, 4)} /></div></div></section>
-  <section class="wkt siang" data-jam="10.15"><div><h2><span class="bisu">Jam 10.15. </span>Ketuk uangnya, kembalian langsung keluar</h2><p>Sampai ke lembarnya. Kasir baru pun bisa langsung jaga tanpa kalkulator.</p>
+  <section class="wkt siang" data-jam="10.15" data-acara="Pembeli lagi ramai"><div><h2><span class="bisu">Jam 10.15, pembeli lagi ramai. </span>Ketuk uangnya, kembalian langsung keluar</h2><p>Sampai ke lembarnya. Kasir baru pun bisa langsung jaga tanpa kalkulator.</p>
     <div class="bnd"><div class="kartu"><div class="br up"><span>Belanja</span><b>Rp36.000</b></div><div class="uu dua" id="kasih">{[100000, 50000, 40000].map(n => <button data-n={n} class={n === 50000 ? 'pk' : ''} aria-pressed={n === 50000}>{n / 1000}rb</button>)}</div><div class="kb"><div class="s">Kembalian</div><div class="bs" id="kembali">Rp14.000</div></div></div><div class="ugs" id="uang" aria-hidden="true" set:html={uang(14000)} /></div></div></section>
-  <section class="wkt sore" data-jam="16.40"><div><h2><span class="bisu">Jam 16.40. </span>Uang QRIS masuk, kasir langsung tahu</h2><p>Pakai QRIS warungmu sendiri, nominalnya terisi otomatis. Aplikasi notifikasi untuk HP Android juga gratis.</p>
+  <section class="wkt sore" data-jam="16.40" data-acara="Ada yang bayar QRIS"><div><h2><span class="bisu">Jam 16.40, ada yang bayar QRIS. </span>Uang QRIS masuk, kasir langsung tahu</h2><p>Pakai QRIS warungmu sendiri, nominalnya terisi otomatis. Aplikasi notifikasi untuk HP Android juga gratis.</p>
     <div class="bnd qris"><div class="kartu"><b>Warung Bu Sitti</b><div class="qr" set:html={qr} /><div class="bs">Rp36.000</div></div><div class="ntf"><img src="/ikon.svg" alt="" width="44" height="44"><div><b>Uang masuk Rp36.000</b>Lewat QRIS, barusan</div></div></div></div></section>
-  <section class="wkt petang" data-jam="19.05"><div><h2><span class="bisu">Jam 19.05. </span>Kasbon tercatat, tidak lagi di kardus rokok</h2><p>Siapa, berapa, dan janji bayarnya kapan. Menagihnya tinggal kirim, kalimatnya sudah jadi.</p>
+  <section class="wkt petang" data-jam="19.05" data-acara="Tetangga ngutang dulu"><div><h2><span class="bisu">Jam 19.05, tetangga ngutang dulu. </span>Kasbon tercatat, tidak lagi di kardus rokok</h2><p>Siapa, berapa, dan janji bayarnya kapan. Menagihnya tinggal kirim, kalimatnya sudah jadi.</p>
     <div class="bnd"><div class="kartu"><div id="orang">{KASBON.map((o, i) => <button class="r" data-o={i} aria-pressed={!i}><span class="bl">{o[0].split(' ').pop()![0]}</span><div><b>{o[0]}</b><span class={o[4] ? 'mr' : ''}>{o[2]}</span></div><strong>{rupiah(o[1]).slice(2)}</strong></button>)}</div>
       <div class="dlm"><p class="bbl" id="pesan">{pesan(KASBON[0])}</p><span class="wa"><Fragment set:html={ic('whatsapp-logo')} />Dikirim lewat WhatsApp</span></div></div></div></div></section>
-  <section class="wkt malam" data-jam="22.45"><div><h2><span class="bisu">Jam 22.45. </span>Warungnya ramai jam berapa, kelihatan dari rumah</h2><p>Omzet, laba, dan setoran tiap kasir. Buka di HP atau laptop, datanya sama.</p>
-    <div class="bnd"><img class="lp" src={laptop.src} width={laptop.width} height={laptop.height} loading="lazy" alt="Beranda dan laporan Kaswar di laptop, warnanya ikut gelap saat malam"></div></div></section></div>
+  <section class="wkt malam" data-jam="22.45" data-acara="Cek uang hari ini"><div><h2><span class="bisu">Jam 22.45, cek uang hari ini. </span>Warungnya ramai jam berapa, kelihatan dari rumah</h2><p>Omzet, laba, dan setoran tiap kasir. Buka di HP atau laptop, datanya sama.</p>
+    <div class="bnd"><picture><source media="(max-width:860px)" srcset={hp.src} width={hp.width} height={hp.height}><img class="lp" src={laptop.src} width={laptop.width} height={laptop.height} loading="lazy" alt="Laporan Kaswar, warnanya ikut gelap saat malam"></picture></div></div></section></div>
 <section class="pita harga" id="harga"><div class="hg"><div><div class="nl">Rp0</div><h2>untuk mulai jualan</h2><p>Semua fitur langsung kebuka, untuk semua kasirmu.</p></div>
   <div class="kartu"><div class="s">Setelah 30 hari</div><div class="bs">Rp105.000</div><h3>Sekali bayar, seumur hidup</h3><p>Tidak ada tagihan bulanan, dan semua kasir di warungmu ikut. Kalau belum bayar di hari ke-31, aplikasinya terkunci dan catatanmu tetap tersimpan.</p><a class="mgn" href="/app/"><span>Mulai gratis</span></a></div></div></section>
 <section class="pita" id="tanya"><div class="fq"><h2>Sebelum kamu coba</h2><div>{TANYA.map(([t, j], i) => <details open={!i}><summary>{t}<Fragment set:html={ic('plus')} /></summary><p>{j}</p></details>)}</div></div></section>

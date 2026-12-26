@@ -45,7 +45,7 @@ $('#orang').addEventListener('click', e => { const b = e.target.closest('button'
 
 // --- jam yang berputar mengikuti bagian yang sedang dibaca ---
 const jam = $('#jam'); let kini = '05.30'; jam.innerHTML = argo(kini);
-const pukul = new IntersectionObserver(z => z.forEach(x => { if (x.isIntersecting && x.target.dataset.jam !== kini) { gulir(jam, x.target.dataset.jam, kini); kini = x.target.dataset.jam; } }), { rootMargin: '-50% 0px -50% 0px' });
+const pukul = new IntersectionObserver(z => z.forEach(x => { if (x.isIntersecting && x.target.dataset.jam !== kini) { gulir(jam, x.target.dataset.jam, kini); kini = x.target.dataset.jam; const a = $('#acara'); a.textContent = x.target.dataset.acara; gerak(a, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }]); } }), { rootMargin: '-50% 0px -50% 0px' });
 document.querySelectorAll('.wkt').forEach(e => pukul.observe(e));
 const muncul = new IntersectionObserver(z => z.forEach(x => { if (!x.isIntersecting) return; muncul.unobserve(x.target); x.target.classList.add('lihat'); if (x.target.contains(kamera)) setTimeout(scan, 700); }), { threshold: .45 });
 document.querySelectorAll('.bnd').forEach(e => muncul.observe(e));
