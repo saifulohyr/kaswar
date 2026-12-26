@@ -94,6 +94,19 @@ test('terkunci: pemilik langsung ke pembayaran, kasir mengabari pemilik, dan ter
   await kasir.context().close();
 });
 
+test('bayar: DOKU gagal langsung kelihatan, tidak diam-diam dicoba ulang', async ({ page }) => {
+  const w = await buatWarung('Warung Bu Sitti', 2);
+  let n = 0;
+  await page.route('**/api/aktivasi', r => { n++; return r.fulfill({ status: 502, json: { galat: 'doku', pesan: 'Layanan pembayaran sedang tidak bisa dihubungi.' } }); });
+  await hp(page, w.pemilik);
+  await page.goto('/app/menu/aktivasi');
+  await page.getByRole('button', { name: 'Bayar sekali Rp105.000' }).click();
+  await expect(page.getByText('sedang tidak bisa dihubungi')).toBeVisible();
+  expect(n).toBe(1);
+  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await expect.poll(() => n).toBe(2);
+});
+
 test('Google: tombolnya membuka Google, lalu kembali ke formulir daftar', async ({ page }) => {
   // Google-nya dipalsukan di browser. Pemeriksaan jawabannya diuji di google.test.ts.
   const cara = { google: true, wa: false };

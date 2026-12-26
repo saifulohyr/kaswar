@@ -45,7 +45,7 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
 }
 
 export function Bayar({ tutup, lunas }: { tutup: () => void; lunas: () => void }) {
-  const { data, error, refetch, isFetching } = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('POST', '/aktivasi'), staleTime: Infinity, gcTime: 0 });
+  const { data, error, refetch, isFetching } = useQuery({ queryKey: ['aktivasi'], queryFn: () => api<Data>('POST', '/aktivasi'), staleTime: Infinity, gcTime: 0, retry: false });
   const cek = useQuery({ queryKey: ['aktivasi', 'cek'], queryFn: () => api<Data>('GET', '/aktivasi'), enabled: !!data?.tautan, refetchInterval: 5000, gcTime: 0 });
   const selesai = useRef(lunas), sudah = !!(data?.lunas || cek.data?.lunas), habis = !!cek.data && !cek.data.lunas && !cek.data.tautan;
   useEffect(() => { selesai.current = lunas; });
