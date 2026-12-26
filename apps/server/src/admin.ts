@@ -17,7 +17,8 @@ else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif
 else if (perintah === 'doku') {
   const { diterima, jawaban } = await cekKunci();
   console.log(diterima ? 'Kunci DOKU diterima.' : `Kunci DOKU DITOLAK atau DOKU sedang tidak menjawab: ${jawaban}`);
-  if (diterima) for await (const c of cobaCaraBayar()) console.log(c.bisa ? `BISA   ${c.cara}` : `tidak  ${c.cara}: ${c.jawaban}`);
+  // Membuat 19 halaman bayar percobaan, dan akun DOKU baru dibatasi jumlah transaksinya. Jadi hanya kalau diminta.
+  if (diterima && a === 'cara') for await (const c of cobaCaraBayar()) console.log(c.bisa ? `BISA   ${c.cara}` : `tidak  ${c.cara}: ${c.jawaban}`);
 } else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar
   const q = bacaQris(a);
   if ('salah' in q) console.log(q.salah);
@@ -28,6 +29,7 @@ else if (perintah === 'doku') {
 } else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
 npm run admin -- habiskan 08123456789   habiskan masa gratisnya, untuk mencoba kuncinya. Nomornya boleh diganti email Google
 npm run admin -- aktifkan 08123456789   aktifkan tanpa DOKU, misalnya dibayar langsung
-npm run admin -- doku                   cek apakah kunci DOKU diterima, dan cara bayar mana yang aktif
+npm run admin -- doku                   cek apakah kunci DOKU diterima
+npm run admin -- doku cara              coba semua cara bayar DOKU, untuk tahu mana yang aktif
 npm run admin -- lepas-qris ISI_QR      lepaskan QRIS dari warung lain yang belum bayar`);
 await db.end();

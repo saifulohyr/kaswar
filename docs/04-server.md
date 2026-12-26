@@ -56,8 +56,9 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
 
-Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
-aktifkan dulu dari dashboard DOKU: Settings, Services, Add Service.
+Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku cara`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
+aktifkan dulu di dashboard DOKU (Settings, Services), lalu centang juga di pengaturan Checkout Page. Perintah ini membuat 19 halaman bayar percobaan,
+jadi jangan dipakai selama akun DOKU masih ditinjau dan jumlah transaksinya dibatasi.
 
 ## Cadangan
 
