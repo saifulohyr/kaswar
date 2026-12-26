@@ -29,6 +29,10 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar notif` | Menandatangani dan memasang APK Kaswar Notif terbaru di `/unduh` |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
 | `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
+| `sudo kaswar admin dobel` | Melihat pembayaran yang masuk dua kali. Juga tampil tiap `periksa` dan `perbarui`. Setelah uangnya dikembalikan, tambahkan nomor tagihannya |
+| `sudo kaswar admin katalog BARCODE NAMA` | Membetulkan nama barang di katalog bersama. Isi `-` untuk menghapusnya |
+| `sudo kaswar admin salinan NOMOR` | Membuat tautan salinan data untuk pemilik warung, berlaku 3 hari. Nomornya boleh diganti email |
+| `sudo kaswar admin hapus NOMOR` | Menghapus warung dan semua catatannya, atas permintaan pemiliknya. Pastikan dulu permintaannya datang dari nomor atau email itu |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
 | `sudo kaswar pulihkan FILE` | Mengganti semua data dengan isi cadangan |
 | `sudo kaswar log` | Melihat catatan kesalahan |
@@ -76,6 +80,11 @@ Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku cara`. Yan
 aktifkan dulu di dashboard DOKU (Settings, Services), lalu centang juga di pengaturan Checkout Page. Perintah ini membuat 19 halaman bayar percobaan,
 jadi jangan dipakai selama akun DOKU masih ditinjau dan jumlah transaksinya dibatasi.
 
+## Nomor bantuan
+
+Nomor WhatsApp di situs dan aplikasi memakai isi `VITE_WA_BANTUAN` di `.env`, ditulis dengan awalan 62. Kalau kosong, yang dipakai nomor di `pasang/compose.yaml`.
+Setelah diganti, jalankan `sudo kaswar perbarui`.
+
 ## Aplikasi Kaswar Notif
 
 GitHub membuat APK mentahnya tiap ada perubahan di `main`. Di VPS jalankan `sudo kaswar notif`, lalu APK resminya ada di
@@ -91,7 +100,8 @@ kuncinya, yang ditampilkan oleh `sudo kaswar notif`.
 
 ## Cadangan
 
-Dibuat tiap 15 menit, dikunci sandi, dan langsung dicoba dibuka. Yang disimpan di VPS: semua dari 24 jam terakhir dan satu per hari selama 14 hari.
+Dibuat tiap 15 menit, dikunci sandi, dan langsung dicoba dibuka. Yang disimpan di VPS: semua dari 2 jam terakhir, satu per jam selama 24 jam, dan satu per hari selama 14 hari.
+Kalau disk terisi 80%, yang paling lama dari 24 jam itu dibuang lebih dulu supaya databasenya tidak berhenti.
 
 **Selama `CADANGAN_...` di `.env` masih kosong, cadangannya hanya ada di VPS itu.** Kalau VPS-nya hilang, cadangannya ikut hilang. Isi sebelum ada
 warung sungguhan. `PANTAU_CADANGAN` bisa diisi alamat dari healthchecks.io, supaya ada kabar kalau cadangan berhenti.

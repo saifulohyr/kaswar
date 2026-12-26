@@ -59,5 +59,7 @@ export async function perkecil(f: File): Promise<Blob> {
   const b = await createImageBitmap(f), m = Math.min(b.width, b.height), [c, x] = kanvas();
   x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 300);
   x.drawImage(b, (b.width - m) / 2, (b.height - m) / 2, m, m, 0, 0, 300, 300);
-  return new Promise((ya, tidak) => c.toBlob(h => (h ? ya(h) : tidak(new Error('foto gagal'))), 'image/webp', 0.82));
+  const jadikan = (jenis: string) => new Promise<Blob>((ya, tidak) => c.toBlob(h => (h ? ya(h) : tidak(new Error('foto gagal'))), jenis, 0.82));
+  const w = await jadikan('image/webp');
+  return w.type === 'image/webp' ? w : jadikan('image/jpeg'); // Safari tidak bisa membuat webp dan memberi png yang jauh lebih besar
 }

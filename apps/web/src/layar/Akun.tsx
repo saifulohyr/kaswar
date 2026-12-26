@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Cara, Orang, Status, Tunggu } from '@kaswar/inti/skema';
 import { api, klien } from '../api.ts';
-import { Ikon, Kabar, kabari, Kepala, Keterangan, Qr, Tombol, useKerja } from '../komponen.tsx';
+import { Bantu, Ikon, Kabar, kabari, Kepala, Keterangan, Qr, Tombol, useKerja } from '../komponen.tsx';
 
 const gb = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
 export const inisial = (n: string) => n.replace(/^(Bu|Pak|Mas|Mbak|Bang) /i, '')[0]?.toUpperCase();
@@ -55,7 +55,7 @@ function Selamat({ cara }: { cara: Cara }) {
   return <main className="ms slm"><img className="lgo" src={`${import.meta.env.BASE_URL}logo-putih.svg`} alt="Kaswar" />
     <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp105.000, sekali bayar seumur hidup.</p><img src={gb('gas')} alt="" />
     {cara.google ? <><TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />{cara.wa && <Tombol jenis="sk pol" t="Pakai WhatsApp" mati={jalan} tekan={() => kerja(mulai)} />}</>
-      : <><Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></>}</main>;
+      : <><Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></>}<Bantu t="Butuh bantuan?" jenis="sk pol tipis" /></main>;
 }
 
 function TungguWa({ t }: { t: Extract<Tunggu, { keadaan: 'tunggu' }> }) {

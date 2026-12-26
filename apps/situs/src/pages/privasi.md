@@ -18,7 +18,7 @@ Aplikasi ini membaca notifikasi dari aplikasi QRIS yang kamu pilih sendiri. Yang
 
 ## Dipakai untuk apa
 
-Hanya untuk menjalankan aplikasi. Data warungmu tidak dijual dan tidak dipakai untuk iklan. Warung lain tidak bisa melihat catatanmu. Pengecualiannya nama dan satuan barang yang punya barcode, yang dipakai bersama supaya warung lain tidak perlu mengetiknya lagi.
+Hanya untuk menjalankan aplikasi. Data warungmu tidak dijual dan tidak dipakai untuk iklan. Warung lain tidak bisa melihat catatanmu. Pengecualiannya nama dan satuan barang yang punya barcode kemasan, yang bisa dipakai bersama supaya warung lain tidak perlu mengetiknya lagi.
 
 ## Pihak lain yang terlibat
 
@@ -29,4 +29,9 @@ Hanya untuk menjalankan aplikasi. Data warungmu tidak dijual dan tidak dipakai u
 
 ## Salinan dan penghapusan
 
-Kamu bisa meminta salinan atau penghapusan datamu lewat bantuan Kaswar, juga saat warungmu terkunci. Orang yang namanya dicatat di kasbon bisa memintanya lewat pemilik warung.
+Kamu bisa meminta salinan atau penghapusan datamu lewat bantuan Kaswar, juga saat warungmu terkunci. Permintaannya harus datang dari akun Google atau nomor WhatsApp pemilik.
+
+- **Salinan** dikirim sebagai tautan yang berlaku 3 hari, berisi semua catatan warung kecuali foto.
+- **Penghapusan** bersifat permanen. Sisa datanya di cadangan yang terkunci sandi hilang sendiri paling lama 30 hari. Bukti pembayaran aktivasi tetap disimpan, tapi tidak lagi terhubung ke warung atau pemiliknya.
+
+Orang yang namanya dicatat di kasbon bisa memintanya lewat pemilik warung.

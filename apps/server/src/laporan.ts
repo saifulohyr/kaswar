@@ -36,9 +36,10 @@ export const laporan = (m: Masuk, rentang: (typeof RENTANG)[number], zona: (type
   const laris = (await k.query<Laporan['laris'][number]>(
     `select b.id, b.nama, b.gambar, b.satuan, sum(i.jumlah) jumlah from transaksi t join transaksi_barang i on i.warung_id = t.warung_id and i.transaksi_id = t.id join barang b on b.id = i.barang_id
       where t.status = 'selesai' and ${saat.replaceAll('waktu', 't.waktu')} group by b.id order by 5 desc, b.nama limit 10`, isi)).rows;
+  // Yang laku 14 hari ini disisihkan dulu, supaya catatan bertahun-tahun tidak dibaca tiap laporan dibuka.
   const sepi = (await k.query<Laporan['sepi'][number]>(
     `select b.id, b.nama, x.terakhir from barang b left join lateral (select max(t.waktu) terakhir from transaksi_barang i join transaksi t on t.warung_id = i.warung_id and t.id = i.transaksi_id where i.warung_id = b.warung_id and i.barang_id = b.id and t.status = 'selesai') x on true
-      where b.dihapus is null and b.stok > 0 and coalesce(x.terakhir, '-infinity') < now() - interval '14 days' order by x.terakhir nulls first, b.nama limit 5`)).rows;
+      where b.dihapus is null and b.stok > 0 and b.id not in (select i.barang_id from transaksi t join transaksi_barang i on i.warung_id = t.warung_id and i.transaksi_id = t.id where t.status = 'selesai' and t.waktu >= now() - interval '14 days') order by x.terakhir nulls first, b.nama limit 5`)).rows;
   const { hari, p_jumlah, p_omzet, p_laba, ...angka } = jumlah;
   return { ...angka, pulsa: { jumlah: p_jumlah, omzet: p_omzet, laba: p_laba }, grafik: label(new Date(hari)).map((l, i) => ({ label: l, jumlah: grafik.find(g => g.kotak === i)?.jumlah ?? 0 })), laris, sepi } satisfies Laporan;
 });

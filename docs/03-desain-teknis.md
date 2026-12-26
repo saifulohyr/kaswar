@@ -62,7 +62,7 @@ Rancangannya ada di `apps/server/db/001_awal.sql` dan sudah dijalankan di Postgr
 |---|---|
 | Pusat, hanya diakses bagian akun dan pembayaran | `akun`, `warung`, `verifikasi`, `pembayaran`, `perangkat` |
 | Milik warung | `kasir`, `barang`, `foto_barang`, `orang`, `shift`, `transaksi`, `transaksi_barang`, `mutasi_stok`, `bayar_kasbon`, `kas_keluar`, `uang_masuk` |
-| Bersama | `katalog_barang` |
+| Bersama | `katalog_barang`, diisi dari `usulan_katalog` setelah diusulkan warung yang sudah bayar atau sama di 3 warung |
 
 Aturan yang dijaga database, bukan hanya oleh kode:
 
@@ -107,6 +107,7 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 | `/api/masuk/...` | Semua. Tiket Google dan WhatsApp, daftar warung, dan tautan undangan | Terbuka |
 | `GET, POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
 | `POST /api/doku` | DOKU, tanda tangannya dicek dan statusnya ditanyakan ulang ke DOKU. Kabar VA cukup dari tanda tangannya. QRIS dan toko ditanyakan ulang | Terbuka |
+| `GET /api/salinan` | Pemegang tautan 3 hari dari `kaswar admin salinan` | Terbuka |
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |
 | `GET, POST /api/aktivasi` | Perangkat yang sudah masuk | Terbuka |
 | `GET /api/orang`, `POST /api/pin`, `POST /api/ganti-orang` | Perangkat | Tertutup |

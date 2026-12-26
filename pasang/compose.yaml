@@ -16,7 +16,7 @@ services:
   aplikasi:
     <<: *umum
     image: kaswar-aplikasi
-    build: { context: .., dockerfile: pasang/Dockerfile, target: aplikasi, args: { VITE_WA_BANTUAN: '${VITE_WA_BANTUAN:-}' } }
+    build: { context: .., dockerfile: pasang/Dockerfile, target: aplikasi, args: { VITE_WA_BANTUAN: '${VITE_WA_BANTUAN:-6285875061912}' } }
     environment: # hanya yang dipakai. Sandi pusat database dan sandi cadangan tidak sampai ke sini
       DATABASE_URL: 'postgresql://kaswar:${SANDI_DB}@db:5432/kaswar'
       ALAMAT: 'https://${DOMAIN}'

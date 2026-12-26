@@ -6,8 +6,19 @@ umask 077
 export RCLONE_CONFIG_JAUH_TYPE=s3 RCLONE_CONFIG_JAUH_PROVIDER=Other RCLONE_CONFIG_JAUH_ENDPOINT="${CADANGAN_ALAMAT:-}" \
   RCLONE_CONFIG_JAUH_ACCESS_KEY_ID="${CADANGAN_ID:-}" RCLONE_CONFIG_JAUH_SECRET_ACCESS_KEY="${CADANGAN_KUNCI:-}" RCLONE_S3_NO_CHECK_BUCKET=true RCLONE_LOG_LEVEL=ERROR
 
+# Cadangan tidak boleh memenuhi disk, karena databasenya ikut berhenti. Yang lewat 2 jam disisakan satu per jam,
+# dan kalau disk terisi 80% yang paling lama dibuang sampai tersisa 4. Cadangan harian tidak disentuh.
+terisi() { df --output=pcent /cadangan | tail -n 1 | tr -dc 0-9; }
+longgarkan() {
+  local f jam lalu=''
+  for f in $(find /cadangan -name 'kaswar-*.enc' -mmin +120 | sort); do jam=${f##*/}; jam=${jam:0:18}; if [ "$jam" = "$lalu" ]; then rm -f "$f"; fi; lalu=$jam; done
+  for f in $(find /cadangan -name 'kaswar-*.enc' | sort | head -n -4); do if [ "$(terisi)" -lt 80 ]; then return; fi; rm -f "$f"; done
+  if [ "$(terisi)" -ge 80 ]; then echo "PERHATIAN: disk terisi $(terisi)%. Tambah ruang disk VPS."; fi
+}
+
 salin() {
   exec 9>/cadangan/.kunci; flock 9 # jangan bertabrakan dengan yang dijalankan tangan
+  longgarkan
   f="kaswar-$(date +%Y%m%d-%H%M%S).sql.gz.enc"
   pg_dumpall --clean --if-exists | gzip | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SANDI_CADANGAN -out "/cadangan/$f.belum"
   # Dibuka lagi sampai baris terakhir, supaya salinan yang rusak ketahuan hari ini, bukan saat dibutuhkan.

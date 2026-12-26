@@ -5,6 +5,8 @@ import { dalamWarung } from './db.ts';
 import { Tolak } from './galat.ts';
 import type { Masuk } from './perangkat.ts';
 
+// Warung terbesar pun jauh di bawah ini. Tanpa batas, satu akun gratis bisa memenuhi server semua warung.
+const MAKS_BARANG = 5000, MAKS_FOTO = 40 * 1024 * 1024;
 const KOLOM = 'id, nama, kategori, satuan, kode, harga, stok, batas_tipis, gambar';
 const kolom = (m: Masuk) => (m.peran === 'pemilik' ? KOLOM + ', harga_beli' : KOLOM);
 const hanyaPemilik = (m: Masuk, isi: { harga_beli?: unknown }) => {
@@ -19,6 +21,7 @@ export const cariKatalog = (m: Masuk, kode: string) => dalamWarung(m.warung_id, 
 
 export const tambahBarang = (m: Masuk, b: BarangBaru) => dalamWarung(m.warung_id, async k => {
   hanyaPemilik(m, b);
+  if ((await k.query<{ n: number }>('select count(*) n from barang')).rows[0]!.n >= MAKS_BARANG) throw new Tolak(409, 'penuh', 'Daftar barangmu sudah penuh. Hubungi bantuan Kaswar.');
   const { rows } = await k.query<Barang>(
     `insert into barang (id, warung_id, nama, kategori, satuan, kode, harga, harga_beli, batas_tipis, gambar, stok)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) on conflict (id) do nothing returning ${kolom(m)}`,
@@ -26,8 +29,8 @@ export const tambahBarang = (m: Masuk, b: BarangBaru) => dalamWarung(m.warung_id
   if (!rows[0]) throw new Tolak(409, 'sudah_tersimpan', 'Barang ini sudah tersimpan tadi. Cek lagi harga dan stoknya.');
   // Id mutasi pertama sama dengan id barangnya, jadi tidak mungkin tercatat dua kali.
   if (b.stok) await k.query(`insert into mutasi_stok (id, warung_id, barang_id, kasir_id, jumlah, sebab) values ($1,$2,$1,$3,$4,'masuk')`, [b.id, m.warung_id, m.kasir_id, b.stok]);
-  // Katalog bersama hanya menerima barcode kemasan yang sah, tanpa harga dan stok.
-  if (b.kode && barcodeSah(b.kode)) await k.query('insert into katalog_barang (kode, nama, satuan) values ($1,$2,$3) on conflict do nothing', [b.kode, b.nama, b.satuan]);
+  // Katalog bersama hanya menerima barcode kemasan yang sah, tanpa harga dan stok. Database yang menentukan kapan namanya dipakai warung lain.
+  if (b.kode && barcodeSah(b.kode)) await k.query('select usulkan_katalog($1, $2, $3)', [b.kode, b.nama, b.satuan]);
   return rows[0];
 });
 
@@ -52,7 +55,8 @@ export const ubahBarang = (m: Masuk, id: string, { stok, ...isi }: UbahBarang) =
 
 export const hapusBarang = (m: Masuk, id: string) => dalamWarung(m.warung_id, async k => {
   if (m.peran !== 'pemilik') throw new Tolak(403, 'bukan_pemilik', 'Hanya pemilik yang bisa menghapus barang.');
-  await k.query('update barang set dihapus = now() where id = $1 and dihapus is null', [id]);
+  await k.query(`update barang set dihapus = now(), gambar = case when gambar like 'foto:%' then null else gambar end where id = $1 and dihapus is null`, [id]);
+  await k.query('delete from foto_barang where barang_id = $1', [id]);
 });
 
 export const stokMasuk = (m: Masuk, { isi }: StokMasuk) => dalamWarung(m.warung_id, async k => {
@@ -76,6 +80,8 @@ const JENIS: [string, (b: Buffer) => boolean][] = [
 export const simpanFoto = (m: Masuk, id: string, isi: Buffer) => dalamWarung(m.warung_id, async k => {
   const jenis = JENIS.find(j => j[1](isi))?.[0];
   if (!jenis) throw new Tolak(400, 'bukan_foto', 'File ini bukan foto.');
+  const lain = (await k.query<{ n: number }>('select coalesce(sum(octet_length(isi)), 0)::bigint n from foto_barang where barang_id <> $1', [id])).rows[0]!.n;
+  if (lain + isi.length > MAKS_FOTO) throw new Tolak(409, 'penuh', 'Tempat foto warungmu sudah penuh. Hapus foto lama, atau pakai gambar bawaan.');
   const gambar = 'foto:' + createHash('sha256').update(isi).digest('hex').slice(0, 12);
   const { rowCount } = await k.query('update barang set gambar = $2 where id = $1 and dihapus is null', [id, gambar]);
   if (!rowCount) throw new Tolak(404, 'tidak_ada', 'Barangnya sudah tidak ada.');
