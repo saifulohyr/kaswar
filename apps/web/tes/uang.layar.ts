@@ -132,6 +132,11 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
   await page.getByRole('button', { name: 'Selesai' }).click();
   await page.getByRole('button', { name: 'Struk' }).click();
   expect(decodeURIComponent((await page.getByRole('link', { name: /Kirim struk/ }).getAttribute('href'))!)).toContain('Kembalian                Rp6.500');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.struk')).toContainText('kaswar.my.id');
+  await expect.poll(() => page.locator('.struk img').evaluate((i: HTMLImageElement) => i.checkVisibility({ visibilityProperty: true }) && i.naturalWidth > 0)).toBe(true);
+  expect((await page.pdf({ width: '58mm', height: '200mm' })).toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  await page.emulateMedia({ media: 'screen' });
   await page.goto('/app/beranda');
   await expect(page.locator('.pan').first().locator('.atas .baca')).toHaveText('Rp3.500');
   // Penjualan kemarin dan dua minggu lalu dibuka dari Beranda.

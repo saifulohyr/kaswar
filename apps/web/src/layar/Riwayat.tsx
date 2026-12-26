@@ -6,7 +6,7 @@ import { CARA, struk, strukPrinter, strukWa } from '@kaswar/inti/struk';
 import type { Transaksi, UangTercatat } from '@kaswar/inti/skema';
 import { api, segarkan, useBarang, useRiwayat, useStatus } from '../api.ts';
 import { pindah } from '../gerak.ts';
-import { Gambar, Ikon, jam, kabari, Kepala, Keterangan, Tombol, useKerja } from '../komponen.tsx';
+import { Gambar, Ikon, jam, kabari, Kepala, Keterangan, Struk, Tombol, useKerja } from '../komponen.tsx';
 import { cetak, usePrinter } from '../printer.ts';
 
 /** Yang dicari orang di riwayat adalah barangnya, jadi gambar dan nama barang di depan, cara bayarnya di bawah. */
@@ -45,7 +45,7 @@ export function DetailTransaksi({ id }: { id: string }) {
       {t.diterima !== null && <><div className="br"><span>Dibayar</span><b>{rupiah(t.diterima)}</b></div><div className="br"><span>Kembalian</span><b>{rupiah(t.diterima - t.total)}</b></div></>}</div>
     {t.status !== 'tunggu' && <><a className="r" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(strukWa(isi))}`}><span className="bl"><Ikon n="whatsapp-logo" /></span><div><b>Kirim struk</b>Lewat WhatsApp</div><Ikon n="caret-right" /></a>
       <button className="r" disabled={jalan} onClick={() => (printer ? void kerja(async () => { await cetak(strukPrinter(isi)); kabari('Struk dikirim ke printer'); }) : print())}><span className="bl"><Ikon n="printer" /></span><div><b>Cetak struk</b>{printer ? `Ke ${printer}` : 'Lewat menu cetak HP atau laptop'}</div><Ikon n="caret-right" /></button></>}
-    <pre className="struk">{isi.join('\n')}</pre>
+    <Struk isi={isi} />
   </div></div>
     {t.status === 'tunggu' && <div className="kk"><Tombol t="Sudah dicek, uang masuk" mati={jalan} tekan={() => void kerja(async () => { await api('POST', `/transaksi/${id}/dicek`); await segarkan(); })} /><Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk membatalkan' : 'Batalkan'} mati={jalan} tekan={batal} /></div>}
     {s.peran === 'pemilik' && t.status === 'selesai' && <div className="kk"><Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk membatalkan' : 'Batalkan transaksi'} mati={jalan} tekan={batal} /></div>}

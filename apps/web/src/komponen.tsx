@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { angka, bacaJumlah, kodeBaku, pecahan, rupiah } from '@kaswar/inti';
 import type { Barang } from '@kaswar/inti/skema';
+import { ALAMAT } from '@kaswar/inti/struk';
 import { encode } from 'uqr';
 import { useGambar } from './gambar.ts';
 import { pindah } from './gerak.ts';
@@ -56,6 +57,9 @@ const WARNA_UANG: Record<number, string> = { 100_000: '#d9443f', 50_000: '#3f74b
 /** Gambar kecil berwarna seperti uang aslinya. Rp500 ke bawah berupa keping. */
 export const rupaUang = (uang: number) => ({ className: uang < 1000 ? 'lbr kpg' : 'lbr', style: { '--u': WARNA_UANG[uang] ?? '#9a9a96' } as CSSProperties });
 export const Pecahan = ({ n }: { n: number }) => <div className="lm">{pecahan(n).map(({ uang, jumlah }) => <span key={uang} {...rupaUang(uang)}>{jumlah} {uang < 1000 ? `keping ${uang}` : `lembar ${uang / 1000}rb`}</span>)}</div>;
+
+/** Struk untuk dilihat dan dicetak lewat browser. Bawahnya sama dengan yang keluar dari printer. */
+export const Struk = ({ isi, lihat }: { isi: string[]; lihat?: boolean }) => <div className={lihat ? 'struk lihat' : 'struk'}><pre>{isi.join('\n')}</pre><p>Struk ini dibuat pakai<img src={`${import.meta.env.BASE_URL}logo-struk.svg`} alt="Kaswar" />{ALAMAT}</p></div>;
 
 /** Kotak uang yang memberi titik sendiri saat diketik. */
 export const IsiUang = ({ label, n, ubah, contoh = 'Rp' }: { label: string; n: number | undefined; ubah: (n: number | undefined) => void; contoh?: string }) => (

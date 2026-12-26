@@ -6,7 +6,7 @@ import type { Notif as DataNotif, Transaksi } from '@kaswar/inti/skema';
 import { api, klien, useStatus } from '../api.ts';
 import { kring } from '../gerak.ts';
 import { bacaGambar } from '../kamera.ts';
-import { Ikon, jam, kabari, Kepala, Keterangan, Qr, Tombol, useKerja } from '../komponen.tsx';
+import { Ikon, jam, kabari, Kepala, Keterangan, Qr, Struk, Tombol, useKerja } from '../komponen.tsx';
 import { bisaBluetooth, cetak, lepasPrinter, pilihPrinter, usePrinter } from '../printer.ts';
 import { segarkanStatus } from './Akun.tsx';
 import { useWarung } from './Menu.tsx';
@@ -56,7 +56,7 @@ export function Printer() {
   return <section className="pan"><div className="a"><Kepala judul="Struk dan printer" balik="/menu" /><div className="px">
     <div className="kot"><b>{printer ? `${printer} tersambung` : 'Printer tidak wajib'}</b><br />{printer ? 'Dipakai saat menekan Cetak struk.' : 'Struk bisa dikirim lewat WhatsApp, atau dicetak lewat menu cetak HP dan laptop.'}</div>
     {!bisaBluetooth && <Keterangan>Browser ini tidak bisa menyambung langsung ke printer Bluetooth. Pakai Chrome di Android atau laptop.</Keterangan>}
-    <h2 className="jd">Contoh struk</h2><pre className="struk lihat">{isi.join('\n')}</pre></div></div>
+    <h2 className="jd">Contoh struk</h2><Struk isi={isi} lihat /></div></div>
     <div className="kk">{printer ? <><Tombol t="Coba cetak" mati={jalan} tekan={() => void kerja(() => cetak(strukPrinter(isi)))} /><Tombol jenis="sk mrh" t="Lepas printer" tekan={lepasPrinter} /></> : bisaBluetooth && <Tombol t={jalan ? 'Menyambungkan' : 'Cari printer Bluetooth 58 mm'} mati={jalan} tekan={pilih} />}</div></section>;
 }
 

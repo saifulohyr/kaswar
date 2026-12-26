@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { angka, bacaJumlah, barcodeSah, idBaru, nilai, pecahan, rupiah, total } from '../index.ts';
-import { struk, strukPrinter } from '../struk.ts';
+import { struk, strukPrinter, strukWa } from '../struk.ts';
 import { jual, orangBaru } from '../skema.ts';
 
 test('uang selalu bulat, juga untuk kiloan', () => {
@@ -37,7 +37,11 @@ test('struk muat di kertas 58 mm', () => {
   expect(baris.filter(b => b.length > 32)).toEqual([]);
   expect(baris).toContain('Total                Rp1.234.567');
   expect(baris).toContain('  1,25 x 987.654       1.234.568');
-  expect([...strukPrinter(['Kopi é'])]).toEqual([27, 64, ...new TextEncoder().encode('Kopi e\n\n\n\n')]);
+  const cetak = strukPrinter(['Kopi é']), teks = String.fromCharCode(...cetak), gambar = teks.indexOf('\x1dv0\0');
+  expect(teks.startsWith('\x1b@Kopi e\n')).toBe(true);
+  expect([...cetak.slice(gambar + 4, gambar + 8)]).toEqual([24, 0, 48, 0]); // printer menunggu tepat 24 x 48 byte, lebih atau kurang membuat sisanya tercetak acak
+  expect(teks.slice(gambar + 8 + 24 * 48)).toBe('kaswar.my.id\n\x1ba\0\n\n\n');
+  expect(strukWa(baris).split('\n').slice(-3)).toEqual([' Struk ini dibuat pakai Kaswar', '          kaswar.my.id', '```']);
 });
 
 test('kembalian dipecah jadi lembar dan keping paling sedikit', () => {
