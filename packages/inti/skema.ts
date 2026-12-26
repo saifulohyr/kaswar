@@ -63,7 +63,8 @@ export const kasirBaru = z.object({ nama: teks(30), pin });
 export const ubahKasir = z.object({ pin });
 export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().max(120) });
 
-export const HARGA_AKTIVASI = 99_000;
+/** Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
+export const HARGA_AKTIVASI = 105_000;
 
 export type Daftar = z.infer<typeof daftar>;
 export type IsiBarang = z.infer<typeof isiBarang>;
@@ -83,7 +84,7 @@ export type Orang = { id: string; nama: string; peran: Peran };
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
 export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null };
-export type Aktivasi = { lunas: boolean; qr: string | null; habis: string | null };
+export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;
   harga: number; harga_beli?: number | null; stok: number; batas_tipis: number; gambar: string | null;
@@ -91,6 +92,7 @@ export type Barang = {
 export type Transaksi = {
   id: string; waktu: string; cara: 'tunai' | 'qris' | 'kasbon'; status: 'tunggu' | 'selesai' | 'batal';
   total: number; diterima: number | null; kasir: string; orang_id: string | null; orang: string | null;
+  /** Yang menekan "Sudah dicek", selama belum ada kabar uang masuk yang cocok. */ dicek: string | null;
   isi: { barang_id: string; nama: string; jumlah: number; harga: number }[];
 };
 /** Rincian satu transaksi. qr hanya ada selama menunggu dibayar. uang: ada kiriman uang yang pas tapi belum jelas milik siapa. */

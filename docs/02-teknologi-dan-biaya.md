@@ -26,7 +26,7 @@ flowchart LR
   P{Pemeriksa<br/>masuk? boleh? sudah bayar?} -->|boleh| D[(PostgreSQL)]
   P -->|terkunci| K[Popup bayar]
   D -->|salinan| C[Backup di penyedia lain]
-  M[Midtrans] -->|lunas| P
+  M[DOKU] -->|lunas| P
   W[WhatsApp] -->|nomor cocok| P
 ```
 
@@ -48,7 +48,7 @@ warung dibaca.
 | Backup | Backblaze B2, terenkripsi | 10 GB pertama gratis, terpisah dari server utama |
 | Scan | BarcodeDetector, cadangan ZXing | Gratis |
 | QRIS pembeli | Kode sendiri di server | Tanpa gateway |
-| Aktivasi Rp99.000 | Midtrans, QRIS | Aktif otomatis setelah lunas |
+| Aktivasi Rp105.000 | DOKU Checkout: transfer bank dan cara lain yang aktif, QRIS menyusul | Aktif otomatis setelah lunas |
 | Verifikasi nomor | WhatsApp Cloud API, hanya menerima pesan | Pesan masuk gratis |
 | Struk | Web Bluetooth atau WhatsApp | iPhone hanya struk WhatsApp |
 | Notif uang masuk | Aplikasi Android kecil (Kotlin), dibagikan lewat APK | Play Store menyusul |
@@ -70,7 +70,7 @@ Tidak dipakai juga: Next.js, Redis, Vercel, Supabase, dan database di HP.
 3. Daftar barang, harga, kasbon, dan laporan dikirim dari server saat dibuka. Data itu tidak disimpan permanen di HP, jadi
    menghapus popup hanya menampilkan layar kosong.
 4. Transaksi, QRIS, stok, dan struk dibuat server. Aplikasi yang diubah tidak bisa menggantikannya.
-5. Aktif hanya setelah kabar Midtrans lolos pemeriksaan tanda tangan **dan** statusnya ditanyakan ulang ke Midtrans.
+5. Aktif hanya setelah kabar DOKU lolos pemeriksaan tanda tangan **dan** statusnya ditanyakan ulang ke DOKU.
 6. Tes otomatis memanggil **setiap** alamat server memakai warung terkunci. Kalau ada satu yang menjawab dengan data, rilis dibatalkan.
 
 ### Daftar ulang untuk dapat gratis lagi
@@ -132,7 +132,7 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Repositori GitHub | Rp0 | Sudah ada |
 | Database Neon | Rp0 | Paket gratis. Batasnya dijelaskan di `docs/03-desain-teknis.md` |
 | HP dan laptop | Rp0 | Pakai yang ada. Untuk Notif harus Android |
-| Midtrans mode uji | Rp0 | Pembayaran pura-pura untuk pengujian |
+| DOKU sandbox | Rp0 | Pembayaran pura-pura untuk pengujian |
 
 ### Sebelum dicoba di warung, sekitar minggu 3: wajib
 
@@ -141,7 +141,7 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 | Server Jakarta, 2 bulan | Rp233.000 sampai 309.000 | Rp105.000 sampai 139.000 per bulan ditambah PPN 11%. Satu daftar lain menulis Rp209.000 |
 | Domain kaswar.my.id setahun | Rp11.000 sampai 39.000 | Tahun pertama mulai Rp9.900, perpanjangan sampai Rp35.000, ditambah PPN. Pindah ke .com sebelum dijual luas |
 | Nomor WhatsApp khusus | Rp50.000 | (taksiran) |
-| Akun Meta, Midtrans, Backblaze | Rp0 | Midtrans perorangan cukup KTP |
+| Akun Meta, DOKU, Backblaze | Rp0 | Akun DOKU sudah jadi |
 | NIB perorangan lewat OSS | Rp0 | Bayar hanya kalau memakai jasa pengurusan |
 | Pendaftaran PSE Komdigi | Belum dipastikan | Wajib untuk layanan yang beroperasi di Indonesia. Tanyakan ke helpdesk Komdigi |
 | **Jumlah wajib** | **Rp294.000 sampai 398.000** | |
@@ -174,16 +174,17 @@ Belum termasuk langganan alat bantu, internet, dan waktu pemilik proyek.
 Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) kalau sudah ramai.
 
 - **Impas**: 2 warung yang bayar tiap bulan.
-- **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Dokumen Midtrans yang ditemukan masih menulis 0,7% (Rp693). Tanyakan juga biaya pencairan.
+- **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Di https://www.doku.com/pricing (26 Desember 2026, belum PPN): transfer bank Rp4.000 dan BCA Rp4.500, QRIS di atas Rp100.000 0,7%, Alfamart Rp5.000, Indomaret Rp6.500. Tarif di akun sendiri bisa berbeda.
+- **Harga aktivasi Rp105.000** sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
 - **Pajak**: PPh final 0,5% dari omzet. Usaha orang pribadi bebas sampai omzet Rp500 juta setahun.
-- Sisihkan **Rp30.000 dari tiap Rp99.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
+- Sisihkan **Rp30.000 dari tiap Rp105.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
 
 ## Tahap pembuatan
 
 | Tahap | Dibuat | Selesai kalau |
 |---|---|---|
 | 1. Kasir dan stok | Barang, scan, keranjang, tunai, stok | Dua kasir menjual barang yang sama bersamaan, stoknya benar. Selesai ditekan dua kali tercatat sekali |
-| 2. Akun dan kunci | WhatsApp, kasir, PIN, 30 hari, Midtrans, popup | Semua alamat server dicoba dengan warung terkunci dan semuanya menolak |
+| 2. Akun dan kunci | WhatsApp, kasir, PIN, 30 hari, pembayaran, popup | Semua alamat server dicoba dengan warung terkunci dan semuanya menolak |
 | 3. Kasbon dan uang | Kasbon, shift, kas keluar, laporan, laba | Selisih shift dan sisa utang cocok dengan hitungan tangan |
 | 4. QRIS dan notif | QRIS nominal, aplikasi Android | QRIS terbaca aplikasi bank sungguhan, dan uang masuk menyelesaikan transaksi yang benar |
 | 5. Struk dan landing page | Printer, struk WhatsApp, privasi, syarat | Struk tercetak, dan semua janji di landing page ada di aplikasi |
@@ -218,7 +219,8 @@ kasbon, QRIS), `docs`.
 - PSE: https://infopublik.id/kategori/siaran-pers/989544/siaran-pers-perketat-pengawasan-komdigi-minta-25-pse-lingkup-privat-penuhi-kewajiban-pendaftaran
 - Kurs: https://www.industry.co.id/read/161201/kurs-dolar-hari-ini-25-desember-2026-rupiah-menguat-ke-rp18-420-jisdor-terakhir-rp18-442
 - MDR QRIS 0%: https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2815926.aspx
-- Midtrans, syarat dan biaya: https://midtrans.com/passport dan https://docs.midtrans.com/docs/what-is-the-applicable-transaction-fee-for-qris
+- DOKU Checkout: https://developers.doku.com/accept-payments/doku-checkout/integration-guide/backend-integration
+- Tanda tangan dan cek status DOKU: https://developers.doku.com/get-started-with-doku-api/signature-component/non-snap dan https://developers.doku.com/get-started-with-doku-api/check-status-api/non-snap
 - WhatsApp: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing dan https://chatmaxima.com/whatsapp-api-pricing/indonesia/
 - Verifikasi developer Android: https://creuto.com/android-developer-verification-sideloading-enterprise
 - Google Play: https://support.google.com/googleplay/android-developer/answer/14151465

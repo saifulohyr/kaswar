@@ -24,7 +24,7 @@ const uang = (s: string) => { const n = s.replace(/\D/g, '').slice(0, 9); return
 const nilaiUang = (s: string) => Number(s.replace(/\D/g, ''));
 
 function Form({ awal, kode = null, dari }: { awal?: Barang; kode?: string | null; dari?: 'jual' | 'stok' }) {
-  const pemilik = useStatus().data?.peran === 'pemilik', [kd, setKd] = useState(awal?.kode ?? kode);
+  const pemilik = useStatus().data?.peran === 'pemilik', tetap = !!awal && !pemilik, [kd, setKd] = useState(awal?.kode ?? kode);
   const [f, setF] = useState({
     nama: awal?.nama ?? '', harga: awal ? uang(String(awal.harga)) : '', beli: awal?.harga_beli != null ? angka(awal.harga_beli) : '', stok: awal ? angka(awal.stok).replace(/\./g, '') : '',
     satuan: awal?.satuan ?? 'pcs', min: awal ? angka(awal.batas_tipis).replace(/\./g, '') : '5', kategori: awal?.kategori ?? '', gambar: awal?.gambar ?? null,
@@ -59,17 +59,17 @@ function Form({ awal, kode = null, dari }: { awal?: Barang; kode?: string | null
     if (!siap || jalan) return;
     setJalan(true);
     const data = {
-      nama: f.nama.trim(), kategori: kategori as (typeof KATEGORI)[number], satuan: f.satuan.trim(), kode: kd, harga: nilaiUang(f.harga), batas_tipis: min,
+      nama: f.nama.trim(), kategori: kategori as (typeof KATEGORI)[number], satuan: f.satuan.trim(), kode: kd, batas_tipis: min,
       ...(pemilik ? { harga_beli: f.beli ? nilaiUang(f.beli) : null } : {}),
       ...(f.gambar?.includes(':') ? {} : { gambar: f.gambar }), // foto dikirim terpisah
     };
     try {
       let b: Barang | undefined;
       if (awal) {
-        b = await api<Barang>('PATCH', `/barang/${id}`, { ...data, ...(stok !== awal.stok ? { stok: { id: idStok, dari: awal.stok, jadi: stok } } : {}) } satisfies UbahBarang);
+        b = await api<Barang>('PATCH', `/barang/${id}`, { ...data, ...(tetap ? {} : { harga: nilaiUang(f.harga) }), ...(!tetap && stok !== awal.stok ? { stok: { id: idStok, dari: awal.stok, jadi: stok } } : {}) } satisfies UbahBarang);
         setIdStok(idBaru());
       } else {
-        try { b = await api<Barang>('POST', '/barang', { gambar: null, ...data, id, stok }); } catch (e) {
+        try { b = await api<Barang>('POST', '/barang', { gambar: null, ...data, harga: nilaiUang(f.harga), id, stok }); } catch (e) {
           if ((e as GalatApi).galat !== 'sudah_tersimpan') throw e; // kiriman sebelumnya ternyata sampai
         }
       }
@@ -95,8 +95,9 @@ function Form({ awal, kode = null, dari }: { awal?: Barang; kode?: string | null
       <div className="px fm">
         <button type="button" className="kpl" onClick={() => setPilih(true)}><Gambar b={{ id, nama: f.nama, gambar: f.gambar }} /><div><b>{awal ? awal.nama : kd ? (dikenal ? 'Barang dikenali' : 'Belum ada di katalog') : 'Tanpa barcode'}</b>{kd ? `Kode ${kd}` : 'Dijual dengan mengetuk gambarnya'}<u><Ikon n="image" />Ganti gambar</u></div></button>
         <label>Nama barang<input value={f.nama} maxLength={60} onChange={e => isi({ nama: e.target.value })} placeholder="Contoh: Kerupuk udang" /></label>
-        <div className="d2"><label>Harga jual<input inputMode="numeric" value={f.harga} onChange={e => isi({ harga: uang(e.target.value) })} placeholder="Rp" /></label>
-          <label>{awal ? 'Stok sekarang' : 'Jumlah stok'}<input inputMode="decimal" value={f.stok} onChange={e => isi({ stok: e.target.value })} placeholder="0" /></label></div>
+        <div className="d2"><label>Harga jual<input inputMode="numeric" value={f.harga} disabled={tetap} onChange={e => isi({ harga: uang(e.target.value) })} placeholder="Rp" /></label>
+          <label>{awal ? 'Stok sekarang' : 'Jumlah stok'}<input inputMode="decimal" value={f.stok} disabled={tetap} onChange={e => isi({ stok: e.target.value })} placeholder="0" /></label></div>
+        {tetap && <p className="s">Harga dan stok hanya bisa diubah pemilik. Barang baru datang? Pakai Isi stok.</p>}
         <div className="d2">{pemilik && <label>Harga beli<input inputMode="numeric" value={f.beli} onChange={e => isi({ beli: uang(e.target.value) })} placeholder="Boleh kosong" /></label>}
           <label>Satuan<input value={f.satuan} maxLength={16} list="satuan" onChange={e => isi({ satuan: e.target.value })} /></label><datalist id="satuan">{['pcs', 'bungkus', 'kg', 'botol', 'sachet', 'renceng', 'dus'].map(s => <option key={s}>{s}</option>)}</datalist></div>
         <div className="d2"><label>Ingatkan stok tinggal<input inputMode="decimal" value={f.min} onChange={e => isi({ min: e.target.value })} /></label>

@@ -146,9 +146,15 @@ test('barang: ubah, foto sendiri, dan hak kasir', async ({ page, w, browser, bas
   await masuk(lain, w.kasir);
   await lain.goto('/app/stok');
   await lain.getByRole('button', { name: /Telur/ }).click();
-  await expect(lain.getByLabel('Harga jual')).toBeVisible();
+  await expect(lain.getByLabel('Harga jual')).toBeDisabled();
+  await expect(lain.getByLabel('Stok sekarang')).toBeDisabled();
+  await expect(lain.getByText('hanya bisa diubah pemilik')).toBeVisible();
   await expect(lain.getByLabel('Harga beli')).toHaveCount(0);
   await expect(lain.getByRole('button', { name: 'Hapus barang' })).toHaveCount(0);
+  await lain.getByLabel('Nama barang').fill('Telur ayam');
+  await muat(lain);
+  await lain.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(lain.locator('.r', { hasText: 'Telur ayam' })).toBeVisible();
   await lain.close();
 });
 
@@ -176,11 +182,11 @@ test('habis 30 hari: terkunci saat itu juga, menghapus popup tidak membuka data'
   await page.getByRole('button', { name: 'Uang pas' }).click();
   await db.query(`update warung set mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
   await page.getByRole('button', { name: 'Selesai' }).click();
-  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
   await page.evaluate(() => document.querySelector('.kci')!.remove());
   expect(await page.evaluate(async () => (await fetch('/api/barang')).status)).toBe(402);
   await page.goto('/app/jual').catch(() => {});
-  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp99.000' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seumur hidup, cuma Rp105.000' })).toBeVisible();
   expect(await jumlahTransaksi(w)).toBe(0);
 });
 

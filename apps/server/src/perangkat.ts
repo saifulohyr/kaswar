@@ -11,13 +11,16 @@ export type Perangkat = Pick<Status, 'terbuka' | 'warung' | 'alamat' | 'orang' |
 /** Perangkat yang sudah ada orangnya. */
 export type Masuk = Perangkat & { orang: string; peran: 'pemilik' | 'kasir'; kasir_id: string };
 
-/** HP mana ini, siapa yang jaga, dan apakah warungnya terbuka. Dihitung ulang di setiap permintaan. */
+/** HP mana ini, siapa yang jaga, dan apakah warungnya terbuka. Dihitung ulang di setiap permintaan. HP yang 60 hari tidak dipakai harus masuk lagi. */
 export async function cariPerangkat(kunci: string): Promise<Perangkat | undefined> {
-  const { rows } = await db.query<Perangkat>(
-    `select p.id, p.warung_id, k.id kasir_id, k.nama orang, k.peran, w.nama warung, w.alamat, w.qris_isi, warung_terbuka(w.id) terbuka
+  const { rows } = await db.query<Perangkat & { basi: boolean }>(
+    `select p.terakhir < now() - interval '1 day' basi, p.id, p.warung_id, k.id kasir_id, k.nama orang, k.peran, w.nama warung, w.alamat, w.qris_isi, warung_terbuka(w.id) terbuka
        from perangkat p join warung w on w.id = p.warung_id left join kasir k on k.id = p.kasir_id and k.aktif
-      where p.kunci_hash = $1 and p.jenis = 'kasir' and p.dicabut is null`, [hash(kunci)]);
-  return rows[0];
+      where p.kunci_hash = $1 and p.jenis = 'kasir' and p.dicabut is null and p.terakhir > now() - interval '60 days'`, [hash(kunci)]);
+  if (!rows[0]) return;
+  const { basi, ...p } = rows[0];
+  if (basi) await db.query('update perangkat set terakhir = now() where id = $1', [p.id]); // cukup sehari sekali
+  return p;
 }
 
 export async function buatPerangkat(warung: string, kasir: string | null, k: Pool | PoolClient = db, jenis = 'kasir') {
@@ -27,6 +30,8 @@ export async function buatPerangkat(warung: string, kasir: string | null, k: Poo
 }
 export const gantiOrang = (id: string, kasir: string | null) => db.query('update perangkat set kasir_id = $2 where id = $1', [id, kasir]);
 export const cabut = (kunci: string) => db.query('update perangkat set dicabut = now() where kunci_hash = $1 and dicabut is null', [hash(kunci)]);
+/** HP yang sedang dipakai orang ini ikut putus. */
+export const cabutKasir = (warung: string, kasir: string) => db.query('update perangkat set dicabut = now() where warung_id = $1 and kasir_id = $2 and dicabut is null', [warung, kasir]);
 export const cabutLain = (p: Perangkat) => db.query(`update perangkat set dicabut = now() where warung_id = $1 and id <> $2 and jenis = 'kasir' and dicabut is null`, [p.warung_id, p.id]);
 
 // --- HP pemilik yang membaca notifikasi QRIS ---

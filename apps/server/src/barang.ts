@@ -33,6 +33,11 @@ export const tambahBarang = (m: Masuk, b: BarangBaru) => dalamWarung(m.warung_id
 
 export const ubahBarang = (m: Masuk, id: string, { stok, ...isi }: UbahBarang) => dalamWarung(m.warung_id, async k => {
   hanyaPemilik(m, isi);
+  if (m.peran !== 'pemilik') {
+    // Harga yang sama dibiarkan lewat, karena aplikasi versi lama selalu mengirimnya.
+    const harga = isi.harga === undefined ? undefined : (await k.query<{ harga: number }>('select harga from barang where id = $1', [id])).rows[0]?.harga;
+    if (harga !== isi.harga || (stok && stok.jadi !== stok.dari)) throw new Tolak(403, 'bukan_pemilik', 'Harga dan koreksi stok hanya bisa diubah pemilik.');
+  }
   const nama = Object.keys(isi) as (keyof typeof isi)[]; // nama kolom sudah disaring Zod
   const atur = nama.map((n, i) => `${n} = $${i + 2}`);
   const { rowCount } = await k.query(`update barang set ${[...atur, 'stok = stok'].join(', ')} where id = $1 and dihapus is null`, [id, ...nama.map(n => isi[n])]);

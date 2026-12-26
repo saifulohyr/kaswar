@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import { dalamWarung, db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
 import { adaGoogle } from './google.ts';
-import { buatPerangkat, gantiOrang, hash, kunciBaru, type Masuk, type Perangkat } from './perangkat.ts';
+import { buatPerangkat, cabutKasir, gantiOrang, hash, kunciBaru, type Masuk, type Perangkat } from './perangkat.ts';
 
 export const buatPin = (pin: string) => argon(pin); // argon2id, 19 MB, 2 putaran
 
@@ -137,7 +137,10 @@ export async function gantiPin(m: Masuk, id: string, pin: string) {
   const { rowCount } = await dalamWarung(m.warung_id, k => k.query('update kasir set pin_hash = $2, salah = 0, ditahan_sampai = null where id = $1 and aktif', [id, h]));
   if (!rowCount) throw new Tolak(404, 'tidak_ada', 'Orang ini sudah tidak terdaftar.');
 }
-export const hapusKasir = (m: Masuk, id: string) => dalamWarung(m.warung_id, k => k.query(`update kasir set aktif = false where id = $1 and peran = 'kasir'`, [id]));
+export async function hapusKasir(m: Masuk, id: string) {
+  const { rowCount } = await dalamWarung(m.warung_id, k => k.query(`update kasir set aktif = false where id = $1 and peran = 'kasir'`, [id]));
+  if (rowCount) await cabutKasir(m.warung_id, id);
+}
 
 // --- data warung ---
 

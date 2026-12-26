@@ -32,7 +32,7 @@ test('kiriman ngawur ditolak', () => {
   expect(orangBaru.safeParse({ ...o, wa: '123' }).success).toBe(false);
 });
 test('struk muat di kertas 58 mm', () => {
-  const baris = struk({ id: '', waktu: '2026-12-25T10:00:00Z', cara: 'tunai', status: 'selesai', total: 1234567, diterima: 2000000, kasir: 'Ani', orang_id: null, orang: null,
+  const baris = struk({ id: '', waktu: '2026-12-25T10:00:00Z', cara: 'tunai', status: 'selesai', total: 1234567, diterima: 2000000, kasir: 'Ani', orang_id: null, orang: null, dicek: null,
     isi: [{ barang_id: '', nama: 'Minyak goreng kemasan isi ulang dua liter ekstra', jumlah: 1.25, harga: 987654 }] }, { nama: 'Warung Bu Sitti yang di ujung gang dekat masjid', alamat: 'Jl. Trunojoyo 7' });
   expect(baris.filter(b => b.length > 32)).toEqual([]);
   expect(baris).toContain('Total                Rp1.234.567');

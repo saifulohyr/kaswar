@@ -25,7 +25,8 @@ services:
       WA_NOMOR: '${WA_NOMOR:-}'
       WA_RAHASIA: '${WA_RAHASIA:-}'
       WA_TOKEN: '${WA_TOKEN:-}'
-      MIDTRANS_KUNCI: '${MIDTRANS_KUNCI:-}'
+      DOKU_KLIEN: '${DOKU_KLIEN:-}'
+      DOKU_RAHASIA: '${DOKU_RAHASIA:-}'
     depends_on: { db: { condition: service_healthy } }
     healthcheck: { test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/sehat').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 15s, timeout: 5s, retries: 4, start_period: 40s, start_interval: 2s }
 

@@ -21,7 +21,7 @@ export function Menu() {
     <button className="r" disabled={jalan} onClick={() => kerja(async () => { await api('POST', '/ganti-orang'); await segarkanStatus(); })}><span className="av kcl">{inisial(s.orang!)}</span><div><b>{s.orang}</b>{pemilik ? 'Pemilik' : 'Kasir'}, ketuk untuk ganti orang</div></button>
     {pemilik && <Baris i="users" t="Kasir yang jaga" k="Tambah kasir, ganti PIN, sambungkan HP" ke="/menu/kasir" />}
     <Baris i="receipt" t="Riwayat transaksi" k="Struk dan pembatalan" ke="/riwayat" /><Baris i="wallet" t="Shift dan setoran" k="Hitung uang di laci" ke="/shift" /><Baris i="shopping-cart" t="Daftar belanja" k="Barang habis dan menipis" ke="/stok/belanja" /><Baris i="printer" t="Struk dan printer" k="WhatsApp atau printer 58 mm" ke="/menu/printer" />
-    {pemilik && <><Baris i="chart-bar" t="Laporan" k="Omzet, laba, terlaris" ke="/laporan" /><Baris i="qr-code" t="QRIS warung" k={s.qris ? 'Terpasang' : 'Belum dipasang'} ke="/menu/qris" /><Baris i="bell" t="Notifikasi uang masuk" k={s.notif ? 'Aktif' : 'Mati'} ke="/menu/notif" /><Baris i="storefront" t="Data warung" k={s.warung} ke="/menu/warung" /><Baris i="seal-check" t="Aktivasi" k="Rp99.000 seumur hidup" ke="/menu/aktivasi" /></>}
+    {pemilik && <><Baris i="chart-bar" t="Laporan" k="Omzet, laba, terlaris" ke="/laporan" /><Baris i="qr-code" t="QRIS warung" k={s.qris ? 'Terpasang' : 'Belum dipasang'} ke="/menu/qris" /><Baris i="bell" t="Notifikasi uang masuk" k={s.notif ? 'Aktif' : 'Mati'} ke="/menu/notif" /><Baris i="storefront" t="Data warung" k={s.warung} ke="/menu/warung" /><Baris i="seal-check" t="Aktivasi" k="Rp105.000 seumur hidup" ke="/menu/aktivasi" /></>}
     <Baris i="question" t="Bantuan" k="Yang sering ditanya" ke="/menu/bantuan" />
     <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk keluar' : 'Keluar dari HP ini'} mati={jalan} tekan={() => (yakin ? kerja(keluar) : setYakin(true))} />
   </div></div></section>;
@@ -53,7 +53,7 @@ export function UbahKasir({ id }: { id: string }) {
   if (!o) return <section className="pan" />;
   return <section className="pan"><div className="a"><Kepala judul={o.nama} balik="/menu/kasir" /><div className="px fm"><IsiPin label="Ganti PIN" n={pin} ubah={setPin} /></div></div>
     <div className="kk"><Tombol t="Simpan PIN" mati={pin.length < 4 || jalan} tekan={() => kerja(async () => { await api('PATCH', `/kasir/${id}`, { pin }); kabari(`PIN ${o.nama} sudah diganti`); pindah('/menu/kasir'); })} />
-      {o.peran === 'kasir' && <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk menghapus' : 'Hapus kasir'} mati={jalan} tekan={() => (yakin ? kerja(async () => { await api('DELETE', `/kasir/${id}`); await klien.invalidateQueries({ queryKey: ['orang'] }); kabari(`${o.nama} tidak bisa masuk lagi`); pindah('/menu/kasir'); }) : setYakin(true))} />}</div></section>;
+      {o.peran === 'kasir' && <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk menghapus' : 'Hapus kasir'} mati={jalan} tekan={() => (yakin ? kerja(async () => { await api('DELETE', `/kasir/${id}`); await klien.invalidateQueries({ queryKey: ['orang'] }); kabari(`${o.nama} dihapus dan HP-nya sudah diputus`); pindah('/menu/kasir'); }) : setYakin(true))} />}</div></section>;
 }
 
 export function Warung() {

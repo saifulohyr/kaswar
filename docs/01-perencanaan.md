@@ -9,7 +9,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 |---|---|
 | Nama | Kaswar, singkatan dari Kasir Warung. Domain kaswar.my.id. Logo di `docs/merek/` |
 | Masa gratis | 30 hari, semua fitur terbuka, untuk pemilik dan semua kasir |
-| Harga | Rp99.000 sekali bayar, berlaku selamanya |
+| Harga | Rp105.000 sekali bayar, berlaku selamanya |
 | Dihitung per | Warung. Semua kasir di warung itu ikut aktif. Cabang kedua = warung baru |
 | Setelah hari ke-30 | Popup menutup semua fitur dan tidak bisa ditutup sampai warung diaktifkan |
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
@@ -25,7 +25,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | 1. Perencanaan dan kebutuhan | Dokumen ini, ditambah `docs/02-teknologi-dan-biaya.md` | Disetujui: full online, semua data di server |
 | 2. Desain UI | Gaya disetujui. Prototipe 45 layar untuk HP dan laptop, plus landing page. File Figma masih gaya lama | Disetujui |
 | 3. Desain teknis | `docs/03-desain-teknis.md` dan `apps/server/db/001_awal.sql` | Selesai, database sudah diuji |
-| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Kode tahap 1 sampai 5 selesai. Berikutnya sambungan WhatsApp, Midtrans, dan server |
+| 4. Pembuatan | Tujuh tahap di `docs/02-teknologi-dan-biaya.md` | Kode tahap 1 sampai 5 selesai. Berikutnya sambungan WhatsApp dan DOKU |
 | 5. Pengujian | Tes otomatis untuk uang, stok, dan kunci; uji coba di warung sungguhan | Tes otomatis lolos, uji di warung belum |
 | 6. Rilis | Domain, hosting, akun payment gateway | Belum |
 | 7. Pemeliharaan | Backup harian, pemantauan error, bantuan WhatsApp | Belum |
@@ -43,7 +43,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 4. **Kasbon**: utang per orang, janji bayar, bayar sebagian, pengingat WhatsApp.
 5. **Stok**: scan untuk mendata dan menambah barang, berkurang otomatis saat jualan, tanda menipis, daftar belanja.
 6. **Laporan**: omzet, laba kotor, jam ramai, barang terlaris, setoran per shift.
-7. **Aktivasi**: hitung masa gratis, popup kunci, bayar QRIS, aktif otomatis.
+7. **Aktivasi**: hitung masa gratis, popup kunci, bayar lewat DOKU, aktif otomatis.
 8. **Struk**: printer Bluetooth atau WhatsApp.
 
 Belum dikerjakan di versi pertama: pulsa/token, banyak cabang dalam satu akun, pemasok, akuntansi lengkap.
@@ -58,7 +58,7 @@ Belum dikerjakan di versi pertama: pulsa/token, banyak cabang dalam satu akun, p
 | Stok | Daftar, scan isi stok, barang baru, ubah barang, daftar belanja | Semua, tanpa harga beli dan hapus barang |
 | Uang | Tutup shift, kas keluar, laporan, barang terlaris, setoran shift | Tutup shift dan kas keluar |
 | Pengaturan | Kasir, QRIS, notifikasi, struk dan printer, data warung, bantuan | Struk dan printer, bantuan |
-| Masa gratis | Aktivasi, terkunci, bayar Rp99.000, sudah aktif | Hanya "Kabari pemilik" |
+| Masa gratis | Aktivasi, terkunci, bayar Rp105.000, sudah aktif | Hanya "Kabari pemilik" |
 
 Hak akses diperiksa di server. Menyembunyikan menu hanya tampilannya.
 
@@ -92,9 +92,9 @@ Foto diperkecil di HP sebelum dikirim, supaya hemat kuota. Foto hanya dipakai wa
 ```mermaid
 stateDiagram-v2
   [*] --> Gratis: warung terdaftar
-  Gratis --> Aktif: bayar Rp99.000
+  Gratis --> Aktif: bayar Rp105.000
   Gratis --> Terkunci: lewat 30 hari
-  Terkunci --> Aktif: bayar Rp99.000
+  Terkunci --> Aktif: bayar Rp105.000
   Aktif --> [*]
 ```
 
@@ -104,11 +104,11 @@ stateDiagram-v2
 - Status berubah jadi aktif hanya dari notifikasi payment gateway yang tanda tangannya sah.
   Tombol "Cek lagi" menanyakan ulang ke gateway, tidak mengaktifkan sendiri.
 - **Tidak ada pengingat** sebelum masa gratis habis: tidak ada hitung mundur, spanduk, atau pesan. Popup langsung
-  muncul setelah hari ke-30. Aturan 30 hari lalu Rp99.000 tetap ditulis di landing page dan layar daftar, dan
+  muncul setelah hari ke-30. Aturan 30 hari lalu Rp105.000 tetap ditulis di landing page dan layar daftar, dan
   tanggal berakhirnya bisa dilihat di Menu > Aktivasi.
 - Pemilik melihat tombol bayar. Kasir melihat tombol untuk mengabari pemilik.
 - Data warung terkunci tidak dihapus.
-- Halaman Aktivasi menjelaskan isi, biaya setelah bayar (Rp0), dan hitungan per hari: Rp99.000 dibagi lama pemakaian.
+- Halaman Aktivasi menjelaskan isi, biaya setelah bayar (Rp0), dan hitungan per hari: Rp105.000 dibagi lama pemakaian.
   Halaman ini tetap bisa dibuka saat terkunci.
 - "Seumur hidup" berarti selama warung itu memakai Kaswar dan layanannya berjalan. Tulis ini di halaman Syarat.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.

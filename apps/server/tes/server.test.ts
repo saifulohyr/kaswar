@@ -65,7 +65,7 @@ test('stok: masuk, koreksi, dan kiriman ulang', async () => {
   expect(await stok(b.id)).toBe(34);
   await kirim(jual(W.kasir, [[b, 4]])); // terjual setelah layar koreksi dibuka
   const koreksi = { stok: { id: randomUUID(), dari: 34, jadi: 30 } };
-  for (let i = 0; i < 2; i++) await minta(W.kasir, 'PATCH', `/api/barang/${b.id}`, koreksi);
+  for (let i = 0; i < 2; i++) await minta(W.pemilik, 'PATCH', `/api/barang/${b.id}`, koreksi);
   expect(await stok(b.id)).toBe(26);
   const { rows } = await db.query('select sum(jumlah) s from mutasi_stok where barang_id = $1', [b.id]);
   expect(rows[0].s).toBe(30); // 10 + 24 - 4 koreksi, penjualan dicatat di transaksi
@@ -85,8 +85,18 @@ test('kasir tidak pernah menerima harga beli', async () => {
   for (const p of ['/api/barang', '/api/transaksi', '/api/status']) expect(JSON.stringify((await minta(W.kasir, 'GET', p)).isi)).not.toMatch(/harga_beli|1234567/);
   expect((await minta(W.kasir, 'PATCH', `/api/barang/${b.id}`, { harga_beli: 1 })).status).toBe(403);
   expect((await minta(W.kasir, 'DELETE', `/api/barang/${b.id}`)).status).toBe(403);
-  expect(JSON.stringify((await minta(W.kasir, 'PATCH', `/api/barang/${b.id}`, { harga: 4000 })).isi)).not.toMatch(/harga_beli/);
+  expect(JSON.stringify((await minta(W.kasir, 'PATCH', `/api/barang/${b.id}`, { nama: 'Mi goreng besar' })).isi)).not.toMatch(/harga_beli/);
   expect((await minta(W.pemilik, 'GET', '/api/barang')).isi.find((x: Barang) => x.id === b.id).harga_beli).toBe(1234567);
+});
+
+test('kasir tidak bisa mengubah harga atau mengoreksi stok, tapi bisa menambah barang dan stok masuk', async () => {
+  const b = await tambah({ stok: 10 }), ubah = (isi: unknown, kunci = W.kasir) => minta(kunci, 'PATCH', `/api/barang/${b.id}`, isi);
+  expect((await ubah({ harga: 1 })).status).toBe(403);
+  expect((await ubah({ nama: 'X', stok: { id: randomUUID(), dari: 10, jadi: 2 } })).status).toBe(403);
+  expect((await ubah({ harga: 3500, nama: 'Mi goreng besar' })).isi).toMatchObject({ harga: 3500, stok: 10, nama: 'Mi goreng besar' }); // aplikasi lama ikut mengirim harga yang sama
+  expect((await minta(W.kasir, 'POST', '/api/barang', barangBaru())).status).toBe(201);
+  expect((await minta(W.kasir, 'POST', '/api/stok', { isi: [{ id: randomUUID(), barang_id: b.id, jumlah: 5 }] })).status).toBe(204);
+  expect((await ubah({ harga: 4000 }, W.pemilik)).isi).toMatchObject({ harga: 4000, stok: 15 });
 });
 
 test('barcode, katalog bersama, dan hapus', async () => {

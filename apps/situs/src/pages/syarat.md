@@ -14,7 +14,7 @@ Semua fitur terkunci sampai warungnya diaktifkan. Selama terkunci, catatan kasbo
 
 ## Pembayaran
 
-Aktivasi satu warung Rp99.000, dibayar satu kali. Semua kasir dan HP di warung itu ikut aktif. Cabang lain dihitung sebagai warung baru.
+Aktivasi satu warung Rp105.000, dibayar satu kali. Semua kasir dan HP di warung itu ikut aktif. Cabang lain dihitung sebagai warung baru.
 
 "Seumur hidup" berarti selama layanan Kaswar berjalan, tanpa tagihan bulanan atau perpanjangan. Kalau suatu saat layanannya dihentikan, kami memberi tahu lebih dulu dan menyediakan waktu untuk menyimpan salinan catatanmu.
 

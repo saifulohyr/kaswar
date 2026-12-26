@@ -35,18 +35,9 @@ export function useKerja() {
   const kerja = async (f: () => Promise<unknown>) => { setJalan(true); try { await f(); } catch (e) { kabari((e as Error).message); } setJalan(false); };
   return [jalan, kerja] as const;
 }
-/** Isi berupa alamat https bisa berarti gambar QR jadi dari Midtrans, tandanya simpan terisi. */
-export function Qr({ isi, label, simpan }: { isi: string; label: string; simpan?: string }) {
-  if (simpan && isi.startsWith('https://')) return <img className="qr" src={isi} alt={label} />;
+export function Qr({ isi, label }: { isi: string; label: string }) {
   const { data, size } = encode(isi, { ecc: 'M', border: 2 });
-  const unduh = () => {
-    const k = 12, c = document.createElement('canvas'), x = c.getContext('2d')!;
-    c.width = c.height = size * k; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
-    data.forEach((b, j) => b.forEach((h, i) => { if (h) x.fillRect(i * k, j * k, k, k); }));
-    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = simpan + '.png'; a.click();
-  };
-  return <><div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#111" d={data.map((b, j) => b.map((h, i) => (h ? `M${i} ${j}h1v1h-1z` : '')).join('')).join('')} /></svg></div>
-    {simpan && <button className="sk ikn" onClick={unduh}><Ikon n="download-simple" />Simpan gambar QR</button>}</>;
+  return <div className="qr"><svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#111" d={data.map((b, j) => b.map((h, i) => (h ? `M${i} ${j}h1v1h-1z` : '')).join('')).join('')} /></svg></div>;
 }
 export const jam = (w: string) => {
   const d = new Date(w), j = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });

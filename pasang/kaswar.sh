@@ -38,7 +38,8 @@ GOOGLE_RAHASIA=
 WA_NOMOR=
 WA_RAHASIA=
 WA_TOKEN=
-MIDTRANS_KUNCI=
+DOKU_KLIEN=
+DOKU_RAHASIA=
 VITE_WA_BANTUAN=
 
 # Penyimpanan cadangan di luar server (Backblaze B2 atau yang memakai cara S3)
@@ -97,6 +98,20 @@ google() {
   periksa
 }
 
+# Mengisi kunci pembayaran DOKU, lalu menanyakan ke DOKU apakah kuncinya diterima.
+doku() {
+  local id rahasia baru=$RUMAH/.env.baru
+  read -rp 'Tempel Client ID DOKU, lalu Enter: ' id </dev/tty
+  [[ $id =~ ^[A-Za-z0-9-]{8,}$ ]] || gagal 'Client ID kosong atau tidak lengkap. Salin lagi dari DOKU.'
+  read -rsp 'Tempel Secret Key DOKU, lalu Enter (tidak akan terlihat): ' rahasia </dev/tty; echo
+  [[ $rahasia =~ ^[A-Za-z0-9_-]{10,}$ ]] || gagal 'Secret Key kosong atau tidak lengkap. Salin lagi dari DOKU.'
+  ( umask 077; grep -v '^DOKU_' "$RUMAH/.env" >"$baru"; printf '\nDOKU_KLIEN=%s\nDOKU_RAHASIA=%s\n' "$id" "$rahasia" >>"$baru" )
+  mv "$baru" "$RUMAH/.env"
+  dc up -d --wait
+  dc exec -T aplikasi node src/admin.ts doku
+  periksa
+}
+
 pulihkan() {
   local f=${1:-}
   [[ -n $f && -e $RUMAH/cadangan/$f ]] || { ls -1t "$RUMAH/cadangan"; gagal 'tulis nama file cadangannya, salah satu dari daftar di atas.'; }
@@ -120,11 +135,12 @@ utama() {
     perbarui) perbarui "$@" ;;
     periksa) periksa ;;
     google) google ;;
+    doku) doku ;;
     admin) dc exec -T aplikasi node src/admin.ts "$@" ;;
     cadangkan) dc exec -T cadangan bash /cadangan.sh sekali ;;
     pulihkan) pulihkan "$@" ;;
     log) dc logs --tail 100 "${1:-aplikasi}" ;;
-    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | admin ... | cadangkan | pulihkan FILE | log' ;;
+    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | admin ... | cadangkan | pulihkan FILE | log' ;;
   esac
 }
 utama "$@"

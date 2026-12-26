@@ -106,11 +106,11 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 |---|---|---|
 | `/api/masuk/...` | Semua. Tiket Google dan WhatsApp, daftar warung, dan tautan undangan | Terbuka |
 | `GET, POST /api/wa` | Meta, tanda tangan diperiksa | Terbuka |
-| `POST /api/midtrans` | Midtrans, statusnya ditanyakan ulang ke Midtrans | Terbuka |
+| `POST /api/doku` | DOKU, tanda tangannya dicek dan statusnya ditanyakan ulang ke DOKU | Terbuka |
 | `GET /api/status`, `POST /api/keluar` | Perangkat | Terbuka |
 | `GET, POST /api/aktivasi` | Perangkat yang sudah masuk | Terbuka |
 | `GET /api/orang`, `POST /api/pin`, `POST /api/ganti-orang` | Perangkat | Tertutup |
-| `/api/barang`, `/api/barang/:id/foto`, `/api/katalog/:kode`, `/api/stok` | Kasir. Harga beli dan hapus hanya pemilik | Tertutup |
+| `/api/barang`, `/api/barang/:id/foto`, `/api/katalog/:kode`, `/api/stok` | Kasir. Harga beli, mengubah harga jual, koreksi stok, dan hapus hanya pemilik | Tertutup |
 | `/api/transaksi`, `/api/transaksi/:id`, `.../dicek` | Kasir | Tertutup |
 | `POST /api/transaksi/:id/batal` | Pemilik | Tertutup |
 | `/api/kasbon`, `/api/kasbon/:id`, `.../utang`, `.../bayar` | Kasir | Tertutup |
@@ -157,7 +157,7 @@ dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
 | Bagian | Kode | Yang masih harus disambungkan atau dicoba |
 |---|---|---|
 | Daftar dan masuk lewat WhatsApp | Selesai | Akun WhatsApp Cloud API dan nomor khusus |
-| Aktivasi Rp99.000 | Selesai | Akun Midtrans, mulai dari sandbox |
+| Aktivasi Rp105.000 | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
 | Jualan, stok, label QR, kasbon, shift, laporan | Selesai | Kamera di HP Android dan iPhone sungguhan |
 | QRIS bernominal | Selesai, QR-nya terbaca pembaca QR lain | Bayar sungguhan dari beberapa aplikasi bank |
 | Kaswar Notif | Selesai, dicoba mengirim ke server lokal | HP Android sungguhan, **tulisan notifikasi asli dari tiap penyedia QRIS**, kunci tanda tangan APK |
