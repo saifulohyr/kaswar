@@ -147,6 +147,33 @@ doku_cara() {
   periksa
 }
 
+# Menandatangani Kaswar Notif dan menaruhnya di /unduh. APK mentahnya dibuat GitHub, kuncinya dibuat di sini dan tidak pernah keluar tanpa sandi.
+# Kuncinya harus sama selamanya: kalau berganti, Android menolak pembaruan di HP yang sudah memasang.
+notif() {
+  local k=$RUMAH/kunci salinan=$RUMAH/cadangan/kunci-notif.enc unduh=$RUMAH/unduh/kaswar-notif.apk SANDI
+  SANDI=$(sed -n 's/^SANDI_CADANGAN=//p' "$RUMAH/.env"); export SANDI; [[ -n $SANDI ]] || gagal 'SANDI_CADANGAN di .env kosong.'
+  if ! command -v apksigner >/dev/null || ! command -v keytool >/dev/null; then
+    echo 'Memasang alat tanda tangan, sekali saja'
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -o DPkg::Lock::Timeout=300 -qq update
+    apt-get -o DPkg::Lock::Timeout=300 -qq install -y --no-install-recommends default-jre-headless apksigner >/dev/null
+  fi
+  umask 077; mkdir -p "$k"
+  if [[ ! -e $k/notif.p12 && -e $salinan ]]; then
+    openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SANDI -in "$salinan" 2>/dev/null | tar xz -C "$k" 2>/dev/null || { rm -f "$k"/notif.p12 "$k"/sandi; gagal 'cadangan kuncinya tidak bisa dibuka. Pakai SANDI_CADANGAN yang lama, jangan membuat kunci baru.'; }
+  elif [[ ! -e $k/notif.p12 ]]; then
+    acak >"$k/sandi"
+    keytool -genkeypair -storetype PKCS12 -keystore "$k/notif.p12" -storepass:file "$k/sandi" -alias kaswar -keyalg RSA -keysize 3072 -validity 12000 -dname CN=Kaswar 2>/dev/null || gagal 'kunci tidak bisa dibuat.'
+  fi
+  tar cz -C "$k" notif.p12 sandi | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:SANDI -out "$salinan.baru" && mv "$salinan.baru" "$salinan"
+  curl -fsSL -o "$k/mentah.apk" "${KASWAR_NOTIF:-https://github.com/saifulohyr/kaswar/releases/latest/download/kaswar-notif-mentah.apk}" || gagal 'APK mentahnya belum ada di GitHub.'
+  apksigner sign --ks "$k/notif.p12" --ks-pass "file:$k/sandi" --v4-signing-enabled false --out "$k/jadi.apk" "$k/mentah.apk" 2>/dev/null || gagal 'APK tidak bisa ditandatangani.'
+  local sidik; sidik=$(apksigner verify --print-certs "$k/jadi.apk" 2>/dev/null | sed -n 's/.*SHA-256 digest: //p' | head -1); [[ -n $sidik ]] || gagal 'tanda tangannya tidak lolos pemeriksaan.'
+  install -m 644 "$k/jadi.apk" "$unduh"; chmod 755 "$RUMAH/unduh"; rm -f "$k/mentah.apk" "$k/jadi.apk"
+  echo "BERHASIL. Unduh dari HP Android: https://$(sed -n 's/^DOMAIN=//p' "$RUMAH/.env")/unduh/kaswar-notif.apk"
+  echo "Sidik jari kunci (bukan rahasia, dipakai saat daftar di Google): $sidik"
+}
+
 pulihkan() {
   local f=${1:-}
   [[ -n $f && -e $RUMAH/cadangan/$f ]] || { ls -1t "$RUMAH/cadangan"; gagal 'tulis nama file cadangannya, salah satu dari daftar di atas.'; }
@@ -172,11 +199,12 @@ utama() {
     google) google ;;
     doku) doku ;;
     doku-cara) doku_cara ;;
+    notif) notif ;;
     admin) dc exec -T aplikasi node src/admin.ts "$@" ;;
     cadangkan) dc exec -T cadangan bash /cadangan.sh sekali ;;
     pulihkan) pulihkan "$@" ;;
     log) dc logs --tail 100 "${1:-aplikasi}" ;;
-    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | doku-cara | admin ... | cadangkan | pulihkan FILE | log' ;;
+    *) echo 'Pakai: kaswar pasang DOMAIN | perbarui | periksa | google | doku | doku-cara | notif | admin ... | cadangkan | pulihkan FILE | log' ;;
   esac
 }
 utama "$@"

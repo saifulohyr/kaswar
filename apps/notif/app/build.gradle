@@ -3,7 +3,7 @@ plugins { id 'com.android.application' version '8.13.0' }
 android {
     namespace 'id.my.kaswar.notif'
     compileSdk 36
-    defaultConfig { applicationId 'id.my.kaswar.notif'; minSdk 24; targetSdk 36; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'id.my.kaswar.notif'; minSdk 24; targetSdk 36; versionCode((System.getenv('VERSI') ?: '1') as int); versionName "1.${versionCode}" }
     buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

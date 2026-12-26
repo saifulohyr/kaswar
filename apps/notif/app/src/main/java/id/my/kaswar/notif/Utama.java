@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -24,7 +25,7 @@ import java.util.regex.Pattern;
 
 /** Satu layar: tersambung atau belum, izin notifikasi, dan aplikasi QRIS yang dibaca. */
 public final class Utama extends Activity {
-    private static final int TINTA = Color.rgb(42, 10, 12), REDUP = Color.rgb(112, 90, 91), MERAH = Color.rgb(255, 81, 71);
+    private static final int TINTA = Color.rgb(27, 13, 12), REDUP = Color.rgb(107, 88, 84), PASIR = Color.rgb(246, 242, 239);
     private Simpan simpan;
     private LinearLayout layar;
 
@@ -87,10 +88,16 @@ public final class Utama extends Activity {
 
         tulis("2. Izinkan membaca notifikasi", 20, TINTA, true, 28);
         tulis(diizinkan() ? "Sudah diizinkan" : "Android memberi peringatan karena izinnya luas. Yang dikirim aplikasi ini hanya nominal dan jam uang masuk.", 16, REDUP, false, 4);
-        if (!diizinkan()) tombol("Buka pengaturan", v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        if (!diizinkan()) {
+            tombol("Buka pengaturan", true, v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+            if (Build.VERSION.SDK_INT >= 33) { // Android menahan izin ini untuk aplikasi dari luar Play Store, dan menunya baru ada setelah sekali ditolak
+                tulis("Muncul tulisan setelan terbatas? Buka Info aplikasi, tekan titik tiga di kanan atas, pilih Izinkan setelan terbatas. Lalu buka pengaturan sekali lagi.", 16, REDUP, false, 18);
+                tombol("Info aplikasi", false, v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+            }
+        }
 
         tulis("3. Pilih aplikasi QRIS-mu", 20, TINTA, true, 28);
-        tulis("Aplikasi yang tidak dicentang tidak dibaca.", 16, REDUP, false, 4);
+        tulis("Centang aplikasi QRIS atau bank saja, jangan aplikasi chat. Yang tidak dicentang tidak dibaca.", 16, REDUP, false, 4);
         List<ResolveInfo> daftar = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
         daftar.sort(Comparator.comparing((ResolveInfo r) -> !pilihan.contains(r.activityInfo.packageName)).thenComparing(r -> r.loadLabel(getPackageManager()).toString().toLowerCase()));
         String lalu = getPackageName();
@@ -114,11 +121,11 @@ public final class Utama extends Activity {
         if (tebal) v.setTypeface(Typeface.DEFAULT_BOLD);
         layar.addView(v);
     }
-    private void tombol(String t, View.OnClickListener f) {
+    private void tombol(String t, boolean utama, View.OnClickListener f) {
         TextView v = new TextView(this);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(MERAH); g.setCornerRadius(dp(28));
-        v.setText(t); v.setTextSize(17); v.setTypeface(Typeface.DEFAULT_BOLD); v.setTextColor(TINTA); v.setGravity(android.view.Gravity.CENTER); v.setBackground(g); v.setOnClickListener(f); v.setFocusable(true);
+        g.setColor(utama ? TINTA : PASIR); g.setCornerRadius(dp(19));
+        v.setText(t); v.setTextSize(17); v.setTypeface(Typeface.DEFAULT_BOLD); v.setTextColor(utama ? Color.WHITE : TINTA); v.setGravity(android.view.Gravity.CENTER); v.setBackground(g); v.setOnClickListener(f); v.setFocusable(true);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         p.topMargin = dp(14);
         layar.addView(v, p);

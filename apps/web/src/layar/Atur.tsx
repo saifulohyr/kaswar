@@ -45,7 +45,7 @@ export function Notif() {
 /** Dibuka di HP penerima notifikasi, dari QR di halaman Notif. */
 export function SambungNotif({ kunci }: { kunci: string }) {
   const buka = `intent://sambung?server=${encodeURIComponent(location.origin)}&kunci=${kunci}#Intent;scheme=kaswarnotif;package=id.my.kaswar.notif;end`;
-  return <div className="app sempit"><section className="pan"><div className="a"><Kepala judul="Kaswar Notif" /><div className="px"><img className="koin" src={gb('spiker')} alt="" /><h1 className="bs siapa">Pasang dulu, lalu sambungkan</h1><p className="s">Aplikasi ini hanya untuk Android. Yang dikirim ke Kaswar hanya nominal dan jam uang masuk.</p></div></div>
+  return <div className="app sempit"><section className="pan"><div className="a"><Kepala judul="Kaswar Notif" /><div className="px"><img className="koin" src={gb('spiker')} alt="" /><h1 className="bs siapa">Pasang dulu, lalu sambungkan</h1><p className="s">Aplikasi ini hanya untuk Android. Kalau HP bertanya, izinkan pemasangan dari browser ini. Yang dikirim ke Kaswar hanya nominal dan jam uang masuk.</p></div></div>
     <div className="kk"><a className="sk tgh" href={PASANG_NOTIF}>1. Pasang aplikasinya</a><a className="tb" href={buka}>2. Sambungkan HP ini</a></div></section></div>;
 }
 

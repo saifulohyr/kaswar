@@ -26,6 +26,7 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar google` | Memasang kunci masuk Google |
 | `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
 | `sudo kaswar doku-cara` | Memilih cara bayar yang tampil langsung di Kaswar: Alfamart, Indomaret, bank, QRIS |
+| `sudo kaswar notif` | Menandatangani dan memasang APK Kaswar Notif terbaru di `/unduh` |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
 | `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar cadangkan` | Membuat cadangan sekarang juga |
@@ -74,6 +75,19 @@ sebagai cadangan. DANA, OVO, dan ShopeePay dibayar lewat QRIS. Kartu kredit teta
 Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku cara`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
 aktifkan dulu di dashboard DOKU (Settings, Services), lalu centang juga di pengaturan Checkout Page. Perintah ini membuat 19 halaman bayar percobaan,
 jadi jangan dipakai selama akun DOKU masih ditinjau dan jumlah transaksinya dibatasi.
+
+## Aplikasi Kaswar Notif
+
+GitHub membuat APK mentahnya tiap ada perubahan di `main`. Di VPS jalankan `sudo kaswar notif`, lalu APK resminya ada di
+`https://kaswar.my.id/unduh/kaswar-notif.apk`. Ulangi perintah itu kalau aplikasinya berubah.
+
+**Kuncinya harus sama selamanya.** Kalau berganti, HP yang sudah memasang harus menghapus aplikasinya dulu. Kunci itu dibuat sekali di
+`/opt/kaswar/kunci`, dan salinannya yang dikunci `SANDI_CADANGAN` ada di `/opt/kaswar/cadangan/kunci-notif.enc`. Saat pindah VPS, taruh file itu di
+folder yang sama sebelum menjalankan `sudo kaswar notif`.
+
+Di Android 13 ke atas, izin baca notifikasi ditahan untuk aplikasi dari luar Play Store. Langkah membukanya tertulis di aplikasinya.
+Indonesia juga termasuk negara yang mewajibkan verifikasi developer Google. Sebelum dijual luas, daftarkan nama paket `id.my.kaswar.notif` dan sidik jari
+kuncinya, yang ditampilkan oleh `sudo kaswar notif`.
 
 ## Cadangan
 
