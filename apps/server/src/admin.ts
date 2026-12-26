@@ -1,7 +1,7 @@
 // Perintah untuk mencoba dan membantu pelanggan, langsung ke database. Hanya bisa dijalankan pemegang DATABASE_URL.
 import { bacaQris } from '@kaswar/inti/qris';
 import { terimaKode } from './akun.ts';
-import { cekKunci } from './aktivasi.ts';
+import { cekKunci, cobaCaraBayar } from './aktivasi.ts';
 import { db } from './db.ts';
 
 const [perintah, a = '', b = ''] = process.argv.slice(2);
@@ -17,6 +17,7 @@ else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif
 else if (perintah === 'doku') {
   const { diterima, jawaban } = await cekKunci();
   console.log(diterima ? 'Kunci DOKU diterima.' : `Kunci DOKU DITOLAK atau DOKU sedang tidak menjawab: ${jawaban}`);
+  if (diterima) for await (const c of cobaCaraBayar()) console.log(c.bisa ? `BISA   ${c.cara}` : `tidak  ${c.cara}: ${c.jawaban}`);
 } else if (perintah === 'lepas-qris' && a) { // orang lain memasang QRIS ini lebih dulu di warung yang belum bayar
   const q = bacaQris(a);
   if ('salah' in q) console.log(q.salah);
@@ -27,6 +28,6 @@ else if (perintah === 'doku') {
 } else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
 npm run admin -- habiskan 08123456789   habiskan masa gratisnya, untuk mencoba kuncinya. Nomornya boleh diganti email Google
 npm run admin -- aktifkan 08123456789   aktifkan tanpa DOKU, misalnya dibayar langsung
-npm run admin -- doku                   cek apakah kunci DOKU diterima
+npm run admin -- doku                   cek apakah kunci DOKU diterima, dan cara bayar mana yang aktif
 npm run admin -- lepas-qris ISI_QR      lepaskan QRIS dari warung lain yang belum bayar`);
 await db.end();

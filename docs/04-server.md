@@ -56,6 +56,9 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
 
+Kalau halaman bayarnya gagal dibuat, jalankan `sudo kaswar admin doku`. Yang tertulis **BISA** adalah cara bayar yang aktif di akun DOKU. Kalau tidak ada satu pun,
+aktifkan dulu dari dashboard DOKU: Settings, Services, Add Service.
+
 ## Cadangan
 
 Dibuat tiap 15 menit, dikunci sandi, dan langsung dicoba dibuka. Yang disimpan di VPS: semua dari 24 jam terakhir dan satu per hari selama 14 hari.

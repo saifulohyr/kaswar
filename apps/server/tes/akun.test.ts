@@ -13,6 +13,7 @@ palsu.post('/checkout/v1/payment', async c => {
   const isi = await c.req.text(), { order: o, payment: p } = JSON.parse(isi);
   expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), '/checkout/v1/payment', isi));
   expect(c.req.header('request-timestamp')).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+  if (o.invoice_number.startsWith('CEK')) return p.payment_method_types?.[0] === 'QRIS' ? c.json({ response: { payment: { url: 'https://doku.uji/cek' } } }) : c.json({ message: ['PLEASE USE ANOTHER PAYMENT METHOD'] }, 400);
   expect([o.amount, o.auto_redirect, p]).toEqual([105000, true, { payment_due_date: 1440 }]);
   expect(o.invoice_number).toMatch(/^[A-Za-z0-9]{1,30}$/);
   kaliBuat++;
@@ -163,6 +164,15 @@ const lapor = (order: string, status = 'SUCCESS', rahasia = 'SK-uji', klien = 'B
   return app.request('/api/doku', { method: 'POST', body: isi, headers: { ...h, signature: tandaDoku(n => h[n], '/api/doku', isi, rahasia) } });
 };
 const orderDari = (tautan: string) => tautan.slice('https://doku.uji/'.length);
+
+test('perintah admin menunjukkan cara bayar DOKU mana yang aktif, tanpa mencatat tagihan', async () => {
+  const { cobaCaraBayar } = await import('../src/aktivasi.ts');
+  const hitung = async () => (await db.query('select count(*)::int n from pembayaran')).rows[0].n, dulu = await hitung(), hasil = [];
+  for await (const c of cobaCaraBayar()) hasil.push(c);
+  expect(hasil.filter(c => c.bisa).map(c => c.cara)).toEqual(['QRIS']);
+  expect(hasil[0]!.jawaban).toContain('400');
+  expect(await hitung()).toBe(dulu);
+});
 
 test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas', async () => {
   const w = await buatWarung('Habis', 31), h = hp(w.pemilik), mulai = kaliBuat;

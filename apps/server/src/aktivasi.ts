@@ -29,6 +29,17 @@ export async function cekKunci() {
   const r = await kirim('GET', '/orders/v1/status/KSWcekkunci'), isi = (await r.text()).slice(0, 300);
   return { diterima: r.status < 500 && ![401, 403].includes(r.status) && !/invalid|signature|unauthori/i.test(isi), jawaban: `${r.status} ${isi}` };
 }
+const CARA_DOKU = ['QRIS', 'VIRTUAL_ACCOUNT_BCA', 'VIRTUAL_ACCOUNT_BANK_MANDIRI', 'VIRTUAL_ACCOUNT_BRI', 'VIRTUAL_ACCOUNT_BNI', 'VIRTUAL_ACCOUNT_BANK_PERMATA', 'VIRTUAL_ACCOUNT_BANK_CIMB',
+  'VIRTUAL_ACCOUNT_BANK_DANAMON', 'VIRTUAL_ACCOUNT_BANK_SYARIAH_MANDIRI', 'VIRTUAL_ACCOUNT_BTN', 'VIRTUAL_ACCOUNT_BNC', 'VIRTUAL_ACCOUNT_DOKU', 'ONLINE_TO_OFFLINE_ALFA', 'ONLINE_TO_OFFLINE_INDOMARET',
+  'EMONEY_DANA', 'EMONEY_SHOPEEPAY', 'EMONEY_SHOPEE_PAY', 'CREDIT_CARD'];
+/** Mencoba membuat halaman bayar untuk tiap cara, untuk tahu mana yang aktif di akun DOKU. Tidak dicatat dan lewat sendiri dalam 5 menit. */
+export async function* cobaCaraBayar() {
+  for (const cara of [null, ...CARA_DOKU]) {
+    const r = await kirim('POST', '/checkout/v1/payment', { order: { amount: HARGA_AKTIVASI, invoice_number: 'CEK' + randomBytes(9).toString('hex') }, payment: { payment_due_date: 5, ...(cara && { payment_method_types: [cara] }) } });
+    const isi = await r.text();
+    yield { cara: cara ?? 'SEMUA (yang dipakai Kaswar)', bisa: r.ok && isi.includes('"url"'), jawaban: `${r.status} ${isi.slice(0, 200)}` };
+  }
+}
 async function doku(method: string, path: string, data?: unknown): Promise<Jawaban> {
   terpasang();
   try {
