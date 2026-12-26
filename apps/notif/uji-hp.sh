@@ -22,8 +22,7 @@ adb shell am start -W -n $P/.Utama
 tampil 'Izinkan setelan terbatas'
 layar belum
 adb shell cmd notification allow_listener $P/$P.Pendengar
-adb shell am start -W -n $P/.Utama -f 0x14008000
-tampil 'Sudah diizinkan'
+tampil 'Sudah diizinkan' # aplikasinya tidak dibuka ulang, layarnya harus berubah sendiri
 layar sudah
 adb shell dumpsys notification | grep "$P/$P.Pendengar" >/dev/null
 if adb logcat -d | grep -A8 'FATAL EXCEPTION'; then exit 1; fi

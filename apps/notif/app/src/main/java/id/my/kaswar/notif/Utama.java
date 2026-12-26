@@ -4,12 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
+import android.database.ContentObserver;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.CheckBox;
@@ -28,6 +31,8 @@ public final class Utama extends Activity {
     private static final int TINTA = Color.rgb(27, 13, 12), REDUP = Color.rgb(107, 88, 84), PASIR = Color.rgb(246, 242, 239);
     private Simpan simpan;
     private LinearLayout layar;
+    /** Android kadang baru mencatat izinnya setelah layar ini terbuka lagi, jadi ditunggu, bukan dicek sekali. */
+    private final ContentObserver izin = new ContentObserver(new Handler(Looper.getMainLooper())) { @Override public void onChange(boolean sendiri) { gambar(); } };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -41,7 +46,8 @@ public final class Utama extends Activity {
         if (b == null) terima(getIntent());
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); terima(i); }
-    @Override protected void onResume() { super.onResume(); if (simpan.tersambung()) { Pengirim.pasang(this); Pengirim.kirimSekarang(this); } gambar(); }
+    @Override protected void onResume() { super.onResume(); getContentResolver().registerContentObserver(Settings.Secure.getUriFor("enabled_notification_listeners"), false, izin); if (simpan.tersambung()) { Pengirim.pasang(this); Pengirim.kirimSekarang(this); } gambar(); }
+    @Override protected void onPause() { getContentResolver().unregisterContentObserver(izin); super.onPause(); }
 
     /** Tautan dari halaman Kaswar. Alamat servernya diperlihatkan dulu, supaya tautan palsu ketahuan. */
     private void terima(Intent i) {
