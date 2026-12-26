@@ -11,18 +11,18 @@ export const useWarung = () => useQuery({ queryKey: ['warung'], queryFn: () => a
 const useOrang = () => useQuery({ queryKey: ['orang'], queryFn: () => api<Orang[]>('GET', '/orang') });
 export const keluar = async () => { await api('POST', '/keluar'); klien.clear(); location.assign(import.meta.env.BASE_URL); };
 
-const Baris = ({ i, t, k, ke }: { i: keyof typeof IKON; t: string; k: string; ke: string }) => (
-  <button className="r" onClick={() => pindah(ke)}><span className="bl"><Ikon n={i} /></span><div><b>{t}</b>{k}</div><Ikon n="caret-right" /></button>
+const Baris = ({ i, t, k, ke }: { i: keyof typeof IKON; t: string; k?: string; ke: string }) => (
+  <button className="bm" onClick={() => pindah(ke)}><Ikon n={i} /><span>{t}</span>{k && <small>{k}</small>}<Ikon n="caret-right" /></button>
 );
 
 export function Menu() {
   const s = useStatus().data!, pemilik = s.peran === 'pemilik', [yakin, setYakin] = useState(false), [jalan, kerja] = useKerja();
   return <section className="pan"><div className="a"><Kepala judul="Menu" /><div className="px">
     <button className="r" disabled={jalan} onClick={() => kerja(async () => { await api('POST', '/ganti-orang'); await segarkanStatus(); })}><span className="av kcl">{inisial(s.orang!)}</span><div><b>{s.orang}</b>{pemilik ? 'Pemilik' : 'Kasir'}, ketuk untuk ganti orang</div></button>
-    {pemilik && <Baris i="users" t="Kasir yang jaga" k="Tambah kasir, ganti PIN, sambungkan HP" ke="/menu/kasir" />}
-    <Baris i="receipt" t="Riwayat transaksi" k="Struk dan pembatalan" ke="/riwayat" /><Baris i="wallet" t="Shift dan setoran" k="Hitung uang di laci" ke="/shift" /><Baris i="shopping-cart" t="Daftar belanja" k="Barang habis dan menipis" ke="/stok/belanja" /><Baris i="printer" t="Struk dan printer" k="WhatsApp atau printer 58 mm" ke="/menu/printer" />
-    {pemilik && <><Baris i="chart-bar" t="Laporan" k="Omzet, laba, terlaris" ke="/laporan" /><Baris i="qr-code" t="QRIS warung" k={s.qris ? 'Terpasang' : 'Belum dipasang'} ke="/menu/qris" /><Baris i="bell" t="Notifikasi uang masuk" k={s.notif ? 'Aktif' : 'Mati'} ke="/menu/notif" /><Baris i="storefront" t="Data warung" k={s.warung} ke="/menu/warung" /><Baris i="seal-check" t="Aktivasi" k="Rp105.000 seumur hidup" ke="/menu/aktivasi" /></>}
-    <Baris i="question" t="Bantuan" k="Yang sering ditanya" ke="/menu/bantuan" />
+    <div className="grup">{pemilik && <Baris i="chart-bar" t="Laporan" ke="/laporan" />}<Baris i="receipt" t="Riwayat transaksi" ke="/riwayat" /><Baris i="wallet" t="Shift dan setoran" ke="/shift" /><Baris i="shopping-cart" t="Daftar belanja" ke="/stok/belanja" /></div>
+    <div className="grup">{pemilik && <><Baris i="users" t="Kasir yang jaga" ke="/menu/kasir" /><Baris i="storefront" t="Data warung" k={s.warung} ke="/menu/warung" /><Baris i="qr-code" t="QRIS warung" k={s.qris ? 'Terpasang' : 'Belum dipasang'} ke="/menu/qris" /><Baris i="bell" t="Notifikasi uang masuk" k={s.notif ? 'Aktif' : 'Mati'} ke="/menu/notif" /></>}<Baris i="printer" t="Struk dan printer" ke="/menu/printer" /></div>
+    <div className="grup">{pemilik && <Baris i="seal-check" t="Aktivasi" k="Rp105.000 seumur hidup" ke="/menu/aktivasi" />}<Baris i="question" t="Bantuan" ke="/menu/bantuan" /></div>
+    <div className="jr" />
     <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk keluar' : 'Keluar dari HP ini'} mati={jalan} tekan={() => (yakin ? kerja(keluar) : setYakin(true))} />
   </div></div></section>;
 }

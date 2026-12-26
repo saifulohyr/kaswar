@@ -9,7 +9,7 @@ export default defineConfig({
     registerType: 'autoUpdate',
     manifest: {
       name: 'Kaswar, kasir warung', short_name: 'Kaswar', lang: 'id', start_url: '/app/', scope: '/app/', display: 'standalone',
-      background_color: '#ff5147', theme_color: '#ff5147',
+      background_color: '#bd1218', theme_color: '#bd1218',
       icons: [
         { src: 'ikon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'ikon-512.png', sizes: '512x512', type: 'image/png' },
         { src: 'ikon-penuh-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

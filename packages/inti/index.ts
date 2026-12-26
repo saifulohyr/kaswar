@@ -9,6 +9,10 @@ export const total = (isi: Baris[]) => isi.reduce((n, b) => n + nilai(b), 0);
 export const angka = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 3 });
 export const rupiah = (n: number) => (n < 0 ? '-Rp' : 'Rp') + angka(Math.abs(n));
 
+const PECAHAN = [100_000, 50_000, 20_000, 10_000, 5_000, 2_000, 1_000, 500, 200, 100];
+/** Lembar dan keping paling sedikit untuk satu jumlah uang. Sisa di bawah Rp100 tidak ada uangnya. */
+export const pecahan = (n: number) => PECAHAN.flatMap(uang => { const jumlah = Math.floor(n / uang); n -= jumlah * uang; return jumlah > 0 ? [{ uang, jumlah }] : []; });
+
 /** Seperti crypto.randomUUID, tapi juga jalan di alamat http biasa (mencoba dari HP lewat WiFi). */
 export const idBaru = () => {
   const b = crypto.getRandomValues(new Uint8Array(16));

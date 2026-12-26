@@ -172,6 +172,14 @@ test('laporan: omzet, laba, terlaris, dan jam setempat', async () => {
   }
 });
 
+test('pembanding hari ini berhenti di jam yang sama kemarin', async () => {
+  const w = await buatWarung(), b = await barang(w), pada = async (lalu: string, n: number) => { const j = jual(b, n); await lancar(w.kasir, 'POST', '/api/transaksi', j); await db.query('update transaksi set waktu = now() - $2::interval where warung_id = $3 and id = $1', [j.id, lalu, w.id]); };
+  await pada('24 hours 1 minute', 1); await pada('23 hours 55 minutes', 2);
+  // Zona yang sekarang sudah lewat jam 01.00, supaya satu menit sebelumnya tetap hari yang sama.
+  const zona = ['Asia/Jakarta', 'Asia/Jayapura'].find(z => Number(new Date().toLocaleTimeString('en-GB', { timeZone: z }).slice(0, 2)) >= 1)!;
+  expect(await lancar(w.pemilik, 'GET', `/api/laporan?rentang=hari&zona=${zona}`)).toMatchObject({ dulu_omzet: 5000, dulu_masuk: 5000 });
+});
+
 test('laporan satu tanggal: hanya hari itu, dari 00.00 sampai 23.59 jam setempat', async () => {
   const w = await buatWarung(), b = await barang(w), o = await orangBaru(w, 'Pak Rahmat');
   const pada = async (waktu: string, n: number) => { const j = jual(b, n); await lancar(w.kasir, 'POST', '/api/transaksi', j); await db.query('update transaksi set waktu = $2 where warung_id = $3 and id = $1', [j.id, waktu, w.id]); };
@@ -184,6 +192,11 @@ test('laporan satu tanggal: hanya hari itu, dari 00.00 sampai 23.59 jam setempat
   expect(l.grafik.map((g: { jumlah: number }) => g.jumlah)).toEqual([2 * harga, 0, 0, 0, 0, 0, 0, 4 * harga]);
   expect((await buka('rentang=minggu&tanggal=2026-03-10')).grafik.at(-2)).toEqual({ label: 'Sen', jumlah: harga });
   expect((await buka('rentang=hari&tanggal=2026-03-12')).transaksi).toBe(0);
+  // Pembanding: hari lewat dibandingkan dengan sehari penuh sebelumnya.
+  expect(l).toMatchObject({ dulu_omzet: harga, dulu_masuk: harga });
+  expect(await buka('rentang=hari&tanggal=2026-03-11')).toMatchObject({ dulu_omzet: 6 * harga, dulu_masuk: 6 * harga + 1000 });
+  expect(await buka('rentang=minggu&tanggal=2026-03-17')).toMatchObject({ dulu_omzet: 7 * harga });
+  expect(await buka('rentang=bulan&tanggal=2026-04-10')).toMatchObject({ dulu_omzet: 7 * harga });
   expect((await minta(w.pemilik, 'GET', '/api/laporan?tanggal=2026-02-30')).status).toBe(400);
   expect((await minta(w.kasir, 'GET', '/api/laporan?tanggal=2026-03-10')).status).toBe(403);
 });

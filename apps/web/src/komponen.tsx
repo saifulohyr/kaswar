@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { angka, bacaJumlah, kodeBaku, rupiah } from '@kaswar/inti';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { angka, bacaJumlah, kodeBaku, pecahan, rupiah } from '@kaswar/inti';
 import type { Barang } from '@kaswar/inti/skema';
 import { encode } from 'uqr';
 import { useGambar } from './gambar.ts';
@@ -52,14 +52,19 @@ export const jam = (w: string) => {
   const d = new Date(w), j = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   return d.toDateString() === new Date().toDateString() ? j : `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}, ${j}`;
 };
+const WARNA_UANG: Record<number, string> = { 100_000: '#d9443f', 50_000: '#3f74b8', 20_000: '#3f9a5b', 10_000: '#7d5aa6', 5_000: '#b57a3c', 2_000: '#8c8f94', 1_000: '#a3a84a' };
+/** Gambar kecil berwarna seperti uang aslinya. Rp500 ke bawah berupa keping. */
+export const rupaUang = (uang: number) => ({ className: uang < 1000 ? 'lbr kpg' : 'lbr', style: { '--u': WARNA_UANG[uang] ?? '#9a9a96' } as CSSProperties });
+export const Pecahan = ({ n }: { n: number }) => <div className="lm">{pecahan(n).map(({ uang, jumlah }) => <span key={uang} {...rupaUang(uang)}>{jumlah} {uang < 1000 ? `keping ${uang}` : `lembar ${uang / 1000}rb`}</span>)}</div>;
+
 /** Kotak uang yang memberi titik sendiri saat diketik. */
 export const IsiUang = ({ label, n, ubah, contoh = 'Rp' }: { label: string; n: number | undefined; ubah: (n: number | undefined) => void; contoh?: string }) => (
   <label>{label}<input inputMode="numeric" value={n === undefined ? '' : angka(n)} placeholder={contoh} onChange={e => { const s = e.target.value.replace(/\D/g, '').slice(0, 8); ubah(s ? Number(s) : undefined); }} /></label>
 );
 export const Keterangan = ({ children }: { children: ReactNode }) => <p className="sr">{children}</p>;
 
-export const Cari = ({ isi, ubah, scan }: { isi: string; ubah: (s: string) => void; scan: string }) => (
-  <div className="cr"><Ikon n="magnifying-glass" /><input value={isi} onChange={e => ubah(e.target.value)} placeholder="Cari barang" aria-label="Cari barang" enterKeyHint="search" />
+export const Cari = ({ isi, ubah, scan, contoh = 'Cari barang' }: { isi: string; ubah: (s: string) => void; scan: string; contoh?: string }) => (
+  <div className="cr"><Ikon n="magnifying-glass" /><input value={isi} onChange={e => ubah(e.target.value)} placeholder={contoh} aria-label="Cari barang" enterKeyHint="search" />
     <button onClick={() => pindah(scan)} aria-label="Scan barcode"><Ikon n="barcode" /></button></div>
 );
 export const cocok = (b: Barang, cari: string) => cari.toLowerCase().trim().split(/\s+/).every(k => b.nama.toLowerCase().includes(k)) || b.kode === cari.trim();

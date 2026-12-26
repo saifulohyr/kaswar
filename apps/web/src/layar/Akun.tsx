@@ -52,8 +52,8 @@ export const TombolGoogle = ({ t = 'Lanjut dengan Google', mati, tekan }: { t?: 
 
 function Selamat({ cara }: { cara: Cara }) {
   const [jalan, kerja] = useKerja();
-  return <main className="ms slm"><img className="lgo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Kaswar" /><img src={gb('gas')} alt="" />
-    <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp105.000, sekali bayar seumur hidup.</p>
+  return <main className="ms slm"><img className="lgo" src={`${import.meta.env.BASE_URL}logo-putih.svg`} alt="Kaswar" />
+    <h1>Gratis 30 hari, semua fitur kebuka</h1><p>Lalu cuma Rp105.000, sekali bayar seumur hidup.</p><img src={gb('gas')} alt="" />
     {cara.google ? <><TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />{cara.wa && <Tombol jenis="sk pol" t="Pakai WhatsApp" mati={jalan} tekan={() => kerja(mulai)} />}</>
       : <><Tombol t="Daftarkan warung" mati={jalan} tekan={() => kerja(mulai)} /><Tombol jenis="sk pol" t="Sudah punya akun" mati={jalan} tekan={() => kerja(mulai)} /></>}</main>;
 }
@@ -140,4 +140,4 @@ function LupaPin({ tutup }: { tutup: () => void }) {
     <div className="kk">{data?.cara.google && <TombolGoogle mati={jalan} tekan={() => kerja(keGoogle)} />}{data && (data.cara.wa || !data.cara.google) && <Tombol jenis={data.cara.google ? 'sk' : 'tb'} t={data.cara.google ? 'Pakai WhatsApp' : 'Lanjut'} mati={jalan} tekan={() => kerja(mulai)} />}</div></section></Halaman>;
 }
 
-export const Pesan = ({ judul, children }: { judul: string; children?: ReactNode }) => <main className="ms tengah"><img src={gb('gas')} alt="" /><h1>{judul}</h1>{children}</main>;
+export const Pesan = ({ judul, children }: { judul: string; children?: ReactNode }) => <main className="ms tengah"><h1>{judul}</h1><img src={gb('gas')} alt="" />{children}</main>;

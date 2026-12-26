@@ -67,12 +67,12 @@ test('kiloan diketik, dan harga yang baru diubah pemilik ketahuan', async ({ pag
   await page.getByLabel('Jumlah Beras').fill('1,5');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Bayar', exact: true }).last().click();
-  await expect(page.locator('.biru .baca')).toHaveText('Rp21.000');
+  await expect(page.locator('.atas .baca')).toHaveText('Rp21.000');
   await page.getByRole('button', { name: '100rb' }).click();
   await db.query(`update barang set harga = 15000 where warung_id = $1 and nama = 'Beras'`, [w.id]);
   await page.getByRole('button', { name: 'Selesai' }).click();
   await expect(page.getByText('Harganya baru saja diubah')).toBeVisible();
-  await expect(page.locator('.biru .baca')).toHaveText('Rp22.500');
+  await expect(page.locator('.atas .baca')).toHaveText('Rp22.500');
   await page.getByRole('button', { name: 'Selesai' }).click();
   await expect(page.locator('.ms .baca')).toHaveText('Rp77.500');
   expect(await stok(w, 'Beras')).toBe(30.5);

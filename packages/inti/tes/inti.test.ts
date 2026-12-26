@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { angka, bacaJumlah, barcodeSah, idBaru, nilai, rupiah, total } from '../index.ts';
+import { angka, bacaJumlah, barcodeSah, idBaru, nilai, pecahan, rupiah, total } from '../index.ts';
 import { struk, strukPrinter } from '../struk.ts';
 import { jual, orangBaru } from '../skema.ts';
 
@@ -38,4 +38,11 @@ test('struk muat di kertas 58 mm', () => {
   expect(baris).toContain('Total                Rp1.234.567');
   expect(baris).toContain('  1,25 x 987.654       1.234.568');
   expect([...strukPrinter(['Kopi é'])]).toEqual([27, 64, ...new TextEncoder().encode('Kopi e\n\n\n\n')]);
+});
+
+test('kembalian dipecah jadi lembar dan keping paling sedikit', () => {
+  expect(pecahan(12_000)).toEqual([{ uang: 10_000, jumlah: 1 }, { uang: 2_000, jumlah: 1 }]);
+  expect(pecahan(4_650)).toEqual([{ uang: 2_000, jumlah: 2 }, { uang: 500, jumlah: 1 }, { uang: 100, jumlah: 1 }]);
+  expect(pecahan(0)).toEqual([]);
+  for (let n = 0; n <= 200_000; n += 100) expect(pecahan(n).reduce((a, p) => a + p.uang * p.jumlah, 0)).toBe(n);
 });

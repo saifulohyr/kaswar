@@ -133,24 +133,24 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
   await page.getByRole('button', { name: 'Struk' }).click();
   expect(decodeURIComponent((await page.getByRole('link', { name: /Kirim struk/ }).getAttribute('href'))!)).toContain('Kembalian                Rp6.500');
   await page.goto('/app/beranda');
-  await expect(page.locator('.biru .baca')).toHaveText('Rp3.500');
+  await expect(page.locator('.pan').first().locator('.atas .baca')).toHaveText('Rp3.500');
   // Penjualan kemarin dan dua minggu lalu dibuka dari Beranda.
   const tanggal = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   for (const [n, total] of [[1, 7000], [14, 25000]] as const) await db.query(`insert into transaksi (id, warung_id, shift_id, kasir_id, waktu, cara, status, total) select $1, w.warung_id, w.id, w.kasir_id, $3::timestamptz, 'qris', 'selesai', $4 from shift w where w.warung_id = $2 limit 1`, [randomUUID(), w.id, tanggal(n) + 'T10:00:00+07:00', total]);
-  await page.locator('.tgl button').nth(5).click();
-  await expect(page.locator('.biru .baca')).toHaveText('Rp7.000');
+  await page.getByLabel('Pilih tanggal').fill(tanggal(1));
+  await expect(page.locator('.pan').first().locator('.atas .baca')).toHaveText('Rp7.000');
   await expect(page.getByRole('heading', { name: 'Barusan' })).toHaveCount(0);
   await muat(page);
-  await page.getByLabel('Tanggal lain').fill(tanggal(14));
-  await expect(page.locator('.biru .baca')).toHaveText('Rp25.000');
-  await expect(page.locator('.tgl .on b')).toHaveText(String(Number(tanggal(14).slice(8))));
+  await page.getByLabel('Pilih tanggal').fill(tanggal(14));
+  await expect(page.locator('.pan').first().locator('.atas .baca')).toHaveText('Rp25.000');
+  await expect(page.locator('.kc')).toContainText(`${Number(tanggal(14).slice(8))} `);
   await db.query('delete from transaksi where warung_id = $1 and total in (7000, 25000)', [w.id]); // supaya tidak ikut terhitung di Bulan ini
   await page.getByRole('button', { name: 'Kembali ke hari ini' }).click();
-  await expect(page.locator('.biru .baca')).toHaveText('Rp3.500');
-  await page.locator('.mn').getByRole('button', { name: 'Laporan' }).click();
+  await expect(page.locator('.pan').first().locator('.atas .baca')).toHaveText('Rp3.500');
+  await page.goto('/app/laporan');
   await expect(page.getByRole('button', { name: /, Rp3\.500$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Bulan ini' }).click();
-  await expect(page.getByText('dari 1 transaksi')).toBeVisible();
+  await expect(page.locator('.lbx')).toContainText('Transaksi1');
   for (const p of ['laporan', 'laporan/setoran', 'riwayat', 'menu', 'menu/printer', 'menu/bantuan', 'menu/notif', 'menu/warung', 'menu/aktivasi', 'kasbon', 'beranda']) {
     await page.goto('/app/' + p);
     await expect(page.locator('.pan h1').first()).toBeVisible();

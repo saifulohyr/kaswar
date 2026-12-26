@@ -5,7 +5,8 @@ import { angka, idBaru, rupiah } from '@kaswar/inti';
 import type { CatatanKasbon, Pengutang } from '@kaswar/inti/skema';
 import { api, segarkan, useKasbon, useShift, useStatus } from '../api.ts';
 import { pindah } from '../gerak.ts';
-import { Argo, Ikon, IsiUang, jam, kabari, Kepala, Keterangan, Tombol, useKerja } from '../komponen.tsx';
+import { Argo, Ikon, IsiUang, jam, kabari, Kepala, Keterangan, rupaUang, Tombol, useKerja } from '../komponen.tsx';
+import { inisial } from './Akun.tsx';
 import { BukaShift } from './Uang.tsx';
 
 const hariIni = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
@@ -20,7 +21,7 @@ export function Kasbon() {
   const { data, error } = useKasbon(), utang = data?.filter(o => o.utang > 0) ?? [];
   return <section className="pan"><div className="a"><Kepala judul="Kasbon" /><div className="px">
     <div className="s">{utang.length ? `Belum dibayar ${utang.length} orang` : 'Tidak ada utang'}</div><div className="bs jrk"><Argo n={utang.reduce((n, o) => n + o.utang, 0)} /></div>
-    {data?.map(o => <button className="r" key={o.id} onClick={() => pindah(`/kasbon/${o.id}`)}><span className="bl"><Ikon n="user" /></span><div><b>{o.nama}</b><Janji o={o} /></div><strong>{angka(o.utang)}</strong></button>)}
+    {data?.map(o => <button className="r" key={o.id} onClick={() => pindah(`/kasbon/${o.id}`)}><span className="bl hrf">{inisial(o.nama)}</span><div><b>{o.nama}</b><Janji o={o} /></div><strong>{angka(o.utang)}</strong></button>)}
     {!data?.length && <Keterangan>{error ? error.message : data ? 'Belum ada yang ngutang. Kasbon juga bisa dicatat saat membayar belanja.' : 'Memuat'}</Keterangan>}
   </div></div><div className="kk"><Tombol t="Catat kasbon" tekan={() => pindah('/kasbon/baru')} /></div></section>;
 }
@@ -50,14 +51,16 @@ export function OrangBaru({ dariBayar, tutup, jadi }: { dariBayar?: boolean; tut
 const useOrang = (id: string) => { const { data } = useKasbon(); return data && (data.find(o => o.id === id) ?? null); };
 const RUPA = { belanja: ['notebook', 'Belanja', '+', ''], batal: ['notebook', 'Belanja dibatalkan', '', 'coret'], utang: ['notebook', 'Utang', '+', ''], bayar: ['money', 'Bayar', '-', 'hj'] } as const;
 
+export const pesanKasbon = (o: Pengutang, warung: string) => `Halo ${o.nama}, ini dari ${warung}. Mau mengingatkan kasbonnya ${rupiah(o.utang)}${o.janji ? `, janjinya tanggal ${new Date(o.janji + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}` : ''}. Terima kasih.`;
+export const waKasbon = (o: Pengutang, warung: string) => `https://wa.me/${o.wa}?text=${encodeURIComponent(pesanKasbon(o, warung))}`;
+
 export function Orang({ id }: { id: string }) {
   const o = useOrang(id), warung = useStatus().data!.warung, { data, error } = useQuery({ queryKey: ['kasbon', id], queryFn: () => api<CatatanKasbon[]>('GET', `/kasbon/${id}`) });
   if (!o) return o === null ? <Redirect to="/kasbon" replace /> : <section className="pan" />;
-  const pesan = `Halo ${o.nama}, ini dari ${warung}. Mau mengingatkan kasbonnya ${rupiah(o.utang)}${o.janji ? `, janjinya tanggal ${new Date(o.janji + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}` : ''}. Terima kasih.`;
   return <section className="pan"><div className="a"><Kepala judul={o.nama} balik="/kasbon"><button className="kecil" onClick={() => pindah(`/kasbon/${id}/ubah`)}>Ubah</button></Kepala><div className="px">
     <div className="s"><Janji o={o} /></div><div className="bs jrk"><Argo n={o.utang} /></div>
-    {o.utang > 0 && (o.wa ? <a className="r" target="_blank" rel="noreferrer" href={`https://wa.me/${o.wa}?text=${encodeURIComponent(pesan)}`}><span className="bl"><Ikon n="whatsapp-logo" /></span><div><b>Ingatkan lewat WhatsApp</b>{o.wa.replace(/^62/, '0')}</div><Ikon n="caret-right" /></a>
-      : <button className="r" onClick={() => pindah(`/kasbon/${id}/ubah`)}><span className="bl"><Ikon n="whatsapp-logo" /></span><div><b>Isi nomor WhatsApp</b>Supaya bisa diingatkan</div><Ikon n="caret-right" /></button>)}
+    {o.utang > 0 && (o.wa ? <div className="dlm pesan"><div className="bbl">{pesanKasbon(o, warung)}</div><a className="bt" target="_blank" rel="noreferrer" href={waKasbon(o, warung)}><Ikon n="whatsapp-logo" />Ingatkan lewat WhatsApp</a></div>
+      : <div className="dlm pesan"><p>Isi nomor WhatsApp-nya supaya {o.nama} bisa diingatkan dari sini.</p><button className="bt" onClick={() => pindah(`/kasbon/${id}/ubah`)}><Ikon n="whatsapp-logo" />Isi nomor WhatsApp</button></div>)}
     <h2 className="jd">Catatan</h2>{data?.map(c => { const [i, t, tanda, k] = RUPA[c.jenis], dalam = <><span className="bl"><Ikon n={i} /></span><div><b>{t}</b>{jam(c.waktu)}, {c.kasir}</div><strong className={k}>{tanda}{angka(c.jumlah)}</strong></>; return <div className="r" key={c.id}>{dalam}</div>; })}
     {!data?.length && <Keterangan>{error ? error.message : data ? 'Belum ada catatan.' : 'Memuat'}</Keterangan>}
   </div></div><div className="kk"><Tombol t="Terima bayaran" mati={o.utang <= 0} tekan={() => pindah(`/kasbon/${id}/bayar`)} /></div></section>;
@@ -81,9 +84,9 @@ export function BayarKasbon({ id }: { id: string }) {
   const simpan = (e: FormEvent) => { e.preventDefault(); if (jumlah && !lebih) void kerja(async () => { await api('POST', `/kasbon/${id}/bayar`, { id: catat, jumlah, cara }); await segarkan(); kabari(`Bayaran ${rupiah(jumlah)} dicatat`); pindah(`/kasbon/${id}`); }); };
   return <form className="pan" onSubmit={simpan} autoComplete="off"><div className="a"><Kepala judul="Terima bayaran" balik={`/kasbon/${id}`} /><div className="px">
     <div className="s">Kasbon {o.nama}</div><div className="bs jrk">{rupiah(o.utang)}</div>
-    <div className="sg pol2">{(['tunai', 'qris'] as const).map(c => <button type="button" key={c} className={c === cara ? 'on' : ''} aria-pressed={c === cara} onClick={() => setCara(c)}>{c === 'tunai' ? 'Tunai' : 'QRIS atau transfer'}</button>)}</div>
+    <div className="sg">{(['tunai', 'qris'] as const).map(c => <button type="button" key={c} className={c === cara ? 'on' : ''} aria-pressed={c === cara} onClick={() => setCara(c)}>{c === 'tunai' ? 'Tunai' : 'QRIS atau transfer'}</button>)}</div>
     <div className="fm"><IsiUang label="Dibayar sekarang" n={jumlah} ubah={setJumlah} contoh="Boleh sebagian" /></div>
-    <div className="uu">{[50_000, 100_000].filter(x => x < o.utang).map(x => <button type="button" key={x} onClick={() => setJumlah(x)}>{x / 1000}rb</button>)}<button type="button" className="lr" onClick={() => setJumlah(o.utang)}>Lunas</button></div>
+    <div className="uu">{[50_000, 100_000].filter(x => x < o.utang).map(x => <button type="button" key={x} {...rupaUang(x)} onClick={() => setJumlah(x)}>{x / 1000}rb</button>)}<button type="button" onClick={() => setJumlah(o.utang)}>Lunas</button></div>
     <div className="kot"><div className="br"><span>{lebih ? 'Lebih dari kasbonnya' : 'Sisa kasbon'}</span><b className={lebih ? 'mr' : ''}>{rupiah(Math.abs(o.utang - (jumlah ?? 0)))}</b></div></div>
   </div></div><div className="kk"><Tombol t="Simpan" mati={!jumlah || lebih || jalan} /></div></form>;
 }

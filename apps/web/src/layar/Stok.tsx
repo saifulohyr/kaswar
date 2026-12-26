@@ -7,15 +7,21 @@ import { Cari, cocok, Gambar, Ikon, Kepala, Keterangan, Qr, tanda, Tombol, useAl
 
 const urutan = (b: Barang) => (b.stok <= 0 ? 0 : tanda(b) ? 1 : 2);
 
+const sebut = (l: Barang[]) => (l.length < 3 ? l.map(b => b.nama).join(' dan ') : `${l[0]!.nama}, ${l[1]!.nama}, dan ${l.length - 2} barang lain`);
+/** Kalimat tentang barang yang habis dan menipis, atau kosong kalau semuanya cukup. */
+export function kurang(data: Barang[]) {
+  const l = data.filter(tanda), habis = l.filter(b => b.stok <= 0), tipis = l.filter(b => b.stok > 0);
+  return l.length ? <>{habis.length > 0 && <><b>{sebut(habis)}</b> habis. </>}{tipis.length > 0 && <><b>{sebut(tipis)}</b> menipis.</>}</> : null;
+}
+
 export function Stok() {
   const { data = [] } = useBarang(), [cari, setCari] = useState('');
   useAlatScan(kode => { setCari(''); const b = data.find(b => b.kode === kode); pindah(b ? `/stok/${b.id}` : `/stok/baru?kode=${encodeURIComponent(kode)}`); });
-  const tampil = data.filter(b => cocok(b, cari)).sort((a, b) => urutan(a) - urutan(b)), tipis = data.filter(tanda).length;
+  const tampil = data.filter(b => cocok(b, cari)).sort((a, b) => urutan(a) - urutan(b)), perlu = kurang(data);
   return <section className="pan">
-    <div className="a"><Kepala judul="Stok"><span className="s">{data.length} barang</span></Kepala>
-      <div className="px"><Cari isi={cari} ubah={setCari} scan="/stok/scan" /><div className="jr" />
-        {tipis > 0 && !cari && <button className="r" onClick={() => pindah('/stok/belanja')}><span className="bl"><Ikon n="shopping-cart" /></span><div><b>Daftar belanja</b>{tipis} barang habis atau menipis</div><Ikon n="caret-right" /></button>}
-        {data.some(b => berlabel(b) || !b.kode) && !cari && <button className="r" onClick={() => pindah('/stok/label')}><span className="bl"><Ikon n="qr-code" /></span><div><b>Label QR</b>Untuk barang tanpa barcode</div><Ikon n="caret-right" /></button>}
+    <div className="a"><Kepala judul="Stok">{data.some(b => berlabel(b) || !b.kode) && <button className="kc pu" onClick={() => pindah('/stok/label')}><Ikon n="qr-code" />Label QR</button>}</Kepala>
+      <div className="px"><Cari isi={cari} ubah={setCari} scan="/stok/scan" contoh={data.length ? `Cari dari ${data.length} barang` : undefined} />
+        {perlu && !cari && <div className="dlm blj"><p>{perlu}</p><button className="bt" onClick={() => pindah('/stok/belanja')}><Ikon n="shopping-cart" />Daftar belanja</button></div>}
         {tampil.map(b => <button className="r" key={b.id} onClick={() => pindah(`/stok/${b.id}`)}><Gambar b={b} /><div><b>{b.nama}</b>Jual {rupiah(b.harga)}</div><strong>{angka(b.stok)} {b.satuan}{tanda(b) && <small className="mr">{tanda(b)}</small>}</strong></button>)}
         {!tampil.length && <Keterangan>{data.length ? `Tidak ada barang bernama "${cari}".` : 'Belum ada barang. Mulai dengan scan barcode-nya.'}</Keterangan>}
       </div></div>

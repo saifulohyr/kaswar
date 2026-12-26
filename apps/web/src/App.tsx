@@ -16,34 +16,42 @@ import { DetailTransaksi, Riwayat } from './layar/Riwayat.tsx';
 import { Scan } from './layar/Scan.tsx';
 import { Belanja, Label, Stok } from './layar/Stok.tsx';
 import { Beranda, BukaShift, KasKeluar, Laporan, LayarShift, Setoran } from './layar/Uang.tsx';
+import { pasangSuasana } from './suasana.ts';
 
 const mq = matchMedia('(min-width:1000px)');
 const useLebar = () => useSyncExternalStore(f => { mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, () => mq.matches);
 
-const TAB = [['/beranda', 'Beranda', 'house'], ['/kasbon', 'Kasbon', 'notebook'], ['/jual', 'Jual', 'plus'], ['/stok', 'Stok', 'package'], ['/menu', 'Menu', 'list']] as const;
-function Navigasi() {
+const TAB = [['/beranda', 'Beranda', 'house'], ['/kasbon', 'Kasbon', 'notebook'], ['/jual', 'Jual', 'basket'], ['/stok', 'Stok', 'package'], ['/menu', 'Menu', 'list']] as const;
+/** Di HP Jual ada di tengah, dekat jempol. Di laptop tepat di bawah Beranda. */
+const TAB_LAPTOP = [TAB[0], TAB[2], TAB[1], TAB[3], TAB[4]];
+function Navigasi({ lebar }: { lebar?: boolean }) {
   const [di] = useLocation(), kini = TAB.find(([ke]) => di.startsWith(ke))?.[0] ?? '/beranda';
-  return <nav className="nv">{TAB.map(([ke, t, i]) => { const on = ke === kini; return <button key={ke} className={(ke === '/jual' ? 'jl' : '') + (on ? ' on' : '')} aria-current={on ? 'page' : undefined} onClick={() => pindah(ke)}><i><Ikon n={i === 'plus' ? i : on ? `${i}-fill` : i} /></i>{t}</button>; })}</nav>;
+  return <nav className="nv">{lebar && <Logo />}{(lebar ? TAB_LAPTOP : TAB).map(([ke, t, i]) => { const on = ke === kini; return <button key={ke} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => pindah(ke)}><Ikon n={on ? `${i}-fill` : i} />{t}</button>; })}</nav>;
 }
 
+const Logo = () => <img className="lgo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Kaswar" />;
+
 /** HP menampilkan satu layar, laptop dua: daftar di kiri dan rinciannya di kanan. */
-function Dua({ kiri, kanan, isi }: { kiri: ReactNode; kanan?: ReactNode; isi?: ReactNode }) {
+function Dua({ kiri, kanan, isi, menu }: { kiri: ReactNode; kanan?: ReactNode; isi?: ReactNode; menu?: boolean }) {
   const lebar = useLebar();
-  if (lebar) return <div className="app dua"><Navigasi />{kiri}{kanan ?? isi ?? <section className="pan" />}</div>;
-  return <div className="app">{kanan ?? kiri}{!kanan && <Navigasi />}</div>;
+  if (lebar) return <div className="app dua"><Navigasi lebar />{kiri}{kanan ?? isi ?? <section className="pan" />}</div>;
+  return <div className="app">{kanan ?? kiri}{(!kanan || menu) && <Navigasi />}</div>;
 }
 
 export function App() {
   const s = useStatus(), terbuka = s.data?.terbuka;
+  useLocation(); // supaya warna bilah atas ikut diperiksa tiap pindah layar
+  useEffect(pasangSuasana);
+  useEffect(() => { const w = setInterval(pasangSuasana, 60_000); return () => clearInterval(w); }, []);
   const belum = (s.error as { galat?: string } | null)?.galat === 'belum_masuk';
   return <>{belum ? <BelumMasuk /> : !s.data ? (s.error ? <Putus galat={s.error.message} /> : <Memuat />)
     : !terbuka ? <Terkunci warung={s.data.warung} kasir={s.data.peran === 'kasir'} /> : s.data.peran ? <Isi key={s.data.orang} pemilik={s.data.peran === 'pemilik'} /> : <SiapaJaga warung={s.data.warung} />}<Kabar /></>;
 }
 
-/** Bentuknya sama dengan layar yang akan muncul, supaya refresh tidak berkedip merah. */
+/** Bentuknya sama dengan layar yang akan muncul, supaya refresh tidak berkedip. */
 const Memuat = () => {
   const lebar = useLebar(), [di] = useLocation();
-  return <div className={'app' + (lebar ? ' dua' : '')}>{lebar && <nav className="nv" />}<section className="pan">{/\/(beranda)?$/.test(di) && <div className="a"><div className="biru muat" /><div className="lb" /></div>}</section>{lebar ? <section className="pan" /> : <nav className="nv"><button /></nav>}</div>;
+  return <div className={'app' + (lebar ? ' dua' : '')}>{lebar && <nav className="nv"><Logo /></nav>}<section className="pan">{/\/(beranda)?$/.test(di) && <div className="a g" />}</section>{lebar ? <section className="pan" /> : <nav className="nv" />}</div>;
 };
 const Putus = ({ galat }: { galat: string }) => <Pesan judul={galat}><Tombol t="Coba lagi" tekan={() => klien.refetchQueries()} /></Pesan>;
 
@@ -52,7 +60,7 @@ function Isi({ pemilik }: { pemilik: boolean }) {
   useEffect(() => { if (data) keranjang.buang(new Set(data.map(b => b.id))); }, [data]);
   if (!data) return error ? <Putus galat={error.message} /> : <Memuat />;
   const jual = (x: ReactNode) => (shift === null && !x) ? <Dua kiri={<BukaShift />} /> : <Dua kiri={<Jual />} kanan={x} isi={<Keranjang lebar />} />, stok = (x: ReactNode) => <Dua kiri={<Stok />} kanan={x} isi={<Belanja />} />;
-  const beranda = (x: ReactNode) => <Dua kiri={<Beranda />} kanan={x} isi={pemilik ? <Laporan /> : <LayarShift />} />, kasbon = (x: ReactNode) => <Dua kiri={<Kasbon />} kanan={x} isi={<OrangBaru />} />;
+  const beranda = (x: ReactNode, menu = false) => <Dua menu={menu} kiri={<Beranda />} kanan={x} isi={pemilik ? <Laporan /> : <LayarShift />} />, kasbon = (x: ReactNode) => <Dua kiri={<Kasbon />} kanan={x} isi={<OrangBaru />} />;
   const menu = (x: ReactNode) => (pemilik ? <Dua kiri={<Menu />} kanan={x} /> : <Redirect to="/menu" replace />);
   return <Router base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Switch>
     <Route path="/jual">{jual(null)}</Route>
@@ -69,7 +77,7 @@ function Isi({ pemilik }: { pemilik: boolean }) {
     <Route path="/beranda">{beranda(null)}</Route>
     <Route path="/shift">{beranda(<LayarShift />)}</Route>
     <Route path="/kas-keluar">{beranda(<KasKeluar />)}</Route>
-    <Route path="/laporan">{pemilik ? beranda(<Laporan />) : <Redirect to="/beranda" replace />}</Route>
+    <Route path="/laporan">{pemilik ? beranda(<Laporan />, true) : <Redirect to="/beranda" replace />}</Route>
     <Route path="/laporan/setoran">{pemilik ? beranda(<Setoran />) : <Redirect to="/beranda" replace />}</Route>
     <Route path="/kasbon">{kasbon(null)}</Route>
     <Route path="/kasbon/baru">{kasbon(<OrangBaru />)}</Route>

@@ -109,7 +109,7 @@ export type Pengutang = { id: string; nama: string; wa: string | null; janji: st
 export type CatatanKasbon = { id: string; waktu: string; jenis: 'belanja' | 'batal' | 'utang' | 'bayar'; jumlah: number; kasir: string };
 export type Laporan = {
   omzet: number; transaksi: number; laba: number; /** Barang yang laba-nya belum terhitung. */ tanpa_beli: number;
-  masuk_tunai: number; masuk_qris: number; grafik: { label: string; jumlah: number }[];
+  masuk_tunai: number; masuk_qris: number; /** Rentang sebelumnya, sampai jam yang sama. */ dulu_omzet: number; dulu_masuk: number; grafik: { label: string; jumlah: number }[];
   laris: { id: string; nama: string; gambar: string | null; jumlah: number; satuan: string }[]; sepi: { id: string; nama: string; terakhir: string | null }[];
 };
 export type UangTercatat = { id: string; waktu: string; jumlah: number; transaksi_id: string | null };

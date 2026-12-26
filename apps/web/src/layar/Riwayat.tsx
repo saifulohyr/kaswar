@@ -4,15 +4,18 @@ import { Redirect } from 'wouter';
 import { angka, nilai, rupiah } from '@kaswar/inti';
 import { CARA, struk, strukPrinter, strukWa } from '@kaswar/inti/struk';
 import type { Transaksi, UangTercatat } from '@kaswar/inti/skema';
-import { api, segarkan, useRiwayat, useStatus } from '../api.ts';
+import { api, segarkan, useBarang, useRiwayat, useStatus } from '../api.ts';
 import { pindah } from '../gerak.ts';
-import { Ikon, jam, kabari, Kepala, Keterangan, Tombol, useKerja } from '../komponen.tsx';
+import { Gambar, Ikon, jam, kabari, Kepala, Keterangan, Tombol, useKerja } from '../komponen.tsx';
 import { cetak, usePrinter } from '../printer.ts';
 
-const RUPA = { tunai: 'money', qris: 'qr-code', kasbon: 'notebook' } as const;
-export const BarisTransaksi = ({ t }: { t: Transaksi }) => <button className="r" onClick={() => pindah(`/riwayat/${t.id}`)}><span className="bl"><Ikon n={RUPA[t.cara]} /></span>
-  <div><b>{t.status === 'batal' ? 'Dibatalkan' : t.status === 'tunggu' ? 'QRIS belum dibayar' : t.orang ? `Kasbon ${t.orang}` : CARA[t.cara]}</b>{jam(t.waktu)}, {t.isi.length} barang{t.dicek && `, dicek ${t.dicek}`}</div>
-  <strong className={t.status === 'batal' ? 'coret' : t.status === 'selesai' && t.cara !== 'kasbon' ? 'hj' : ''}>{angka(t.total)}</strong></button>;
+/** Yang dicari orang di riwayat adalah barangnya, jadi gambar dan nama barang di depan, cara bayarnya di bawah. */
+export function BarisTransaksi({ t }: { t: Transaksi }) {
+  const { data } = useBarang(), utama = t.isi[0], b = data?.find(b => b.id === utama?.barang_id) ?? { nama: utama?.nama ?? '', gambar: null };
+  return <button className="r" onClick={() => pindah(`/riwayat/${t.id}`)}><Gambar b={b} />
+    <div className="jj"><b>{t.isi.map(b => b.nama).join(', ')}</b>{jam(t.waktu)}, {t.status === 'batal' ? 'dibatalkan' : t.status === 'tunggu' ? <span className="mr">QRIS belum dibayar</span> : t.orang ? <span className="mr">kasbon {t.orang}</span> : t.cara === 'qris' ? CARA.qris : CARA[t.cara].toLowerCase()}{t.dicek && `, dicek ${t.dicek}`}</div>
+    <strong className={t.status === 'batal' ? 'coret' : ''}>{angka(t.total)}</strong></button>;
+}
 
 const SARING = ['Semua', 'Tunai', 'QRIS', 'Kasbon'];
 export function Riwayat() {

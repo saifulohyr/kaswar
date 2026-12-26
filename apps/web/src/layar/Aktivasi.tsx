@@ -32,12 +32,12 @@ export function Penjelasan({ warung, sampai, tutup, bayar }: { warung: string; s
   const tanya = [['Beneran tidak bayar lagi?', 'Benar. Satu warung cukup bayar Rp105.000 satu kali, lalu dipakai seumur hidup.'],
     ...(sampai ? [['Harus bayar sekarang?', `Tidak harus. Gratis sampai ${new Date(sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' })}, setelah itu aplikasi terkunci sampai dibayar.`]] : []),
     ['Kalau ganti HP?', 'Tetap aktif. Masuk saja pakai akun yang sama.'], ['Punya dua warung?', 'Tiap warung Rp105.000, juga sekali bayar.']];
-  return <section className="pan"><div className="a">
-    <div className="biru lgn"><Kepala judul="Aktivasi" tutup={tutup} /><div className="px"><p className="hd">Sekali bayar,<br />seumur hidup</p><img src={gb('koin')} alt="" /><small>cuma</small><div className="bs"><Argo n={HARGA} dariNol /></div><p className="kc">Untuk {warung} dan semua kasirnya.</p></div></div>
-    <div className="lb px">
-      <h2 className="jd">Makin lama dipakai, makin murah</h2>
-      <div className="sg trg">{[1, 3, 5].map(t => <button key={t} className={th === t ? 'on' : ''} aria-pressed={th === t} onClick={() => setTh(t)}>{t} tahun</button>)}</div>
-      <div className="hrw"><div className="bs"><Argo n={Math.round(HARGA / 365 / th)} /></div><span>sehari, kalau<br />dipakai {th} tahun</span></div>
+  return <section className="pan"><div className="a g pelan">
+    <div className="atas lgn"><Kepala judul="Aktivasi" tutup={tutup} /><div className="px"><p className="hd">Sekali bayar,<br />seumur hidup</p><img src={gb('koin')} alt="" /><div className="lbl">cuma</div><div className="bs"><Argo n={HARGA} dariNol /></div><p className="bd">Untuk {warung} dan semua kasirnya.</p></div></div>
+    <div className="px">
+      <div className="kartu"><h2 className="kj">Makin lama dipakai, makin murah</h2>
+      <div className="sg">{[1, 3, 5].map(t => <button key={t} className={th === t ? 'on' : ''} aria-pressed={th === t} onClick={() => setTh(t)}>{t} tahun</button>)}</div>
+      <div className="hrw"><div className="bs"><Argo n={Math.round(HARGA / 365 / th)} /></div><span>sehari, kalau<br />dipakai {th} tahun</span></div></div>
       <h2 className="jd">Semua ini kebuka</h2>{DAPAT.map(d => <div className="r" key={d[1]}><span className="bl"><Ikon n={d[0]} /></span><div><b>{d[1]}</b>{d[2]}</div></div>)}
       <div className="kot nol"><b>Setelah bayar sekali</b>{['Tagihan bulanan', 'Tambah kasir', 'Tambah HP atau laptop'].map(x => <div className="br" key={x}><span>{x}</span><b>Rp0</b></div>)}</div>
       <h2 className="jd">Yang sering ditanya</h2><div className="tny">{tanya.map(([a, b]) => <p key={a}><b>{a}</b>{b}</p>)}</div>
