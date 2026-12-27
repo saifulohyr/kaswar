@@ -8,9 +8,11 @@ import laptop from '../laptop-malam.webp';
 const TANYA = [
   ["Harus mengetik semua barang satu-satu?", "Tidak. Scan barcode-nya, nama barang yang sudah ada di katalog terisi sendiri. Kamu tinggal mengisi harga jual dan jumlah stok, sekali saja per barang."],
   ["Telur dan beras kiloan kan tidak ada barcode?", "Ketuk gambarnya di layar kasir, atau cetak label QR-nya dari aplikasi lalu tempel di rak. Beratnya boleh diketik, misalnya 1,5 kg."],
-  ["Setelah 30 hari bayar berapa?", "Cuma Rp105.000, sekali bayar untuk satu warung dan dipakai seumur hidup. Tidak ada tagihan bulanan."],
-  ["Kalau tidak bayar bagaimana?", "Setelah 30 hari semua fitur terkunci sampai warungnya diaktifkan. Catatan kasbon, stok, dan transaksimu tidak dihapus."],
-  ["Kasirku ada tiga, bayar tiga kali?", "Tidak. Rp105.000 dihitung per warung, jadi semua kasir di warung itu ikut aktif. Cabang lain dihitung warung baru."],
+  ["Setelah 30 hari bayar berapa?", "Rp105.000 per tahun untuk satu warung, jatuhnya Rp8.750 per bulan. Dibayar setahun di depan, tidak ada tagihan bulanan."],
+  ["Kenapa bayar per tahun?", "Karena data warungmu dijaga di server, bukan di satu HP. HP rusak atau kasir resign, catatannya tidak hilang. Di aplikasi kasir offline, datanya terkunci di satu HP itu saja."],
+  ["Kalau ganti HP, mulai dari nol lagi?", "Tidak. Masuk pakai akun yang sama di HP baru, lalu barang, stok, kasbon, dan laporannya langsung ada."],
+  ["Kalau tidak bayar bagaimana?", "Setelah 30 hari gratis, atau setelah setahunnya habis, semua fitur terkunci sampai dibayar. Catatan kasbon, stok, dan transaksimu tidak dihapus."],
+  ["Kasirku ada tiga, bayar tiga kali?", "Tidak. Rp105.000 per tahun dihitung per warung, jadi semua kasir di warung itu ikut aktif. Cabang lain dihitung warung baru."],
   ["QRIS-nya harus daftar lagi?", "Tidak. Unggah gambar QRIS yang sudah dipakai warungmu. Uangnya tetap masuk ke rekeningmu seperti biasa."],
   ["Harus ada internet?", "Ya. Semua data disimpan di server, jadi HP atau laptopnya harus tersambung internet saat jualan."],
   ["Bisa dipasang di HP?", "Bisa. Di Android, iPhone, dan laptop, Kaswar dipasang ke layar utama lewat browser. Warung yang sudah bayar juga bisa mengunduh aplikasi Android di Menu, Pasang Kaswar."],
@@ -18,13 +20,13 @@ const TANYA = [
 const data = [
   { '@type': 'SoftwareApplication', name: 'Kaswar', applicationCategory: 'BusinessApplication', operatingSystem: 'Android, iOS, Windows, macOS', url: 'https://kaswar.my.id',
     description: 'Aplikasi kasir untuk warung: jualan, scan barcode, stok, kasbon, QRIS, dan laporan.', inLanguage: 'id',
-    offers: { '@type': 'Offer', price: '105000', priceCurrency: 'IDR', description: 'Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup untuk satu warung.' } },
+    offers: { '@type': 'Offer', price: '105000', priceCurrency: 'IDR', description: 'Gratis 30 hari, lalu Rp105.000 per tahun untuk satu warung.' } },
   { '@type': 'FAQPage', mainEntity: TANYA.map(([t, j]) => ({ '@type': 'Question', name: t, acceptedAnswer: { '@type': 'Answer', text: j } })) },
 ];
 ---
-<Tata judul="Kaswar, aplikasi kasir warung gratis" jelas="Aplikasi kasir warung Madura untuk HP dan laptop: jualan, scan barcode, stok, kasbon, dan QRIS. Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup." data={data}>
+<Tata judul="Kaswar, aplikasi kasir warung gratis" jelas="Aplikasi kasir warung Madura untuk HP dan laptop: jualan, scan barcode, stok, kasbon, dan QRIS. Gratis 30 hari, lalu Rp105.000 per tahun." data={data}>
 <header class="pita awal"><Nav />
-  <div class="hi"><div><h1>Kasir warung, gratis</h1><p>Kaswar itu singkatan dari Kasir Warung. Jualan, stok, kasbon, dan QRIS di satu aplikasi, terbuka untuk semua kasirmu.</p><a class="mgn" href="/app/"><span>Mulai gratis sekarang</span></a><small>Gratis 30 hari, lalu Rp105.000 sekali bayar seumur hidup.</small></div>
+  <div class="hi"><div><h1>Kasir warung, gratis</h1><p>Kaswar itu singkatan dari Kasir Warung. Jualan, stok, kasbon, dan QRIS di satu aplikasi, terbuka untuk semua kasirmu. Data warung aman, dibawa ke mana saja.</p><a class="mgn" href="/app/"><span>Mulai gratis sekarang</span></a><small>Gratis 30 hari, lalu Rp105.000 per tahun.</small></div>
     <div class="cb"><p>Coba jualan, ketuk barangnya</p><div class="hp" id="demo" set:html={V.jual(AWAL)} /></div></div></header>
 <main>
 <section class="pita buka" id="fitur"><h2>Satu hari di warung, dari subuh sampai malam</h2></section>
@@ -41,7 +43,7 @@ const data = [
   <section class="wkt malam" data-jam="22.45" data-acara="Cek uang hari ini"><div><h2><span class="bisu">Jam 22.45, cek uang hari ini. </span>Warungnya ramai jam berapa, kelihatan dari rumah</h2><p>Omzet, laba, dan setoran tiap kasir. Buka di HP atau laptop, datanya sama.</p>
     <div class="bnd"><picture><source media="(max-width:860px)" srcset={hp.src} width={hp.width} height={hp.height}><img class="lp" src={laptop.src} width={laptop.width} height={laptop.height} loading="lazy" alt="Laporan Kaswar, warnanya ikut gelap saat malam"></picture></div></div></section></div>
 <section class="pita harga" id="harga"><div class="hg"><div><div class="nl">Rp0</div><h2>untuk mulai jualan</h2><p>Semua fitur langsung kebuka, untuk semua kasirmu.</p></div>
-  <div class="kartu"><div class="s">Setelah 30 hari</div><div class="bs">Rp105.000</div><h3>Sekali bayar, seumur hidup</h3><p>Tidak ada tagihan bulanan, dan semua kasir di warungmu ikut. Kalau belum bayar di hari ke-31, aplikasinya terkunci dan catatanmu tetap tersimpan.</p><a class="mgn" href="/app/"><span>Mulai gratis</span></a></div></div></section>
+  <div class="kartu"><div class="s">Setelah 30 hari</div><div class="bs">Rp105.000</div><h3>Per tahun, jatuhnya Rp8.750 per bulan</h3><p>Ganti HP tidak mulai dari nol. HP rusak atau kasir resign, data tidak hilang. Kamu juga bisa pantau warung dari rumah, dan semua kasirmu ikut. Kalau belum bayar di hari ke-31, aplikasinya terkunci dan catatanmu tetap tersimpan.</p><a class="mgn" href="/app/"><span>Mulai gratis</span></a></div></div></section>
 <section class="pita" id="tanya"><div class="fq"><h2>Sebelum kamu coba</h2><div>{TANYA.map(([t, j], i) => <details open={!i}><summary>{t}<Fragment set:html={ic('plus')} /></summary><p>{j}</p></details>)}</div></div></section>
 <section class="pita tutup"><div><h2>Warungmu buka 24&nbsp;jam. Mulainya cukup hari ini.</h2><a class="mgn" href="/app/"><span>Mulai gratis sekarang</span></a></div></section>
 </main>

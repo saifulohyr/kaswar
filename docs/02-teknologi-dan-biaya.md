@@ -47,7 +47,7 @@ warung dibaca.
 | Backup | Backblaze B2, terenkripsi | 10 GB pertama gratis, terpisah dari server utama |
 | Scan | BarcodeDetector, cadangan ZXing | Gratis |
 | QRIS pembeli | Kode sendiri di server | Tanpa gateway |
-| Aktivasi Rp105.000 | DOKU Checkout: transfer bank dan cara lain yang aktif, QRIS menyusul | Aktif otomatis setelah lunas |
+| Aktivasi Rp105.000 per tahun | DOKU Checkout: transfer bank dan cara lain yang aktif, QRIS menyusul | Aktif otomatis setelah lunas |
 | Verifikasi nomor | WhatsApp Cloud API, hanya menerima pesan | Pesan masuk gratis |
 | Struk | Web Bluetooth atau WhatsApp | iPhone hanya struk WhatsApp |
 | Aplikasi Android | Pembungkus PWA (Bubblewrap), dibagikan lewat APK ke warung yang sudah bayar | Tanpa Play Store |
@@ -91,7 +91,7 @@ Mengubah tanggal HP juga tidak ada pengaruhnya. Cabang sungguhan yang memakai QR
 
 ## Data
 
-`akun`, `warung` (mulai_gratis, aktif_pada, id_qris), `kasir`, `perangkat`, `barang`, `mutasi_stok`, `transaksi`, `transaksi_barang`,
+`akun`, `warung` (mulai_gratis, aktif_pada, aktif_sampai, id_qris), `kasir`, `perangkat`, `barang`, `mutasi_stok`, `transaksi`, `transaksi_barang`,
 `orang_kasbon`, `mutasi_kasbon`, `shift`, `kas_keluar`, `uang_masuk`, `pembayaran`, `katalog_barang`.
 
 - Uang selalu bilangan bulat rupiah.
@@ -173,7 +173,7 @@ Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) k
 
 - **Impas**: 2 warung yang bayar tiap bulan.
 - **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Di https://www.doku.com/pricing (26 Desember 2026, belum PPN): transfer bank Rp4.000 dan BCA Rp4.500, QRIS di atas Rp100.000 0,7%, Alfamart Rp5.000, Indomaret Rp6.500. Tarif di akun sendiri bisa berbeda.
-- **Harga aktivasi Rp105.000** sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
+- **Harga aktivasi Rp105.000** per tahun sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
 - **Pajak**: PPh final 0,5% dari omzet. Usaha orang pribadi bebas sampai omzet Rp500 juta setahun.
 - Sisihkan **Rp30.000 dari tiap Rp105.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
 

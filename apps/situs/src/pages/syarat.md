@@ -1,8 +1,8 @@
 ---
 layout: ../tata/Tulisan.astro
 judul: Syarat memakai Kaswar
-jelas: Aturan masa gratis, pembayaran sekali untuk seumur hidup, dan tanggung jawab masing-masing pihak.
-tanggal: 2026-12-25
+jelas: Aturan masa gratis, pembayaran per tahun, dan tanggung jawab masing-masing pihak.
+tanggal: 2026-12-27
 ---
 ## Masa gratis
 
@@ -14,9 +14,11 @@ Semua fitur terkunci sampai warungnya diaktifkan. Selama terkunci, catatan kasbo
 
 ## Pembayaran
 
-Aktivasi satu warung Rp105.000, dibayar satu kali. Semua kasir dan HP di warung itu ikut aktif. Cabang lain dihitung sebagai warung baru.
+Aktivasi satu warung Rp105.000 per tahun, dihitung sejak pembayarannya diterima. Semua kasir dan HP di warung itu ikut aktif. Cabang lain dihitung sebagai warung baru.
 
-"Seumur hidup" berarti selama layanan Kaswar berjalan, tanpa tagihan bulanan atau perpanjangan. Kalau suatu saat layanannya dihentikan, kami memberi tahu lebih dulu dan menyediakan waktu untuk menyimpan salinan catatanmu.
+Perpanjangan bisa dibayar mulai 30 hari sebelum masa aktifnya habis, dan setahunnya disambung dari tanggal habis itu. Tidak ada potongan otomatis. Kalau tidak diperpanjang, warungnya terkunci seperti setelah masa gratis, dan catatannya tidak dihapus.
+
+Selama akunmu sama, data warung ikut ke HP mana pun yang kamu pakai. Kalau suatu saat layanannya dihentikan, kami memberi tahu lebih dulu dan menyediakan waktu untuk menyimpan salinan catatanmu.
 
 ## QRIS
 

@@ -3,6 +3,7 @@ import { hash as argon, verify } from '@node-rs/argon2';
 import type { Daftar, DataWarung, Orang, Tunggu } from '@kaswar/inti/skema';
 import { bacaQris } from '@kaswar/inti/qris';
 import type { PoolClient } from 'pg';
+import { AKTIF, BISA_BAYAR } from './aktivasi.ts';
 import { dalamWarung, db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
 import { adaGoogle } from './google.ts';
@@ -147,7 +148,7 @@ export async function hapusKasir(m: Masuk, id: string) {
 export async function lihatWarung(m: Masuk): Promise<DataWarung> {
   const qris = m.qris_isi ? bacaQris(m.qris_isi) : null;
   const { rows } = await db.query<Omit<DataWarung, 'qris' | 'bisa_google'>>(
-  `select w.nama, w.alamat, a.wa, a.google is not null google, a.email, w.aktif_pada is not null aktif, w.mulai_gratis + interval '30 days' gratis_sampai,
+  `select w.nama, w.alamat, a.wa, a.google is not null google, a.email, ${AKTIF} aktif, w.aktif_sampai, ${BISA_BAYAR} bisa_bayar, w.mulai_gratis + interval '30 days' gratis_sampai,
     (select order_id from pembayaran p where p.warung_id = w.id and p.dobel and p.dikembalikan is null order by p.dibuat limit 1) dobel from warung w join akun a on a.id = w.akun_id where w.id = $1`, [m.warung_id]);
   return { ...rows[0]!, bisa_google: adaGoogle(), qris: qris && 'id' in qris ? qris : null };
 }

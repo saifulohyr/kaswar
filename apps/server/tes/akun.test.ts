@@ -78,7 +78,7 @@ for (const toko of ['alfa', 'indomaret']) palsu.post(`/${toko}-online-to-offline
   const isi = await c.req.text(), i = JSON.parse(isi);
   expect(c.req.header('signature')).toBe(tandaDoku(n => c.req.header(n), c.req.path, isi));
   expect(i).toMatchObject({ order: { amount: 105000 }, online_to_offline_info: { expired_time: 1440, reusable_status: false }, customer: { name: 'Bu Sitti Jaya' } });
-  expect(i.indomaret_info?.receipt.description).toBe(toko === 'indomaret' ? 'Kaswar seumur hidup' : undefined);
+  expect(i.indomaret_info?.receipt.description).toBe(toko === 'indomaret' ? 'Kaswar 1 tahun' : undefined);
   pesanan.set(i.order.invoice_number, { status: 'PENDING', amount: 105000 });
   return c.json({ order: { invoice_number: i.order.invoice_number }, online_to_offline_info: { payment_code: '60590000' + randomInt(1e7, 9e7) } });
 });
@@ -255,7 +255,32 @@ test('aktivasi: hanya terbuka kalau DOKU sendiri bilang lunas dan jumlahnya pas'
   expect((await h('POST', '/api/aktivasi')).isi).toEqual({ lunas: true, tautan: null, habis: null, cara: [], bayar: null });
   expect((await h('GET', '/api/warung')).isi.aktif).toBe(true);
   await db.query(`update warung set mulai_gratis = now() - interval '10 years' where id = $1`, [w.id]);
-  expect((await h('GET', '/api/barang')).status).toBe(200); // seumur hidup
+  expect((await h('GET', '/api/barang')).status).toBe(200); // masa gratis tidak lagi menentukan
+});
+
+test('aktivasi berlaku setahun, dan perpanjangannya menyambung sisa masa aktif', async () => {
+  const w = await buatWarung('Habis', 31), h = hp(w.pemilik);
+  const bayar = async () => { const o = orderDari((await h('POST', '/api/aktivasi')).isi.tautan); pesanan.set(o, { status: 'SUCCESS', amount: 105000 }); await lapor(o); return o; };
+  const sisa = async () => (await db.query(`select round(extract(epoch from aktif_sampai - now()) / 86400)::int hari from warung where id = $1`, [w.id])).rows[0].hari;
+  const sampai = (jarak: string) => db.query('update warung set aktif_sampai = now() + $2::interval where id = $1', [w.id, jarak]);
+  await bayar();
+  expect([365, 366]).toContain(await sisa());
+  expect((await h('GET', '/api/warung')).isi).toMatchObject({ aktif: true, bisa_bayar: false });
+
+  await sampai('20 days'); // masih terbuka, tapi sudah boleh diperpanjang
+  expect((await h('GET', '/api/warung')).isi).toMatchObject({ aktif: true, bisa_bayar: true });
+  const kedua = await bayar();
+  expect([385, 386]).toContain(await sisa());
+  await sampai('20 days'); await lapor(kedua);
+  expect(await sisa()).toBe(20); // kabar lama yang datang lagi tidak menambah setahun
+  expect((await h('GET', '/api/warung')).isi.dobel).toBeNull();
+
+  await sampai('-1 minute');
+  expect((await h('GET', '/api/barang')).status).toBe(402);
+  expect((await h('GET', '/api/apk')).status).toBe(402);
+  await bayar();
+  expect((await h('GET', '/api/barang')).status).toBe(200);
+  expect([365, 366]).toContain(await sisa());
 });
 
 test('aktivasi: tanpa webhook pun terbuka, halaman kedaluwarsa diganti, dan bayar telat tetap dihitung', async () => {

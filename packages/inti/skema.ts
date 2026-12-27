@@ -70,7 +70,7 @@ export const kasirBaru = z.object({ nama: teks(30), pin });
 export const ubahKasir = z.object({ pin });
 export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().max(120) });
 
-/** Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
+/** Per warung per tahun. Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
 export const HARGA_AKTIVASI = 105_000;
 
 /** Satu dari `Aktivasi.cara`, atau 'lain' untuk halaman bayar DOKU. Aplikasi versi lama tidak mengirim apa-apa. */
@@ -89,12 +89,12 @@ export type BayarKasbon = z.infer<typeof bayarKasbon>;
 
 type Peran = 'pemilik' | 'kasir';
 /** orang dan peran kosong: HP sudah tersambung ke warung, tapi belum ada yang memasukkan PIN. */
-export type Status = { terbuka: boolean; warung: string; alamat: string; orang: string | null; peran: Peran | null; qris: boolean; /** Sudah dibayar, jadi boleh mengunduh aplikasi Android. */ aktif: boolean };
+export type Status = { terbuka: boolean; warung: string; alamat: string; orang: string | null; peran: Peran | null; qris: boolean; /** Sudah dibayar dan belum lewat setahun, jadi boleh mengunduh aplikasi Android. */ aktif: boolean };
 export type Orang = { id: string; nama: string; peran: Peran };
 /** Cara masuk yang sudah dipasang di server ini. */
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
-export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null; /** Nomor tagihan yang terbayar dua kali dan belum dikembalikan. */ dobel: string | null };
+export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; aktif_sampai: string | null; /** Belum bayar, atau masa aktifnya tinggal 30 hari. */ bisa_bayar: boolean; gratis_sampai: string | null; qris: Qris | null; /** Nomor tagihan yang terbayar dua kali dan belum dikembalikan. */ dobel: string | null };
 export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null; cara: string[]; bayar: { cara: string; kode: string } | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;

@@ -14,7 +14,7 @@ create table warung (
   nama text not null,
   alamat text not null default '',
   mulai_gratis timestamptz,          -- kosong = cabang, harus bayar dulu
-  aktif_pada timestamptz,            -- terisi = sudah bayar, terbuka selamanya
+  aktif_pada timestamptz,            -- terisi = pernah bayar. Masa aktifnya ada di 009_tahunan.sql
   qris_isi text,
   qris_id text                       -- id merchant di dalam QRIS
 );

@@ -171,12 +171,12 @@ test('APK hanya untuk HP yang tersambung ke warung yang sudah bayar', async () =
   try {
     expect((await unduh('palsu')).status).toBe(401);
     expect(await unduh(w.pemilik)).toMatchObject({ status: 403, isi: { galat: 'belum_bayar' } });
-    await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
+    await db.query(`update warung set aktif_sampai = now() + interval '1 year' where id = $1`, [w.id]);
     expect((await minta(w.kasir, 'GET', '/api/status')).isi.aktif).toBe(true);
     expect(await unduh(w.pemilik)).toMatchObject({ status: 404, isi: { galat: 'belum_ada' } });
     await writeFile(join(folder, 'kaswar.apk'), 'PK-uji');
     for (const kunci of [w.pemilik, w.kasir]) expect(await unduh(kunci)).toEqual({ status: 200, isi: 'PK-uji' });
-    await db.query(`update warung set aktif_pada = null, mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
+    await db.query(`update warung set aktif_sampai = now(), mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
     expect((await unduh(w.pemilik)).status).toBe(402);
   } finally { delete process.env.FOLDER_UNDUH; await rm(folder, { recursive: true }); }
 });

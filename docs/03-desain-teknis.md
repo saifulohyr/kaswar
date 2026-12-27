@@ -116,7 +116,7 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 | `/api/kasbon`, `/api/kasbon/:id`, `.../utang`, `.../bayar` | Kasir | Tertutup |
 | `/api/shift`, `/api/shift/tutup`, `/api/kas-keluar` | Kasir | Tertutup |
 | `/api/laporan`, `/api/setoran`, `/api/kasir`, `/api/undangan`, `/api/perangkat/keluarkan`, `/api/warung`, `/api/qris` | Pemilik | Tertutup |
-| `GET /api/apk` | Kasir, dan warungnya sudah bayar. Yang masih gratis dijawab 403 | Tertutup |
+| `GET /api/apk` | Kasir, dan warungnya sudah bayar serta belum lewat setahun. Yang masih gratis dijawab 403 | Tertutup |
 
 Layar QRIS menanyakan statusnya tiap 2,5 detik, supaya ikut selesai kalau dicek dari HP lain. Rencana awalnya sambungan tetap (Server-Sent Events), tapi bertanya
 berkala lebih sederhana dan lebih tahan internet yang putus-sambung.
@@ -156,7 +156,7 @@ dan laptop.
 | Bagian | Kode | Yang masih harus disambungkan atau dicoba |
 |---|---|---|
 | Daftar dan masuk lewat WhatsApp | Selesai | Akun WhatsApp Cloud API dan nomor khusus |
-| Aktivasi Rp105.000 | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
+| Aktivasi Rp105.000 per tahun | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
 | Jualan, stok, label QR, kasbon, shift, laporan | Selesai | Kamera di HP Android dan iPhone sungguhan |
 | QRIS bernominal | Selesai, QR-nya terbaca pembaca QR lain | Bayar sungguhan dari beberapa aplikasi bank |
 | Aplikasi Android | Pengaturan pembungkus di `apps/apk`, belum pernah dibangun | Kunci tanda tangan, akun developer, dan HP Android sungguhan |

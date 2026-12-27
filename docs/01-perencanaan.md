@@ -9,7 +9,7 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 |---|---|
 | Nama | Kaswar, singkatan dari Kasir Warung. Domain kaswar.my.id. Logo di `docs/merek/` |
 | Masa gratis | 30 hari, semua fitur terbuka, untuk pemilik dan semua kasir |
-| Harga | Rp105.000 sekali bayar, berlaku selamanya |
+| Harga | Rp105.000 per tahun, karena datanya dijaga di server dan ikut ke HP mana pun |
 | Dihitung per | Warung. Semua kasir di warung itu ikut aktif. Cabang kedua = warung baru |
 | Setelah hari ke-30 | Popup menutup semua fitur dan tidak bisa ditutup sampai warung diaktifkan |
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
@@ -96,7 +96,7 @@ stateDiagram-v2
   Gratis --> Aktif: bayar Rp105.000
   Gratis --> Terkunci: lewat 30 hari
   Terkunci --> Aktif: bayar Rp105.000
-  Aktif --> [*]
+  Aktif --> Terkunci: lewat setahun
 ```
 
 - Waktu mulai dan status dihitung **di server**, bukan di HP.
@@ -105,13 +105,13 @@ stateDiagram-v2
 - Status berubah jadi aktif hanya dari notifikasi payment gateway yang tanda tangannya sah.
   Tombol "Cek lagi" menanyakan ulang ke gateway, tidak mengaktifkan sendiri.
 - **Tidak ada pengingat** sebelum masa gratis habis: tidak ada hitung mundur, spanduk, atau pesan. Popup langsung
-  muncul setelah hari ke-30. Aturan 30 hari lalu Rp105.000 tetap ditulis di landing page dan layar daftar, dan
+  muncul setelah hari ke-30. Aturan 30 hari lalu Rp105.000 per tahun tetap ditulis di landing page dan layar daftar, dan
   tanggal berakhirnya bisa dilihat di Menu > Aktivasi.
 - Pemilik melihat tombol bayar. Kasir melihat tombol untuk mengabari pemilik.
 - Data warung terkunci tidak dihapus.
-- Halaman Aktivasi menjelaskan isi, biaya setelah bayar (Rp0), dan hitungan per hari: Rp105.000 dibagi lama pemakaian.
+- Halaman Aktivasi menjelaskan isi, biaya tambahan (Rp0), dan hitungan per bulan: Rp105.000 dibagi 12, jadi Rp8.750.
   Halaman ini tetap bisa dibuka saat terkunci.
-- "Seumur hidup" berarti selama warung itu memakai Kaswar dan layanannya berjalan. Tulis ini di halaman Syarat.
+- Aktif setahun sejak dibayar. Perpanjangan dibuka 30 hari sebelum habis dan menyambung tanggal habisnya. Tanggalnya tampil di Menu.
 - Satu nomor WhatsApp hanya mendapat satu kali masa gratis.
 
 - Mendaftar ulang dengan nomor baru dipersulit: QRIS yang sudah dipakai warung lain ditolak sampai warung barunya bayar.
@@ -145,9 +145,8 @@ Lihat `docs/02-teknologi-dan-biaya.md`. Halaman dengan simulasi: `docs/biaya/ind
 
 ## Risiko
 
-- **Biaya jalan terus, pemasukan sekali.** Domain dan server dibayar terus, sedangkan tiap
-  warung membayar satu kali. Tentukan arti "selamanya" di halaman Syarat, dan kirim pengingat kasbon lewat
-  tautan WhatsApp dari HP pemilik supaya tidak ada biaya per pesan.
+- **Biaya jalan terus, perpanjangan belum tentu.** Domain dan server dibayar terus, sedangkan warung bisa
+  tidak memperpanjang. Kirim pengingat kasbon lewat tautan WhatsApp dari HP pemilik supaya tidak ada biaya per pesan.
 - **Kunci penuh membuat warung tidak bisa melihat catatan kasbonnya.** Aturannya ditulis jelas di landing page
   dan saat mendaftar supaya tidak ada yang kaget.
 - **Data pelanggan kasbon adalah data pribadi.** Perlu halaman Privasi dan cara meminta salinan atau penghapusan

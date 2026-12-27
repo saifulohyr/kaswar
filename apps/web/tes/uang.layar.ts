@@ -169,7 +169,7 @@ test('Pasang Kaswar: APK hanya ditawarkan di Android yang sudah bayar', async ({
   await page.goto('/app/menu/pasang');
   await expect(page.getByText('Tambah ke Layar Utama')).toBeVisible();
   await expect(unduh).toHaveCount(0);
-  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
+  await db.query(`update warung set aktif_sampai = now() + interval '1 year' where id = $1`, [w.id]);
   await page.reload();
   await expect(page.getByText('Tambah ke Layar Utama')).toBeVisible();
   await expect(unduh).toHaveCount(android ? 1 : 0);

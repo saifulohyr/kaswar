@@ -27,7 +27,7 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
 | `sudo kaswar doku-cara` | Memilih cara bayar yang tampil langsung di Kaswar: Alfamart, Indomaret, bank, QRIS |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
-| `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
+| `sudo kaswar admin aktifkan NOMOR` | Menambah masa aktif setahun untuk warung yang dibayar langsung. Tiap dijalankan bertambah setahun. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar admin dobel` | Melihat pembayaran yang masuk dua kali. Juga tampil tiap `periksa` dan `perbarui`. Setelah uangnya dikembalikan, tambahkan nomor tagihannya |
 | `sudo kaswar admin katalog BARCODE NAMA` | Membetulkan nama barang di katalog bersama. Isi `-` untuk menghapusnya |
 | `sudo kaswar admin salinan NOMOR` | Membuat tautan salinan data untuk pemilik warung, berlaku 3 hari. Nomornya boleh diganti email |
@@ -60,6 +60,7 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 5. Tunggu tulisan **Kunci DOKU diterima**, lalu coba satu pembayaran sungguhan.
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
+Aktifnya setahun. Perpanjangan dibuka 30 hari sebelum habis. Pembayaran lain selama masa itu masih panjang masuk daftar dobel.
 
 ### Bayar langsung di layar Kaswar
 

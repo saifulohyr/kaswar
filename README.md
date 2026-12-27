@@ -6,7 +6,7 @@
 
 <p align="center">
   Aplikasi kasir untuk warung Madura. Jualan, kasbon, stok, dan QRIS di satu tempat.<br>
-  Gratis 30 hari, lalu Rp105.000 sekali bayar per warung.
+  Gratis 30 hari, lalu Rp105.000 per tahun untuk satu warung. Ganti HP, datanya tetap ikut.
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@ Perlu [Node.js](https://nodejs.org) 24 dan database PostgreSQL, misalnya paket g
 |---|---|
 | `npm run admin -- wa KODE NOMOR` | Berpura-pura nomor itu sudah mengirim kode lewat WhatsApp |
 | `npm run admin -- habiskan NOMOR` | Menghabiskan masa gratis, supaya popup kunci muncul |
-| `npm run admin -- aktifkan NOMOR` | Mengaktifkan warung yang sudah membayar dengan cara lain |
+| `npm run admin -- aktifkan NOMOR` | Menambah setahun untuk warung yang membayar dengan cara lain |
 | `npm run admin -- doku` | Mengecek apakah kunci DOKU diterima |
 | `npm run admin -- lepas-qris ISI_QR` | Melepas QRIS yang dipasang orang lain di warung yang belum bayar |
 
