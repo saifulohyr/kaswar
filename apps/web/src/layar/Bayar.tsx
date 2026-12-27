@@ -56,7 +56,7 @@ export function Bayar() {
           <fieldset className="uu" disabled={!!k}>{[100_000, 50_000, 20_000, 10_000, 5_000, 2_000, 1_000].map(uangKe)}
             <button onClick={() => setUang([total])}>Uang pas</button><button className="lr" onClick={() => setUang(u => u.slice(0, -1))} aria-label="Hapus uang terakhir"><Ikon n="backspace" /></button></fieldset></>}
         {cara === 'qris' && !s.qris && !k && <><Keterangan>Warung ini belum memasang QRIS.</Keterangan>{s.peran === 'pemilik' && <Tombol jenis="sk" t="Pasang QRIS" tekan={() => pindah('/menu/qris')} />}</>}
-        {k?.cara === 'qris' && !jalan && <Tunggu key={k.id} j={k} notif={s.notif} kirim={kirim} />}
+        {k?.cara === 'qris' && !jalan && <Tunggu key={k.id} j={k} kirim={kirim} />}
         {cara === 'kasbon' && !k && <>{kasbon.map(o => <button className="r" key={o.id} aria-pressed={o.id === orang} onClick={() => setOrang(o.id)}><span className={'bl' + (o.id === orang ? ' cek' : '')}><Ikon n={o.id === orang ? 'check' : 'user'} /></span><div><b>{o.nama}</b><Janji o={o} /></div><strong>{rupiah(o.utang)}</strong></button>)}
           <button className="r" onClick={() => setBaru(true)}><span className="bl"><Ikon n="plus" /></span><div><b>Orang baru</b>Belum pernah ngutang</div></button></>}
         {k && k.cara !== 'qris' && !jalan && <p className="kot">Internet terputus sebelum ada jawaban. Tekan Kirim lagi, belanja ini tidak akan tercatat dua kali.</p>}
@@ -76,7 +76,7 @@ async function urungkan(id: string) {
   keranjang.tandaiKirim(undefined);
 }
 
-function Tunggu({ j, notif, kirim }: { j: Jual; notif: boolean; kirim: () => void }) {
+function Tunggu({ j, kirim }: { j: Jual; kirim: () => void }) {
   const { data: t, error } = useQuery({ queryKey: ['tunggu', j.id], queryFn: () => api<TransaksiTunggu>('GET', `/transaksi/${j.id}`), refetchInterval: 2500, refetchIntervalInBackground: true, staleTime: 0, gcTime: 0 }), [jalan, kerja] = useKerja(), sudah = useRef(false);
   const selesai = (t: Transaksi) => { if (!sudah.current) { sudah.current = true; kring(); beres(t); } };
   useEffect(() => {
@@ -86,8 +86,7 @@ function Tunggu({ j, notif, kirim }: { j: Jual; notif: boolean; kirim: () => voi
   if ((error as GalatApi | null)?.galat === 'tidak_ada') return <><Keterangan>Internet terputus sebelum QR-nya dibuat.</Keterangan><Tombol t="Kirim lagi" tekan={kirim} /></>;
   if (!t?.qr) return <Keterangan>{error ? error.message : 'Membuat QR'}</Keterangan>;
   return <><Qr isi={t.qr} label={`QRIS ${rupiah(j.total)}`} />
-    {t.uang ? <p className="kot"><b>Uang {rupiah(j.total)} baru saja masuk,</b> tapi ada pembeli lain dengan total yang sama. Pastikan orangnya, lalu tekan tombol di bawah.</p>
-      : <p className="sr rapat">{notif ? 'Menunggu uang masuk. Layar ini selesai sendiri.' : 'Lihat dulu uangnya di aplikasi QRIS sebelum menekan tombol. Jangan percaya screenshot.'}</p>}
+    <p className="sr rapat">Lihat dulu uangnya di aplikasi QRIS sebelum menekan tombol. Jangan percaya screenshot.</p>
     <Tombol t="Sudah dicek, uang masuk" mati={jalan} tekan={() => void kerja(async () => selesai(await api<Transaksi>('POST', `/transaksi/${j.id}/dicek`)))} /></>;
 }
 

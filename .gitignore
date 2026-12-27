@@ -8,3 +8,7 @@ apps/situs/public/gambar
 /cadangan
 /unduh
 /kunci
+*.keystore
+/apps/apk/*
+!/apps/apk/README.md
+!/apps/apk/twa-manifest.json

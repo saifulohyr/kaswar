@@ -6,7 +6,7 @@ import { keranjang } from './keranjang.ts';
 import { Ikon, Kabar, Tombol } from './komponen.tsx';
 import { BelumMasuk, Pesan, SiapaJaga } from './layar/Akun.tsx';
 import { Aktivasi, Terkunci } from './layar/Aktivasi.tsx';
-import { Bantuan, Notif, Printer, Qris } from './layar/Atur.tsx';
+import { Bantuan, Pasang, Printer, Qris } from './layar/Atur.tsx';
 import { BarangBaru, UbahBarang } from './layar/Barang.tsx';
 import { Bayar, Selesai } from './layar/Bayar.tsx';
 import { Jual, Keranjang } from './layar/Jual.tsx';
@@ -95,8 +95,8 @@ function Isi({ pemilik }: { pemilik: boolean }) {
     <Route path="/menu/kasir/:id">{p => menu(<UbahKasir key={p.id} id={p.id} />)}</Route>
     <Route path="/menu/warung">{menu(<Warung />)}</Route>
     <Route path="/menu/qris">{menu(<Qris />)}</Route>
-    <Route path="/menu/notif">{menu(<Notif />)}</Route>
     <Route path="/menu/printer"><Dua kiri={<Menu />} kanan={<Printer />} /></Route>
+    <Route path="/menu/pasang"><Dua kiri={<Menu />} kanan={<Pasang />} /></Route>
     <Route path="/menu/bantuan"><Dua kiri={<Menu />} kanan={<Bantuan />} /></Route>
     <Route path="/menu/aktivasi">{menu(<Aktivasi />)}</Route>
     <Route><Redirect to="/beranda" replace /></Route>

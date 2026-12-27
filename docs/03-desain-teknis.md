@@ -19,7 +19,7 @@ Diperbarui 25 Desember 2026. Dokumen ini jadi pegangan saat menulis kode. Kebutu
 | Scan | barcode-detector | 3.2 |
 | Gambar QR | uqr | 0.1 |
 | Tes | Vitest, Playwright | 5.1, 1.66 |
-| Aplikasi Notif | Java, tanpa pustaka tambahan. Android 7 ke atas | Android Gradle Plugin 8.13 |
+| Aplikasi Android | Pembungkus PWA (Trusted Web Activity), dibangun dengan Bubblewrap | |
 | Tempat jalan | VPS Jakarta, Docker Compose, Caddy | |
 
 Versi dicek di npm pada tanggal di atas dan dikunci di `package-lock.json`.
@@ -49,8 +49,7 @@ Keputusannya:
 3. Pilihan lain adalah Neon berbayar. Kalau menyala terus, sekitar 180 CU-jam x $0,106 ditambah penyimpanan, kira-kira Rp360.000 per bulan
    sebelum pajak. Lebih mahal dari VPS yang sudah mencakup database.
 
-Supaya pindahnya mudah, tidak ada fitur khusus Neon yang dipakai. Tanda hidup dari aplikasi Notif masuk ke database
-tiap 15 menit, jadi di Neon gratis database lebih sering terbangun. Di VPS tidak berpengaruh.
+Supaya pindahnya mudah, tidak ada fitur khusus Neon yang dipakai.
 
 Alamat database berisi kata sandi. Disimpan di file `.env` dan di server, tidak pernah di repositori atau di chat.
 
@@ -116,11 +115,10 @@ Semua ada di `apps/server/src/aplikasi.ts`. Alamat baru otomatis terkunci, kecua
 | `POST /api/transaksi/:id/batal` | Pemilik | Tertutup |
 | `/api/kasbon`, `/api/kasbon/:id`, `.../utang`, `.../bayar` | Kasir | Tertutup |
 | `/api/shift`, `/api/shift/tutup`, `/api/kas-keluar` | Kasir | Tertutup |
-| `GET /api/uang-masuk` | Kasir | Tertutup |
-| `/api/laporan`, `/api/setoran`, `/api/kasir`, `/api/undangan`, `/api/perangkat/keluarkan`, `/api/warung`, `/api/qris`, `/api/notif` | Pemilik | Tertutup |
-| `POST /api/notif/sambung`, `POST /api/notif/hidup`, `POST /api/uang-masuk` | Aplikasi Notif, memakai kunci HP itu sendiri | Tertutup |
+| `/api/laporan`, `/api/setoran`, `/api/kasir`, `/api/undangan`, `/api/perangkat/keluarkan`, `/api/warung`, `/api/qris` | Pemilik | Tertutup |
+| `GET /api/apk` | Kasir, dan warungnya sudah bayar. Yang masih gratis dijawab 403 | Tertutup |
 
-Layar QRIS menanyakan statusnya tiap 2,5 detik selama menunggu uang. Rencana awalnya sambungan tetap (Server-Sent Events), tapi bertanya
+Layar QRIS menanyakan statusnya tiap 2,5 detik, supaya ikut selesai kalau dicek dari HP lain. Rencana awalnya sambungan tetap (Server-Sent Events), tapi bertanya
 berkala lebih sederhana dan lebih tahan internet yang putus-sambung.
 
 ## Alur jualan
@@ -129,7 +127,7 @@ berkala lebih sederhana dan lebih tahan internet yang putus-sambung.
 2. Kasir menekan Selesai. Aplikasi hanya mengirim id barang dan jumlah. **Harga dan total dihitung server**, jadi harga tidak bisa diubah dari HP.
 3. Kalau harga berubah sejak keranjang dibuat, server menolak dan aplikasi menampilkan harga baru.
 4. Transaksi, stok, dan kasbon disimpan bersama. Barang dikunci sesuai urutan id supaya dua kasir tidak saling menunggu.
-5. QRIS: transaksi disimpan sebagai `tunggu`, server membuat QR bernominal. Stok berkurang setelah uang masuk atau kasir menekan "Sudah dicek".
+5. QRIS: transaksi disimpan sebagai `tunggu`, server membuat QR bernominal. Stok berkurang setelah kasir menekan "Sudah dicek".
 
 ## Susunan repositori
 
@@ -137,7 +135,7 @@ berkala lebih sederhana dan lebih tahan internet yang putus-sambung.
 apps/web        aplikasi kasir (React)
 apps/situs      landing page dan artikel (Astro)
 apps/server     Hono, dan db/ berisi perubahan database berurutan
-apps/notif      aplikasi Android
+apps/apk        pembungkus aplikasi Android
 packages/inti   hitungan uang, stok, kasbon, QRIS, dan bentuk data
 ```
 
@@ -153,7 +151,7 @@ Situs dan aplikasi memakai satu domain: `kaswar.my.id` dan `kaswar.my.id/app`.
 ## Keadaan sekarang
 
 Kode tahap 1 sampai 5 sudah ditulis dan lolos tes otomatis: 28 tes server dan database, 19 alur layar yang masing-masing dijalankan di ukuran HP
-dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
+dan laptop.
 
 | Bagian | Kode | Yang masih harus disambungkan atau dicoba |
 |---|---|---|
@@ -161,12 +159,10 @@ dan laptop, serta 2 tes pembaca notifikasi di aplikasi Android.
 | Aktivasi Rp105.000 | Selesai | Kunci DOKU dan satu pembayaran sungguhan |
 | Jualan, stok, label QR, kasbon, shift, laporan | Selesai | Kamera di HP Android dan iPhone sungguhan |
 | QRIS bernominal | Selesai, QR-nya terbaca pembaca QR lain | Bayar sungguhan dari beberapa aplikasi bank |
-| Kaswar Notif | Selesai, dicoba mengirim ke server lokal | HP Android sungguhan, **tulisan notifikasi asli dari tiap penyedia QRIS**, kunci tanda tangan APK |
+| Aplikasi Android | Pengaturan pembungkus di `apps/apk`, belum pernah dibangun | Kunci tanda tangan, akun developer, dan HP Android sungguhan |
 | Struk | Selesai | Printer Bluetooth 58 mm sungguhan |
 | Landing page, panduan, syarat, privasi | Selesai | Domain, nomor bantuan (`VITE_WA_BANTUAN`), dan syaratnya dibaca pemilik usaha |
 | Server dan cadangan | Selesai, dicoba dari server kosong. Caranya di `docs/04-server.md` | VPS sungguhan, penyimpanan cadangan di luar VPS, dan pemantau |
-
-Pembaca notifikasi baru diuji dengan kalimat karangan. Kalau tulisannya tidak jelas, aplikasi memilih diam dan kasir mengecek manual.
 
 ## Sumber
 

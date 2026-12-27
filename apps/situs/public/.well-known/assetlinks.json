@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.my.kaswar.app",
+      "sha256_cert_fingerprints": ["GANTI_DENGAN_SIDIK_JARI_SHA256_KUNCI_KINGSIR"]
+    }
+  }
+]

@@ -41,6 +41,9 @@ test('semua halaman di sitemap terbuka, dan tidak ada tautan mati', async ({ pag
     for (const a of await page.locator('a[href^="/"]').evaluateAll(x => x.map(e => e.getAttribute('href')!.split('#')[0]))) { expect(a, h).not.toMatch(/\.html$/); tautan.add(a || '/'); }
   }
   for (const t of tautan) expect((await request.get(t)).status(), t).toBe(200);
+  const pasangan = await request.get('/.well-known/assetlinks.json'); // tanpa ini aplikasi Android menampilkan bilah alamat
+  expect(pasangan.headers()['content-type']).toContain('application/json');
+  expect((await pasangan.json())[0].target.package_name).toBe('id.my.kaswar.app');
   expect((await request.get('/tidak-ada')).status()).toBe(404);
   expect((await request.get('/api/tidak-ada')).status()).toBe(401);
 });

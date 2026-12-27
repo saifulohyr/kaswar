@@ -93,16 +93,16 @@ export const sambungGoogle = (m: Masuk, tiket: string | undefined) => transaksiP
 
 // --- undangan untuk HP kasir ---
 
-export async function buatUndangan(warung: string, menit = 15, jenis: 'kasir' | 'notif' | 'salinan' = 'kasir') {
+export async function buatUndangan(warung: string, menit = 15, jenis: 'kasir' | 'salinan' = 'kasir') {
   const kunci = kunciBaru();
   await db.query('delete from undangan where habis < now()');
   await db.query(`insert into undangan (kunci_hash, warung_id, habis, jenis) values ($1, $2, now() + $3 * interval '1 minute', $4)`, [hash(kunci), warung, menit, jenis]);
   return kunci;
 }
-export const pakaiUndangan = (kunci: string, jenis: 'kasir' | 'notif' = 'kasir') => transaksiPusat(async k => {
-  const u = (await k.query<{ warung_id: string }>('delete from undangan where kunci_hash = $1 and habis > now() and jenis = $2 returning warung_id', [hash(kunci), jenis])).rows[0];
+export const pakaiUndangan = (kunci: string) => transaksiPusat(async k => {
+  const u = (await k.query<{ warung_id: string }>(`delete from undangan where kunci_hash = $1 and habis > now() and jenis = 'kasir' returning warung_id`, [hash(kunci)])).rows[0];
   if (!u) throw new Tolak(401, 'undangan_habis', 'Tautannya sudah dipakai atau sudah lewat waktunya. Minta tautan baru ke pemilik.');
-  return buatPerangkat(u.warung_id, null, k, jenis);
+  return buatPerangkat(u.warung_id, null, k);
 });
 
 // --- orang dan PIN ---

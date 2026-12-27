@@ -14,7 +14,7 @@ const HARGA = 105_000; // yang ditagih tetap dihitung server
 const dariDoku = () => new URLSearchParams(location.search).has('bayar');
 const gb = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
 const DAPAT: [keyof typeof IKON, string, string][] = [
-  ['storefront', 'Kasir dan scan barang', 'Kembalian dan stok dihitung sendiri'], ['qr-code', 'QRIS warungmu sendiri', 'Nominal terisi, bunyi saat uang masuk'], ['notebook', 'Kasbon', 'Utang dan janji bayar tidak lupa lagi'],
+  ['storefront', 'Kasir dan scan barang', 'Kembalian dan stok dihitung sendiri'], ['qr-code', 'QRIS warungmu sendiri', 'Nominalnya terisi otomatis'], ['notebook', 'Kasbon', 'Utang dan janji bayar tidak lupa lagi'],
   ['package', 'Stok dan daftar belanja', 'Yang menipis ketahuan sebelum habis'], ['chart-bar', 'Laporan dan setoran', 'Omzet, laba, dan selisih tiap shift'], ['users', 'Semua kasir, semua HP', 'Jumlahnya tidak dibatasi'],
 ];
 

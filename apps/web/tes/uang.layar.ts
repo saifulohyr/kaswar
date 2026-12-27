@@ -2,7 +2,6 @@ import { expect, test as dasar, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { encode } from 'uqr';
 import { db } from '../../server/src/db.ts';
-import { terimaUang } from '../../server/src/transaksi.ts';
 import { buatWarung, CONTOH } from '../../server/src/warung-uji.ts';
 import { qrisUji } from '../../server/tes/qris-uji.ts';
 import { hp } from './hp.ts';
@@ -50,7 +49,7 @@ test('shift: buka, jual, kas keluar, tutup dengan selisih', async ({ page, w }) 
   await expect(page.getByText('Siapa yang jaga?')).toBeVisible();
 });
 
-test('QRIS: pasang dari foto, selesai sendiri saat uang masuk, dan bisa ganti cara bayar', async ({ page, w }) => {
+test('QRIS: pasang dari foto, selesai setelah dicek kasir, dan bisa ganti cara bayar', async ({ page, w }) => {
   await hp(page, w.pemilik);
   await page.goto('/app/menu/qris');
   const { data, size } = encode(qrisUji('ID' + randomUUID().slice(0, 13), 'WARUNG BU SITTI'), { border: 4 });
@@ -77,8 +76,9 @@ test('QRIS: pasang dari foto, selesai sendiri saat uang masuk, dan bisa ganti ca
   await page.reload(); // aplikasi tertutup selagi menunggu
   await expect(page.getByRole('img', { name: 'QRIS Rp9.000' })).toBeVisible();
   expect(await stok(w, 'Kecap')).toBe(12);
-  await terimaUang(w.id, { id: randomUUID(), jumlah: 9000, waktu: Date.now() });
-  await expect(page.getByText('Uang masuk')).toBeVisible();
+  await expect(page.getByText('Lihat dulu uangnya di aplikasi QRIS')).toBeVisible();
+  await page.getByRole('button', { name: 'Sudah dicek, uang masuk' }).click();
+  await expect(page.locator('.bn')).toHaveText('Uang masuk');
   expect(await stok(w, 'Kecap')).toBe(11);
   await page.getByRole('button', { name: 'Pembeli berikutnya' }).click();
 
@@ -156,16 +156,27 @@ test('laporan, setoran, struk, dan semua menu terbuka tanpa galat', async ({ pag
   await expect(page.getByRole('button', { name: /, Rp3\.500$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Bulan ini' }).click();
   await expect(page.locator('.lbx')).toContainText('Transaksi1');
-  for (const p of ['laporan', 'laporan/setoran', 'riwayat', 'menu', 'menu/printer', 'menu/bantuan', 'menu/notif', 'menu/warung', 'menu/aktivasi', 'kasbon', 'beranda']) {
+  for (const p of ['laporan', 'laporan/setoran', 'riwayat', 'menu', 'menu/printer', 'menu/bantuan', 'menu/pasang', 'menu/warung', 'menu/aktivasi', 'kasbon', 'beranda']) {
     await page.goto('/app/' + p);
     await expect(page.locator('.pan h1').first()).toBeVisible();
     await muat(page);
   }
-  await page.goto('/app/menu/notif');
-  await page.getByRole('button', { name: 'Sambungkan HP', exact: true }).click();
-  await page.goto((await page.getByRole('link', { name: 'HP ini yang menerima' }).getAttribute('href'))!);
+});
+
+test('Pasang Kaswar: APK hanya ditawarkan di Android yang sudah bayar', async ({ page, w }) => {
+  const unduh = page.getByRole('button', { name: 'Unduh aplikasi Android' }), android = await page.evaluate(() => /Android/.test(navigator.userAgent));
+  await hp(page, w.kasir);
+  await page.goto('/app/menu/pasang');
+  await expect(page.getByText('Tambah ke Layar Utama')).toBeVisible();
+  await expect(unduh).toHaveCount(0);
+  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
   await page.reload();
-  await expect(page.getByRole('link', { name: '2. Sambungkan HP ini' })).toHaveAttribute('href', /^intent:\/\/sambung\?server=http.*&kunci=[\w-]{43}#Intent;scheme=kaswarnotif;/);
+  await expect(page.getByText('Tambah ke Layar Utama')).toBeVisible();
+  await expect(unduh).toHaveCount(android ? 1 : 0);
+  if (!android) return;
+  await page.route('**/api/apk', r => r.fulfill({ status: 404 }));
+  await unduh.click();
+  await expect(page.getByText('belum tersedia')).toBeVisible();
 });
 
 test('pulsa: saldo dicatat, dijual bersama barang, saldo berkurang, lalu dibatalkan', async ({ page, w }) => {

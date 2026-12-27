@@ -128,7 +128,7 @@ test('daftar lewat WhatsApp, lalu masuk lagi dari HP lain', async () => {
   await kirimWa(kode, { from: nomor() }); // pengirim kedua tidak bisa merebut
   expect((await a('GET', '/api/masuk/tunggu')).isi).toEqual({ cara: { google: false, wa: true }, keadaan: 'cocok', warung: null, email: null });
   expect((await a('POST', '/api/masuk/daftar', DATA)).status).toBe(204);
-  expect((await a('GET', '/api/status')).isi).toEqual({ terbuka: true, warung: 'Warung Bu Sitti', alamat: '', orang: 'Bu Sitti', peran: 'pemilik', qris: false, notif: false });
+  expect((await a('GET', '/api/status')).isi).toEqual({ terbuka: true, warung: 'Warung Bu Sitti', alamat: '', orang: 'Bu Sitti', peran: 'pemilik', qris: false, aktif: false });
   expect((await a('POST', '/api/masuk/daftar', DATA)).status).toBe(401); // tiket sekali pakai
   expect((await a('GET', '/api/warung')).isi).toMatchObject({ wa, aktif: false });
 

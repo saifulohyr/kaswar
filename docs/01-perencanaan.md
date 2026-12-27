@@ -13,7 +13,8 @@ Desain: https://www.figma.com/design/AsNPyVLgrb3bq4BysL66rz
 | Dihitung per | Warung. Semua kasir di warung itu ikut aktif. Cabang kedua = warung baru |
 | Setelah hari ke-30 | Popup menutup semua fitur dan tidak bisa ditutup sampai warung diaktifkan |
 | QRIS untuk pembeli | Warung upload QRIS statis miliknya sekali, sistem mengisi nominal belanja di tiap transaksi, tanpa payment gateway |
-| Notifikasi uang masuk | Aplikasi Android kecil meneruskan notifikasi QRIS ke kasir. Kasir tetap bisa mengecek manual |
+| Uang masuk QRIS | Dicek kasir di aplikasi QRIS, lalu menekan "Sudah dicek". Kaswar Notif dihentikan (Desember 2026) |
+| Aplikasi Android | APK dari situs sendiri, tanpa Play Store, hanya untuk warung yang sudah bayar. Masa gratis memakai browser |
 | Perangkat | HP dan laptop/tablet, didesain sekaligus |
 | Gaya visual | Gaya dompet digital, merah `#FF5147` dengan teks gelap `#2A0A0C`, huruf Host Grotesk, ikon Phosphor, gambar barang 3D. Prototipe: `docs/gaya/sistem.html` (semua layar) dan `docs/gaya/landing.html` |
 | Animasi | Kasir: angka uang berputar seperti argo, bar Bayar melar jadi layar pembayaran. Landing page: tombol magnet, kartu bertumpuk. Mati otomatis kalau HP disetel mengurangi gerakan |
@@ -57,7 +58,7 @@ Belum dikerjakan di versi pertama: pulsa/token, banyak cabang dalam satu akun, p
 | Kasbon | Daftar, per orang, terima bayaran, catat kasbon | Semua |
 | Stok | Daftar, scan isi stok, barang baru, ubah barang, daftar belanja | Semua, tanpa harga beli dan hapus barang |
 | Uang | Tutup shift, kas keluar, laporan, barang terlaris, setoran shift | Tutup shift dan kas keluar |
-| Pengaturan | Kasir, QRIS, notifikasi, struk dan printer, data warung, bantuan | Struk dan printer, bantuan |
+| Pengaturan | Kasir, QRIS, struk dan printer, pasang Kaswar, data warung, bantuan | Struk dan printer, pasang Kaswar, bantuan |
 | Masa gratis | Aktivasi, terkunci, bayar Rp105.000, sudah aktif | Hanya "Kabari pemilik" |
 
 Hak akses diperiksa di server. Menyembunyikan menu hanya tampilannya.
@@ -127,41 +128,16 @@ menekan Selesai lagi setelah tersambung tidak membuat transaksi ganda.
 2. Saat pembeli memilih QRIS, sistem membuat QR baru dari QR itu: tanda statis (tag 01 = 11) diganti dinamis (12),
    nominal belanja disisipkan (tag 54), lalu kode pemeriksa (CRC, tag 63) dihitung ulang.
 3. Pembeli scan, nominalnya sudah terisi, dan uang langsung masuk ke akun QRIS warung. Kaswar tidak memegang uangnya.
-4. Begitu uang masuk, kasir mendapat notifikasi dan transaksi selesai otomatis. Kalau notifikasi tidak datang,
-   kasir mengecek sendiri lalu menekan "Sudah dicek, uang masuk". Stok baru berkurang setelah transaksi selesai.
+4. Kasir mengecek uangnya di aplikasi QRIS lalu menekan "Sudah dicek, uang masuk". Stok baru berkurang setelah transaksi selesai.
 
 QR dibuat di server, jadi ikut berhenti saat warung terkunci.
 
 Batasannya:
 
-- QR ini sendiri **tidak memberi kabar** saat dibayar. Kabarnya datang dari aplikasi notifikasi di bawah.
-  Jangan hanya percaya screenshot pembeli.
+- QR ini **tidak memberi kabar** saat dibayar. Jangan hanya percaya screenshot pembeli.
 - Saat tutup shift, laporan menampilkan total QRIS per kasir untuk dicocokkan dengan mutasi.
 - Ini bukan QRIS dinamis resmi dari penyedia. Sebelum rilis, periksa syarat penyedia dan coba bayar sungguhan
   dari beberapa aplikasi bank dan e-wallet.
-
-### Notifikasi uang masuk
-
-PWA tidak bisa membaca notifikasi aplikasi lain, jadi perlu aplikasi Android kecil, "Kaswar Notif", yang
-dipasang di HP penerima notifikasi QRIS (biasanya HP pemilik).
-
-1. Pemilik memberi izin akses notifikasi dan memilih aplikasi QRIS yang dipakai.
-2. Saat notifikasi uang masuk muncul, aplikasi mengambil nominal dan waktunya di HP itu, lalu mengirimnya ke server.
-   Isi notifikasi lain tidak disimpan dan tidak dikirim.
-3. Server mencocokkan nominal dengan tagihan QRIS warung itu yang masih terbuka:
-   - cocok satu: transaksi selesai, kasir melihat notifikasi dan mendengar bunyi;
-   - cocok lebih dari satu (dua pembeli dengan total sama): kasir memilih transaksinya;
-   - tidak cocok: dicatat sebagai uang masuk tanpa transaksi untuk dicek pemilik.
-4. Notifikasi yang sama tidak boleh dihitung dua kali. Tiap kiriman punya id unik dan ditandatangani kunci HP itu.
-
-Batasannya:
-
-- Hanya Android. iPhone tidak mengizinkan aplikasi membaca notifikasi aplikasi lain.
-- HP itu harus menyala, online, dan tidak dimatikan penghemat baterai. Kalau lebih dari 45 menit tidak memberi
-  kabar, kasir melihat peringatan untuk mengecek manual.
-- Tulisan notifikasi berbeda di tiap penyedia QRIS dan bisa berubah. Mulai dari satu atau dua penyedia, lalu tambah.
-- Google Play meninjau ketat izin akses notifikasi, jadi siapkan juga pemasangan lewat APK dari situs sendiri.
-- Kalau penyedia QRIS punya notifikasi resmi ke server (webhook), pakai itu karena lebih andal.
 
 ## Teknologi, data, tahap pembuatan, dan biaya
 

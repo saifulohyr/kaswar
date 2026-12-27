@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import * as skema from '@kaswar/inti/skema';
 import type { Status } from '@kaswar/inti/skema';
 import { Hono, type Context } from 'hono';
@@ -10,7 +11,7 @@ import * as barang from './barang.ts';
 import { Tolak } from './galat.ts';
 import { batasi, hitungan } from './batasi.ts';
 import { db } from './db.ts';
-import { cabut, cabutLain, cabutNotif, cariPerangkat, gantiOrang, lihatNotif, notifHidup, notifMasuk, type Masuk, type Perangkat } from './perangkat.ts';
+import { cabut, cabutLain, cariPerangkat, gantiOrang, type Masuk, type Perangkat } from './perangkat.ts';
 import * as kasbon from './kasbon.ts';
 import { mulaiGoogle, terimaGoogle } from './google.ts';
 import * as laporan from './laporan.ts';
@@ -30,7 +31,6 @@ const kuki = { httpOnly: true, sameSite: 'Strict', secure: process.env.NODE_ENV 
 // HP tersambung, warung terbuka, dan PIN sudah dimasukkan.
 export const TANPA_MASUK = ['POST /api/masuk/mulai', 'GET /api/masuk/tunggu', 'POST /api/masuk/daftar', 'POST /api/masuk/warung', 'POST /api/masuk/undangan',
   'POST /api/masuk/google/mulai', 'POST /api/masuk/google',
-  'POST /api/notif/sambung', 'POST /api/notif/hidup', 'POST /api/uang-masuk', // memakai kunci HP Notif sendiri, juga ditolak kalau terkunci
   'POST /api/keluar', 'GET /api/wa', 'POST /api/wa', 'POST /api/doku', 'GET /api/sehat', 'GET /api/salinan'];
 export const TETAP_TERBUKA = ['GET /api/status', 'GET /api/aktivasi', 'POST /api/aktivasi'];
 const TANPA_PIN = [...TETAP_TERBUKA, 'GET /api/orang', 'POST /api/pin'];
@@ -49,8 +49,7 @@ const pemilik = (c: Context<Env>) => {
   if (c.var.masuk.peran !== 'pemilik') throw new Tolak(403, 'bukan_pemilik', 'Hanya pemilik yang bisa membuka ini.');
   return c.var.masuk;
 };
-const status = async (p: Perangkat): Promise<Status> => ({ terbuka: p.terbuka, warung: p.warung, alamat: p.alamat, orang: p.orang, peran: p.peran, qris: !!p.qris_isi, notif: p.terbuka && notifHidup(await lihatNotif(p.warung_id)) });
-const kunciNotif = (c: Context) => notifMasuk(/^Bearer ([\w-]+)$/.exec(c.req.header('authorization') ?? '')?.[1]);
+const status = async (p: Perangkat): Promise<Status> => ({ terbuka: p.terbuka, warung: p.warung, alamat: p.alamat, orang: p.orang, peran: p.peran, qris: !!p.qris_isi, aktif: await aktivasi.sudahAktif(p) });
 
 export const app = new Hono<Env>();
 
@@ -178,12 +177,13 @@ app.get('/api/laporan', async c => {
 
 app.put('/api/qris', async c => { await akun.pasangQris(pemilik(c), (await baca(c, skema.pasangQris)).isi); return c.body(null, 204); });
 app.delete('/api/qris', async c => { await akun.pasangQris(pemilik(c), null); return c.body(null, 204); });
-app.get('/api/uang-masuk', async c => c.json(await transaksi.daftarUang(c.var.masuk)));
-app.get('/api/notif', async c => c.json(await lihatNotif(pemilik(c).warung_id)));
-app.post('/api/notif', async c => c.json({ kunci: await akun.buatUndangan(pemilik(c).warung_id, 15, 'notif') }));
-app.delete('/api/notif', async c => { await cabutNotif(pemilik(c).warung_id); return c.body(null, 204); });
-app.post('/api/notif/sambung', batasi(30), async c => c.json({ kunci: await akun.pakaiUndangan((await baca(c, skema.undangan)).kunci, 'notif') }));
-app.post('/api/notif/hidup', async c => { await kunciNotif(c); return c.body(null, 204); });
-app.post('/api/uang-masuk', async c => { await transaksi.terimaUang(await kunciNotif(c), await baca(c, skema.uangMasuk)); return c.body(null, 204); });
+
+// Aplikasi Android hanya untuk warung yang sudah bayar. APK yang bocor tidak membuka apa-apa, karena isinya tetap menunggu pemeriksa di atas.
+app.get('/api/apk', async c => {
+  if (!await aktivasi.sudahAktif(c.var.hp)) throw new Tolak(403, 'belum_bayar', 'Aplikasi Android hanya untuk warung yang sudah diaktifkan. Selama masa gratis, pasang Kaswar lewat browser.');
+  const isi = await readFile(`${process.env.FOLDER_UNDUH ?? '/unduh'}/kaswar.apk`).catch((e: NodeJS.ErrnoException) => { if (e.code === 'ENOENT') return undefined; throw e; });
+  if (!isi) throw new Tolak(404, 'belum_ada', 'Aplikasi Android-nya belum tersedia.');
+  return c.body(new Uint8Array(isi), 200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="kaswar.apk"' });
+});
 
 app.all('/api/*', () => { throw new Tolak(404, 'tidak_ada', 'Alamat ini tidak ada.'); });

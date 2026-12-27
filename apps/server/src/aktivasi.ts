@@ -99,7 +99,7 @@ async function periksa(b: Bayar) {
   return false;
 }
 
-const sudahAktif = async (p: Perangkat) => (await db.query<{ aktif: boolean }>('select aktif_pada is not null aktif from warung where id = $1', [p.warung_id])).rows[0]!.aktif;
+export const sudahAktif = async (p: Perangkat) => (await db.query<{ aktif: boolean }>('select aktif_pada is not null aktif from warung where id = $1', [p.warung_id])).rows[0]!.aktif;
 /** Yang terbaru di depan. Pembeli bisa sempat membuat nomor BRI lalu pindah ke BNI, jadi semuanya diperiksa. */
 const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select ${KOLOM} from pembayaran where warung_id = $1 and status = 'tunggu' and coalesce(qr_isi, kode) is not null and habis > now() - interval '1 day' order by dibuat desc limit 12`, [p.warung_id])).rows;
 const adaLunas = async (s: Bayar[]) => {

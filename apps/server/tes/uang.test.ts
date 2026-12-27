@@ -11,8 +11,8 @@ beforeAll(pasangDb);
 afterAll(() => db.end());
 
 type W = Awaited<ReturnType<typeof buatWarung>>;
-const minta = async (kunci: string, method: string, path: string, isi?: unknown, bearer = false) => {
-  const r = await app.request(path, { method, headers: bearer ? { Authorization: `Bearer ${kunci}` } : { Cookie: `kaswar=${kunci}` }, body: isi === undefined ? undefined : JSON.stringify(isi) });
+const minta = async (kunci: string, method: string, path: string, isi?: unknown) => {
+  const r = await app.request(path, { method, headers: { Cookie: `kaswar=${kunci}` }, body: isi === undefined ? undefined : JSON.stringify(isi) });
   const t = await r.text();
   return { status: r.status, isi: t ? JSON.parse(t) : undefined };
 };
@@ -89,71 +89,39 @@ test('isi QRIS: dibaca, diberi nominal, dan yang salah ditolak', () => {
 });
 
 const pasang = async (w: W, id = 'ID' + randomUUID().slice(0, 13)) => { await lancar(w.pemilik, 'PUT', '/api/qris', { isi: qrisUji(id, 'WARUNG UJI') }); return id; };
-const sambungNotif = async (w: W) => { const { kunci } = await lancar(w.pemilik, 'POST', '/api/notif'); return (await lancar('', 'POST', '/api/notif/sambung', { kunci })).kunci as string; };
-const uang = (jumlah: number, waktu = Date.now()) => ({ id: randomUUID(), jumlah, waktu });
 
-test('QRIS: stok berkurang setelah uang masuk, dan satu kiriman uang hanya untuk satu pembeli', async () => {
+test('QRIS: stok berkurang sekali saja setelah "Sudah dicek", dan yang batal tidak bisa diselesaikan', async () => {
   const w = await buatWarung(), b = await barang(w), t = (j: { id: string }) => lancar(w.kasir, 'GET', `/api/transaksi/${j.id}`);
   expect((await minta(w.kasir, 'POST', '/api/transaksi', jual(b, 1, qris))).isi.galat).toBe('belum_qris');
   await pasang(w);
-  const n = await sambungNotif(w), a = jual(b, 1, qris);
-  expect((await lancar(w.kasir, 'GET', '/api/status'))).toMatchObject({ qris: true, notif: true });
-  await lancar(w.kasir, 'POST', '/api/transaksi', a);
-  expect(await t(a)).toMatchObject({ status: 'tunggu', qr: expect.stringContaining('54045000'), uang: false });
+  const a = jual(b, 1, qris), lain = jual(b, 1, qris); // dua pembeli dengan total sama
+  for (const j of [a, a, lain]) await lancar(w.kasir, 'POST', '/api/transaksi', j);
+  expect(await t(a)).toMatchObject({ status: 'tunggu', dicek: null, qr: expect.stringContaining('54045000') });
   expect(await stok(w, b.id)).toBe(100);
-  await lancar(n, 'POST', '/api/uang-masuk', uang(4999), true); // nominal lain
-  await lancar(n, 'POST', '/api/uang-masuk', uang(5000, Date.now() - 40 * 60_000), true); // kabar basi
-  expect((await t(a)).status).toBe('tunggu');
-  const u = uang(5000);
-  await Promise.all([1, 2, 3].map(() => lancar(n, 'POST', '/api/uang-masuk', u, true)));
-  expect(await t(a)).toMatchObject({ status: 'selesai', qr: null });
+  await Promise.all([1, 2, 3].map(() => lancar(w.kasir, 'POST', `/api/transaksi/${a.id}/dicek`)));
+  expect(await t(a)).toMatchObject({ status: 'selesai', dicek: 'Ani', qr: null });
+  expect((await t(lain)).status).toBe('tunggu');
   expect(await stok(w, b.id)).toBe(99);
 
-  // Dua pembeli dengan total sama: kasir yang memastikan.
-  const [c, d] = [jual(b, 1, qris), jual(b, 1, qris)];
-  await lancar(w.kasir, 'POST', '/api/transaksi', c); await lancar(w.kasir, 'POST', '/api/transaksi', d);
-  await lancar(n, 'POST', '/api/uang-masuk', uang(5000), true);
-  expect([(await t(c)), (await t(d))]).toMatchObject([{ status: 'tunggu', uang: true }, { status: 'tunggu', uang: true }]);
-  await Promise.all([1, 2].map(() => lancar(w.kasir, 'POST', `/api/transaksi/${c.id}/dicek`)));
-  expect(await t(d)).toMatchObject({ status: 'tunggu', uang: false });
-  await lancar(n, 'POST', '/api/uang-masuk', uang(5000), true);
-  expect((await t(d)).status).toBe('selesai');
-  expect(await stok(w, b.id)).toBe(97);
+  expect((await minta(w.kasir, 'POST', `/api/transaksi/${a.id}/batal`)).status).toBe(403);
+  await lancar(w.kasir, 'POST', `/api/transaksi/${lain.id}/batal`); // belum dibayar, kasir boleh membatalkan
+  expect((await minta(w.kasir, 'POST', `/api/transaksi/${lain.id}/dicek`)).isi.galat).toBe('sudah_batal');
+  expect(await stok(w, b.id)).toBe(99);
+  await lancar(w.pemilik, 'POST', `/api/transaksi/${a.id}/batal`);
+  expect(await stok(w, b.id)).toBe(100);
 
-  // Ditandai "Sudah dicek" dulu, kabarnya baru datang. Tidak boleh menutup transaksi pembeli berikutnya.
-  const e = jual(b, 1, qris), f = jual(b, 1, qris);
-  await lancar(w.kasir, 'POST', '/api/transaksi', e); await lancar(w.kasir, 'POST', `/api/transaksi/${e.id}/dicek`); await lancar(w.kasir, 'POST', '/api/transaksi', f);
-  expect([(await t(c)).dicek, (await t(e)).dicek, (await t(d)).dicek]).toEqual([null, 'Ani', null]); // hanya e yang ditandai tanpa kabar uang
-  await lancar(n, 'POST', '/api/uang-masuk', uang(5000), true);
-  expect((await t(f)).status).toBe('tunggu');
-  expect((await t(e)).dicek).toBe('Ani'); // dua calon dengan total sama, jadi tidak ditebak
-
-  await lancar(w.kasir, 'POST', `/api/transaksi/${f.id}/batal`); // belum dibayar, kasir boleh membatalkan
-  expect((await minta(w.kasir, 'POST', `/api/transaksi/${e.id}/batal`)).status).toBe(403);
-  expect((await minta(w.kasir, 'POST', `/api/transaksi/${f.id}/dicek`)).isi.galat).toBe('sudah_batal');
-  expect(await stok(w, b.id)).toBe(96);
-
-  const h = jual(b, 2, qris); // kabarnya telat, tapi calonnya hanya satu
-  await lancar(w.kasir, 'POST', '/api/transaksi', h); await lancar(w.kasir, 'POST', `/api/transaksi/${h.id}/dicek`);
-  expect((await t(h)).dicek).toBe('Ani');
-  await lancar(n, 'POST', '/api/uang-masuk', uang(10000), true);
-  expect(await t(h)).toMatchObject({ status: 'selesai', dicek: null });
+  // Catatan lama yang selesai karena kabar uang tetap tidak ditandai "dicek".
+  const dulu = jual(b, 1, qris);
+  await lancar(w.kasir, 'POST', '/api/transaksi', dulu); await lancar(w.kasir, 'POST', `/api/transaksi/${dulu.id}/dicek`);
+  await db.query('insert into uang_masuk (id, warung_id, jumlah, transaksi_id) values ($1, $2, 5000, $3)', [randomUUID(), w.id, dulu.id]);
+  expect((await t(dulu)).dicek).toBeNull();
 });
 
-test('QRIS milik warung lain ditolak, dan aplikasi Notif ikut terkunci', async () => {
+test('QRIS milik warung lain ditolak', async () => {
   const w = await buatWarung(), x = await buatWarung(), id = await pasang(w);
   expect((await minta(x.pemilik, 'PUT', '/api/qris', { isi: qrisUji(id, 'LAIN') })).isi.galat).toBe('qris_dipakai');
   await lancar(w.pemilik, 'DELETE', '/api/qris');
   await pasang(x, id);
-  const n = await sambungNotif(w);
-  expect((await minta(n, 'GET', '/api/barang')).status).toBe(401); // kunci Notif tidak bisa membuka aplikasi kasir
-  expect((await minta(w.kasir, 'POST', '/api/uang-masuk', uang(1), true)).status).toBe(401);
-  await db.query(`update warung set mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
-  expect((await minta(n, 'POST', '/api/uang-masuk', uang(1), true)).status).toBe(402);
-  await db.query('update warung set aktif_pada = now() where id = $1', [w.id]);
-  await lancar(n, 'POST', '/api/notif/hidup', undefined, true);
-  await lancar(w.pemilik, 'DELETE', '/api/notif');
-  expect((await minta(n, 'POST', '/api/notif/hidup', undefined, true)).status).toBe(401);
 });
 
 test('laporan: omzet, laba, terlaris, dan jam setempat', async () => {

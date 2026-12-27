@@ -24,4 +24,4 @@ Jumlahkan semua penjualan QRIS di shift itu, lalu bandingkan dengan mutasi. Kala
 
 Unggah gambar QRIS warungmu satu kali. Tiap ada yang membayar, Kaswar membuat QR dengan nominal belanjanya. Uangnya tetap masuk langsung ke akunmu, bukan ke Kaswar.
 
-Kalau aplikasi Kaswar Notif dipasang di HP Android yang menerima notifikasi QRIS, layar kasir selesai sendiri saat uangnya masuk. Tanpa aplikasi itu, kasir mengecek uangnya lalu menekan **Sudah dicek, uang masuk**.
+Setelah pembeli membayar, kasir mengecek uangnya di aplikasi QRIS lalu menekan **Sudah dicek, uang masuk**. Nama yang menekan ikut tercatat di Riwayat.
