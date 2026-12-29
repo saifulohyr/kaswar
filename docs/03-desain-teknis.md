@@ -61,7 +61,7 @@ Rancangannya ada di `apps/server/db/001_awal.sql` dan sudah dijalankan di Postgr
 |---|---|
 | Pusat, hanya diakses bagian akun dan pembayaran | `akun`, `warung`, `verifikasi`, `pembayaran`, `perangkat` |
 | Milik warung | `kasir`, `barang`, `foto_barang`, `orang`, `shift`, `transaksi`, `transaksi_barang`, `mutasi_stok`, `bayar_kasbon`, `kas_keluar`, `uang_masuk` |
-| Bersama | `katalog_barang`, diisi dari `usulan_katalog` setelah diusulkan warung yang sudah bayar atau sama di 3 warung |
+| Bersama | `katalog_barang`, diisi dari `usulan_katalog` hanya oleh warung yang pernah bayar |
 
 Aturan yang dijaga database, bukan hanya oleh kode:
 

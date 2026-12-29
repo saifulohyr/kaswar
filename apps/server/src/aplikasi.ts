@@ -65,7 +65,11 @@ app.onError((e, c) => {
   return c.json({ galat: 'server', pesan: 'Server sedang bermasalah. Coba lagi sebentar.' }, 500);
 });
 
-app.use('*', secureHeaders());
+// wasm-unsafe-eval untuk pembaca barcode ZXing, unsafe-inline untuk atribut style di landing page, data: dan blob: untuk gambar barang dan foto yang baru dipilih.
+app.use('*', secureHeaders({ contentSecurityPolicy: {
+  defaultSrc: ["'self'"], scriptSrc: ["'self'", "'wasm-unsafe-eval'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'],
+  objectSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'self'"], frameAncestors: ["'self'"],
+} }));
 app.use('/api/*', bodyLimit({ maxSize: 200 * 1024, onError: c => c.json({ galat: 'kebesaran', pesan: 'File terlalu besar.' }, 413) }));
 
 // Pemeriksa tunggal untuk semua alamat.
@@ -114,8 +118,9 @@ app.get('/api/status', async c => c.json(await status(c.var.hp)));
 app.get('/api/salinan', batasi(10), async c => c.body(await isiSalinan(c.req.query('k') ?? ''), 200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': 'attachment; filename="salinan-kaswar.html"' }));
 
 app.get('/api/wa', c => c.text(cekLanggananWhatsapp(n => c.req.query(n))));
-app.post('/api/wa', async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });
-app.post('/api/doku', async c => { const qris = c.req.query('INVOICE'); if (qris && !c.req.header('signature')) { await aktivasi.terimaQris(qris); return c.body(null, 200); } const j = await aktivasi.terimaDoku(n => c.req.header(n), c.req.path, await c.req.text()); return j ? c.json(j) : c.body(null, 200); });
+// Kabar sah dari Meta dan DOKU datang dari sedikit alamat, jadi batasnya longgar. Yang tertolak 429 dikirim ulang oleh mereka.
+app.post('/api/wa', batasi(300), async c => { await terimaWhatsapp(await c.req.text(), c.req.header('x-hub-signature-256')); return c.body(null, 200); });
+app.post('/api/doku', batasi(300), async c => { const qris = c.req.query('INVOICE'); if (qris && !c.req.header('signature')) { await aktivasi.terimaQris(qris); return c.body(null, 200); } const j = await aktivasi.terimaDoku(n => c.req.header(n), c.req.path, await c.req.text()); return j ? c.json(j) : c.body(null, 200); });
 app.get('/api/aktivasi', async c => c.json(await aktivasi.lihatAktivasi(c.var.hp)));
 app.post('/api/aktivasi', async c => { const { cara } = skema.pilihBayar.parse(await c.req.json().catch(() => ({}))); return c.json(await aktivasi.mulaiAktivasi(c.var.hp, cara)); });
 

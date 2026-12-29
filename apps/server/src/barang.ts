@@ -29,8 +29,8 @@ export const tambahBarang = (m: Masuk, b: BarangBaru) => dalamWarung(m.warung_id
   if (!rows[0]) throw new Tolak(409, 'sudah_tersimpan', 'Barang ini sudah tersimpan tadi. Cek lagi harga dan stoknya.');
   // Id mutasi pertama sama dengan id barangnya, jadi tidak mungkin tercatat dua kali.
   if (b.stok) await k.query(`insert into mutasi_stok (id, warung_id, barang_id, kasir_id, jumlah, sebab) values ($1,$2,$1,$3,$4,'masuk')`, [b.id, m.warung_id, m.kasir_id, b.stok]);
-  // Katalog bersama hanya menerima barcode kemasan yang sah, tanpa harga dan stok. Database yang menentukan kapan namanya dipakai warung lain.
-  if (b.kode && barcodeSah(b.kode)) await k.query('select usulkan_katalog($1, $2, $3)', [b.kode, b.nama, b.satuan]);
+  // Nama di katalog bersama tidak bisa ditimpa warung lain, dan satu orang bisa membuat banyak akun gratis. Jadi hanya warung yang pernah bayar yang boleh mengisinya.
+  if (m.pernah_bayar && b.kode && barcodeSah(b.kode)) await k.query('select usulkan_katalog($1, $2, $3)', [b.kode, b.nama, b.satuan]);
   return rows[0];
 });
 

@@ -106,10 +106,10 @@ test('barcode, katalog bersama, dan hapus', async () => {
   const kode = barcode(), b = await tambah({ kode, nama: 'Biskuit kelapa', harga_beli: 777 });
   expect((await minta(W.pemilik, 'POST', '/api/barang', barangBaru({ kode }))).isi.galat).toBe('kode_dipakai');
   const cek = async () => (await minta(L.pemilik, 'GET', `/api/katalog/${kode}`)).isi;
-  expect(await cek()).toBeNull(); // satu warung gratis belum cukup, supaya nama iseng tidak muncul di warung lain
   const usul = async (nama: string, bayar = false) => { const w = await buatWarung(); if (bayar) await db.query('update warung set aktif_pada = now() where id = $1', [w.id]); await minta(w.kasir, 'POST', '/api/barang', barangBaru({ kode, nama })); };
-  await usul('Nama iseng'); await usul('biskuit kelapa'); expect(await cek()).toBeNull();
-  await usul('Biskuit Kelapa'); expect(await cek()).toEqual({ nama: 'Biskuit Kelapa', satuan: 'bungkus' });
+  for (let i = 0; i < 3; i++) await usul('Nama iseng');
+  expect(await cek()).toBeNull(); // berapa pun akun gratisnya, namanya tidak muncul di warung lain
+  await usul('Biskuit Kelapa', true); expect(await cek()).toEqual({ nama: 'Biskuit Kelapa', satuan: 'bungkus' });
   await usul('Terlambat', true); expect((await cek()).nama).toBe('Biskuit Kelapa');
   const sendiri = 'TM-' + randomUUID().slice(0, 8);
   await tambah({ kode: sendiri });

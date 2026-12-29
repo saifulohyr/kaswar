@@ -1,7 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const catatCsp = (page: Page, ke: string[]) => page.on('console', m => { if (m.text().includes('Content Security Policy')) ke.push(m.text()); });
+
+test('aplikasi terbuka dan terpasang sebagai PWA tanpa melanggar CSP', async ({ page }) => {
+  const rusak: string[] = [];
+  catatCsp(page, rusak);
+  const r = await page.goto('/app/');
+  expect(r!.headers()['content-security-policy']).toContain("default-src 'self'");
+  await expect(page.getByRole('heading', { name: 'Gratis 30 hari, semua fitur kebuka' })).toBeVisible();
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL)).toContain('/app/sw.js');
+  await page.reload(); // kali ini dari simpanan service worker
+  await expect(page.getByRole('heading', { name: 'Gratis 30 hari, semua fitur kebuka' })).toBeVisible();
+  expect(rusak).toEqual([]);
+});
 
 test('landing page: tombolnya ke aplikasi, contoh kasirnya jalan, datanya lengkap untuk Google', async ({ page }) => {
   const rusak: string[] = [];
+  catatCsp(page, rusak);
   page.on('pageerror', e => rusak.push(e.message));
   page.on('response', r => { if (r.status() >= 400) rusak.push(r.url()); });
   await page.goto('/');
