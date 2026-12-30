@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run cek
       - run: npm run tes
+      - run: npm run build
+      - run: test -s apps/situs/dist/.well-known/assetlinks.json
       - run: npx playwright install --with-deps chromium
       - run: npm run tes:layar
   pasang: # bahan server harus bisa dibangun dan menyala dari nol
