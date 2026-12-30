@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Redirect } from 'wouter';
 import { angka, namaPulsa, nilai, rupiah } from '@kaswar/inti';
 import { CARA, struk, strukPrinter, strukWa } from '@kaswar/inti/struk';
-import type { Transaksi, UangTercatat } from '@kaswar/inti/skema';
+import type { Transaksi } from '@kaswar/inti/skema';
 import { api, segarkan, useBarang, useRiwayat, useStatus } from '../api.ts';
 import { gambarPulsa } from '../gambar.ts';
 import { pindah } from '../gerak.ts';
@@ -20,12 +19,11 @@ export function BarisTransaksi({ t }: { t: Transaksi }) {
 
 const SARING = ['Semua', 'Tunai', 'QRIS', 'Kasbon'];
 export function Riwayat() {
-  const { data = [], isPending, error } = useRiwayat(), { data: uang = [] } = useQuery({ queryKey: ['uang-masuk'], queryFn: () => api<UangTercatat[]>('GET', '/uang-masuk') }), [saring, setSaring] = useState('Semua');
+  const { data = [], isPending, error } = useRiwayat(), [saring, setSaring] = useState('Semua');
   const tampil = data.filter(t => saring === 'Semua' || CARA[t.cara] === saring);
   return <section className="pan"><div className="a"><Kepala judul="Riwayat" balik="/beranda"><span className="s">{data.length ? `${data.length} terakhir` : ''}</span></Kepala>
-    <div className="kt">{[...SARING, ...(uang.length ? ['Uang masuk'] : [])].map(x => <button key={x} className={saring === x ? 'on' : ''} aria-pressed={saring === x} onClick={() => setSaring(x)}>{x}</button>)}</div><div className="px">
-      {saring === 'Uang masuk' ? <><p className="s">Dibaca dari HP yang memasang Kaswar Notif.</p>{uang.map(u => <button className="r" key={u.id} disabled={!u.transaksi_id} onClick={() => pindah(`/riwayat/${u.transaksi_id}`)}><span className="bl"><Ikon n="bell" /></span><div><b>{u.transaksi_id ? 'Cocok dengan transaksi' : 'Tidak ada transaksinya'}</b>{jam(u.waktu)}</div><strong className={u.transaksi_id ? 'hj' : ''}>{angka(u.jumlah)}</strong></button>)}</>
-        : <>{tampil.map(t => <BarisTransaksi key={t.id} t={t} />)}{!tampil.length && <Keterangan>{isPending ? 'Memuat' : error ? error.message : 'Belum ada transaksi.'}</Keterangan>}</>}
+    <div className="kt">{SARING.map(x => <button key={x} className={saring === x ? 'on' : ''} aria-pressed={saring === x} onClick={() => setSaring(x)}>{x}</button>)}</div><div className="px">
+      {tampil.map(t => <BarisTransaksi key={t.id} t={t} />)}{!tampil.length && <Keterangan>{isPending ? 'Memuat' : error ? error.message : 'Belum ada transaksi.'}</Keterangan>}
     </div></div></section>;
 }
 
@@ -40,7 +38,7 @@ export function DetailTransaksi({ id }: { id: string }) {
   return <section className="pan"><div className="a"><Kepala judul="Transaksi" balik="/riwayat" /><div className="px">
     <div className="s">{jam(t.waktu)}, kasir {t.kasir}, {t.cara === 'qris' ? 'QRIS' : CARA[t.cara].toLowerCase()}{t.orang && ` ${t.orang}`}</div><div className={'bs' + (t.status === 'batal' ? ' coret' : '')}>{rupiah(t.total)}</div>
     {t.status === 'batal' && <p className="kot mrh"><b>Dibatalkan.</b> {t.isi.length > 0 && 'Stoknya sudah dikembalikan. '}{t.pulsa.length > 0 && 'Saldo pulsanya juga dikembalikan. Kalau pulsanya terlanjur terkirim, samakan lagi di Saldo pulsa.'}</p>}{t.status === 'tunggu' && <p className="kot"><b>Belum dibayar.</b> {t.isi.length > 0 ? 'Stoknya belum berkurang.' : 'Jangan kirim pulsanya dulu.'}</p>}
-    {t.status === 'selesai' && t.dicek && <p className="kot"><b>Dicek sendiri oleh {t.dicek}.</b> Belum ada kabar uang masuk yang cocok. Samakan dengan mutasi QRIS warung.</p>}
+    {t.status === 'selesai' && t.dicek && <p className="kot"><b>Dicek sendiri oleh {t.dicek}.</b> Samakan dengan mutasi QRIS warung.</p>}
     <div className="kot">{t.isi.map(b => <div className="br" key={b.barang_id}><span>{b.nama} x {angka(b.jumlah)}</span><b>{angka(nilai(b))}</b></div>)}
       {t.pulsa.map(p => <div className="br" key={p.id}><span>{namaPulsa(p)}{p.nomor && <><br /><small>{p.nomor}</small></>}</span><b>{angka(p.harga)}</b></div>)}
       <div className="br jm"><span>Total</span><b>{rupiah(t.total)}</b></div>

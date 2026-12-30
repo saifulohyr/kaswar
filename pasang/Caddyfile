@@ -3,14 +3,8 @@
 	header -Server
 	@tetap path /app/assets/* /_astro/*
 	header @tetap Cache-Control "public, max-age=31536000, immutable"
-	handle_path /unduh/* {
-		root * /unduh
-		file_server
-	}
-	handle {
-		reverse_proxy aplikasi:3000 {
-			lb_try_duration 20s # menunggu sebentar saat aplikasi sedang diperbarui
-		}
+	reverse_proxy aplikasi:3000 {
+		lb_try_duration 20s # menunggu sebentar saat aplikasi sedang diperbarui
 	}
 }
 www.{$DOMAIN} {

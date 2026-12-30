@@ -12,9 +12,9 @@ tanggal: 2026-12-25
 - **Orang yang kasbon:** nama, nomor WhatsApp kalau diisi, jumlah utang, dan janji bayarnya.
 - **Pembeli pulsa dan token:** nomor HP atau nomor meter, hanya kalau kasir mengisinya.
 
-## Aplikasi Kaswar Notif
+## Aplikasi Android
 
-Aplikasi ini membaca notifikasi dari aplikasi QRIS yang kamu pilih sendiri. Yang dikirim ke server hanya **nominal dan jam**. Tulisan notifikasinya tidak dikirim dan tidak disimpan.
+Isinya sama dengan Kaswar di browser. Aplikasi ini tidak membaca notifikasi, kontak, atau pesan di HP-mu.
 
 ## Dipakai untuk apa
 

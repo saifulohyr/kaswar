@@ -59,7 +59,6 @@ export const RENTANG = ['hari', 'minggu', 'bulan'] as const;
 export const tanggal = z.iso.date().nullable();
 export const ZONA = ['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura'] as const;
 export const pasangQris = z.object({ isi: z.string().max(512) });
-export const uangMasuk = z.object({ id: z.uuid(), jumlah: uang.min(1), waktu: z.number().int() });
 
 const pin = z.string().regex(/^\d{4}$/);
 export const daftar = z.object({ warung: teks(60), alamat: z.string().trim().max(120), pemilik: teks(30), pin });
@@ -71,7 +70,7 @@ export const kasirBaru = z.object({ nama: teks(30), pin });
 export const ubahKasir = z.object({ pin });
 export const dataWarung = z.object({ nama: teks(60), alamat: z.string().trim().max(120) });
 
-/** Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
+/** Per warung per tahun. Harga jadi: setelah potongan transfer bank DOKU yang terbesar (BCA Rp4.500 + PPN) masih tersisa sekitar Rp100.000. Jangan dipecah jadi "biaya admin", dilarang Pasal 52 PBI 23/6/PBI/2021. */
 export const HARGA_AKTIVASI = 105_000;
 
 /** Satu dari `Aktivasi.cara`, atau 'lain' untuk halaman bayar DOKU. Aplikasi versi lama tidak mengirim apa-apa. */
@@ -87,16 +86,15 @@ export type AturSaldo = z.infer<typeof aturSaldo>;
 export type JenisPulsa = (typeof JENIS_PULSA)[number];
 export type OrangBaru = z.infer<typeof orangBaru>;
 export type BayarKasbon = z.infer<typeof bayarKasbon>;
-export type UangMasuk = z.infer<typeof uangMasuk>;
 
 type Peran = 'pemilik' | 'kasir';
 /** orang dan peran kosong: HP sudah tersambung ke warung, tapi belum ada yang memasukkan PIN. */
-export type Status = { terbuka: boolean; warung: string; alamat: string; orang: string | null; peran: Peran | null; qris: boolean; /** Notifikasi uang masuk terpasang dan masih memberi kabar. */ notif: boolean };
+export type Status = { terbuka: boolean; warung: string; alamat: string; orang: string | null; peran: Peran | null; qris: boolean; /** Sudah dibayar dan belum lewat setahun, jadi boleh mengunduh aplikasi Android. */ aktif: boolean };
 export type Orang = { id: string; nama: string; peran: Peran };
 /** Cara masuk yang sudah dipasang di server ini. */
 export type Cara = { google: boolean; wa: boolean };
 export type Tunggu = { cara: Cara } & ({ keadaan: 'kosong' } | { keadaan: 'tunggu'; kode: string; tautan: string | null } | { keadaan: 'cocok'; warung: string | null; email: string | null });
-export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; gratis_sampai: string | null; qris: Qris | null; /** Nomor tagihan yang terbayar dua kali dan belum dikembalikan. */ dobel: string | null };
+export type DataWarung = { nama: string; alamat: string; wa: string | null; google: boolean; email: string | null; bisa_google: boolean; aktif: boolean; aktif_sampai: string | null; /** Belum bayar, atau masa aktifnya tinggal 30 hari. */ bisa_bayar: boolean; gratis_sampai: string | null; qris: Qris | null; /** Nomor tagihan yang terbayar dua kali dan belum dikembalikan. */ dobel: string | null };
 export type Aktivasi = { lunas: boolean; tautan: string | null; habis: string | null; cara: string[]; bayar: { cara: string; kode: string } | null };
 export type Barang = {
   id: string; nama: string; kategori: string; satuan: string; kode: string | null;
@@ -105,7 +103,7 @@ export type Barang = {
 export type Transaksi = {
   id: string; waktu: string; cara: 'tunai' | 'qris' | 'kasbon'; status: 'tunggu' | 'selesai' | 'batal';
   total: number; diterima: number | null; kasir: string; orang_id: string | null; orang: string | null;
-  /** Yang menekan "Sudah dicek", selama belum ada kabar uang masuk yang cocok. */ dicek: string | null;
+  /** Yang menekan "Sudah dicek". */ dicek: string | null;
   isi: { barang_id: string; nama: string; jumlah: number; harga: number }[];
   pulsa: { id: string; jenis: JenisPulsa; ket: string; nomor: string | null; harga: number }[];
 };
@@ -114,8 +112,8 @@ export type Pulsa = {
   saldo: number | null; batas: number | null; sering: { jenis: JenisPulsa; ket: string; harga: number; modal: number }[];
   catatan: { id: string; waktu: string; jumlah: number; sebab: 'isi' | 'koreksi'; kasir: string }[];
 };
-/** Rincian satu transaksi. qr hanya ada selama menunggu dibayar. uang: ada kiriman uang yang pas tapi belum jelas milik siapa. */
-export type TransaksiTunggu = Transaksi & { qr: string | null; uang: boolean };
+/** Rincian satu transaksi. qr hanya ada selama menunggu dibayar. */
+export type TransaksiTunggu = Transaksi & { qr: string | null };
 export type Shift = {
   id: string; kasir: string; dibuka: string; uang_awal: number; tunai: number; kasbon: number; batal: number; keluar: number; qris: number; seharusnya: number;
   daftar_keluar: { id: string; untuk: string; jumlah: number; kasir: string; waktu: string }[];
@@ -129,7 +127,5 @@ export type Laporan = {
   masuk_tunai: number; masuk_qris: number; /** Rentang sebelumnya, sampai jam yang sama. */ dulu_omzet: number; dulu_masuk: number; grafik: { label: string; jumlah: number }[];
   laris: { id: string; nama: string; gambar: string | null; jumlah: number; satuan: string }[]; sepi: { id: string; nama: string; terakhir: string | null }[];
 };
-export type UangTercatat = { id: string; waktu: string; jumlah: number; transaksi_id: string | null };
-export type Notif = { terpasang: boolean; terakhir: string | null };
 export type Katalog = { nama: string; satuan: string } | null;
 export type Galat = { galat: string; pesan: string };

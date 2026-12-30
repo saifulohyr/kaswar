@@ -6,7 +6,7 @@
 
 <p align="center">
   Aplikasi kasir untuk warung Madura. Jualan, kasbon, stok, dan QRIS di satu tempat.<br>
-  Gratis 30 hari, lalu Rp105.000 sekali bayar per warung.
+  Gratis 30 hari, lalu Rp105.000 per tahun untuk satu warung. Ganti HP, datanya tetap ikut.
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@ Perlu [Node.js](https://nodejs.org) 24 dan database PostgreSQL, misalnya paket g
 |---|---|
 | `npm run admin -- wa KODE NOMOR` | Berpura-pura nomor itu sudah mengirim kode lewat WhatsApp |
 | `npm run admin -- habiskan NOMOR` | Menghabiskan masa gratis, supaya popup kunci muncul |
-| `npm run admin -- aktifkan NOMOR` | Mengaktifkan warung yang sudah membayar dengan cara lain |
+| `npm run admin -- aktifkan NOMOR` | Menambah setahun untuk warung yang membayar dengan cara lain |
 | `npm run admin -- doku` | Mengecek apakah kunci DOKU diterima |
 | `npm run admin -- lepas-qris ISI_QR` | Melepas QRIS yang dipasang orang lain di warung yang belum bayar |
 
@@ -96,7 +96,7 @@ Ganti `localhost` di tautan dengan alamat IP komputernya. Kamera belum bisa di c
 | [`apps/web`](apps/web) | Aplikasi kasir | React, Vite |
 | [`apps/server`](apps/server) | Server dan rancangan database | Node.js, Hono, PostgreSQL |
 | [`apps/situs`](apps/situs) | Landing page, panduan, syarat, privasi | Astro |
-| [`apps/notif`](apps/notif) | Kaswar Notif, pembaca notifikasi uang masuk di Android | Java |
+| [`apps/apk`](apps/apk) | Pembungkus aplikasi Android, untuk warung yang sudah bayar | Bubblewrap |
 | [`packages/inti`](packages/inti) | Hitungan uang, QRIS, struk, dan bentuk data bersama | TypeScript |
 | [`pasang`](pasang) | Pemasangan di VPS | Docker, Caddy |
 | [`docs`](docs) | Perencanaan, biaya, desain teknis, prototipe, logo | |
@@ -111,4 +111,4 @@ Mulai membaca dari [`aplikasi.ts`](apps/server/src/aplikasi.ts) (semua alamat se
 | `npm run tes` | Server dan database |
 | `npm run tes:layar` | Aplikasi di browser. Sekali saja sebelumnya: `npx playwright install chromium` |
 
-Semua tes memakai `DATABASE_URL`, jadi pakai database uji. Aplikasi Android diuji GitHub tiap foldernya berubah, dan APK ujinya ada di tab Actions, "Aplikasi Notif", bagian Artifacts.
+Semua tes memakai `DATABASE_URL`, jadi pakai database uji.

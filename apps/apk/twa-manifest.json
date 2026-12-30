@@ -1,0 +1,43 @@
+{
+  "packageId": "id.my.kaswar.app",
+  "host": "kaswar.my.id",
+  "name": "Kaswar, kasir warung",
+  "launcherName": "Kaswar",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#BD1218",
+  "themeColorDark": "#BD1218",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#FFFFFF",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#BD1218",
+  "enableNotifications": false,
+  "startUrl": "/app/?apk=1",
+  "iconUrl": "https://kaswar.my.id/app/ikon-512.png",
+  "maskableIconUrl": "https://kaswar.my.id/app/ikon-penuh-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./kunci.keystore",
+    "alias": "kaswar"
+  },
+  "appVersionName": "1",
+  "appVersion": "1",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://kaswar.my.id/app/manifest.webmanifest",
+  "fullScopeUrl": "https://kaswar.my.id/app/",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 23,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

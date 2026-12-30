@@ -5,7 +5,6 @@ import { createRoot } from 'react-dom/client';
 import { api, klien } from './api.ts';
 import { App } from './App.tsx';
 import { kembaliDariGoogle, LayarHasilGoogle } from './layar/Akun.tsx';
-import { SambungNotif } from './layar/Atur.tsx';
 import { kabari } from './komponen.tsx';
 import './gaya.css';
 
@@ -20,5 +19,4 @@ function Awal() {
   const [h, setH] = useState(google);
   return h ? <LayarHasilGoogle h={h} tutup={() => setH(undefined)} /> : <App />;
 }
-const notif = /^#notif=([\w-]+)$/.exec(location.hash)?.[1];
-createRoot(document.getElementById('app')!).render(<StrictMode><QueryClientProvider client={klien}>{notif ? <SambungNotif kunci={notif} /> : <Awal />}</QueryClientProvider></StrictMode>);
+createRoot(document.getElementById('app')!).render(<StrictMode><QueryClientProvider client={klien}><Awal /></QueryClientProvider></StrictMode>);

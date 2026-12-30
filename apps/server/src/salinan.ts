@@ -7,7 +7,7 @@ import { hash } from './perangkat.ts';
 const aman = (x: unknown) => String(x ?? '').replace(/[&<>"']/g, h => `&#${h.charCodeAt(0)};`);
 const W = `to_char(%s at time zone 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI')`, jam = (k: string) => W.replace('%s', k);
 const BAGIAN: [string, string][] = [
-  ['Warung', `select w.nama "Nama", w.alamat "Alamat", a.wa "WhatsApp", a.email "Email", w.qris_isi "Isi QRIS", ${jam('w.mulai_gratis')} "Mulai gratis", ${jam('w.aktif_pada')} "Aktif sejak" from warung w join akun a on a.id = w.akun_id where w.id = $1`],
+  ['Warung', `select w.nama "Nama", w.alamat "Alamat", a.wa "WhatsApp", a.email "Email", w.qris_isi "Isi QRIS", ${jam('w.mulai_gratis')} "Mulai gratis", ${jam('w.aktif_pada')} "Aktif sejak", ${jam('w.aktif_sampai')} "Aktif sampai" from warung w join akun a on a.id = w.akun_id where w.id = $1`],
   ['Orang yang jaga', `select nama "Nama", peran "Peran", case when aktif then 'ya' else 'sudah dihapus' end "Aktif" from kasir where warung_id = $1 order by nama`],
   ['Barang', `select nama "Nama", kategori "Kategori", satuan "Satuan", kode "Barcode", harga "Harga jual", harga_beli "Harga beli", stok "Stok" from barang where warung_id = $1 and dihapus is null order by nama`],
   ['Kasbon', `select nama "Nama", wa "WhatsApp", utang "Utang", janji::text "Janji bayar" from orang where warung_id = $1 order by nama`],

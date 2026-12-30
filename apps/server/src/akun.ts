@@ -3,6 +3,7 @@ import { hash as argon, verify } from '@node-rs/argon2';
 import type { Daftar, DataWarung, Orang, Tunggu } from '@kaswar/inti/skema';
 import { bacaQris } from '@kaswar/inti/qris';
 import type { PoolClient } from 'pg';
+import { AKTIF, BISA_BAYAR } from './aktivasi.ts';
 import { dalamWarung, db, transaksiPusat } from './db.ts';
 import { Tolak } from './galat.ts';
 import { adaGoogle } from './google.ts';
@@ -93,16 +94,16 @@ export const sambungGoogle = (m: Masuk, tiket: string | undefined) => transaksiP
 
 // --- undangan untuk HP kasir ---
 
-export async function buatUndangan(warung: string, menit = 15, jenis: 'kasir' | 'notif' | 'salinan' = 'kasir') {
+export async function buatUndangan(warung: string, menit = 15, jenis: 'kasir' | 'salinan' = 'kasir') {
   const kunci = kunciBaru();
   await db.query('delete from undangan where habis < now()');
   await db.query(`insert into undangan (kunci_hash, warung_id, habis, jenis) values ($1, $2, now() + $3 * interval '1 minute', $4)`, [hash(kunci), warung, menit, jenis]);
   return kunci;
 }
-export const pakaiUndangan = (kunci: string, jenis: 'kasir' | 'notif' = 'kasir') => transaksiPusat(async k => {
-  const u = (await k.query<{ warung_id: string }>('delete from undangan where kunci_hash = $1 and habis > now() and jenis = $2 returning warung_id', [hash(kunci), jenis])).rows[0];
+export const pakaiUndangan = (kunci: string) => transaksiPusat(async k => {
+  const u = (await k.query<{ warung_id: string }>(`delete from undangan where kunci_hash = $1 and habis > now() and jenis = 'kasir' returning warung_id`, [hash(kunci)])).rows[0];
   if (!u) throw new Tolak(401, 'undangan_habis', 'Tautannya sudah dipakai atau sudah lewat waktunya. Minta tautan baru ke pemilik.');
-  return buatPerangkat(u.warung_id, null, k, jenis);
+  return buatPerangkat(u.warung_id, null, k);
 });
 
 // --- orang dan PIN ---
@@ -147,7 +148,7 @@ export async function hapusKasir(m: Masuk, id: string) {
 export async function lihatWarung(m: Masuk): Promise<DataWarung> {
   const qris = m.qris_isi ? bacaQris(m.qris_isi) : null;
   const { rows } = await db.query<Omit<DataWarung, 'qris' | 'bisa_google'>>(
-  `select w.nama, w.alamat, a.wa, a.google is not null google, a.email, w.aktif_pada is not null aktif, w.mulai_gratis + interval '30 days' gratis_sampai,
+  `select w.nama, w.alamat, a.wa, a.google is not null google, a.email, ${AKTIF} aktif, w.aktif_sampai, ${BISA_BAYAR} bisa_bayar, w.mulai_gratis + interval '30 days' gratis_sampai,
     (select order_id from pembayaran p where p.warung_id = w.id and p.dobel and p.dikembalikan is null order by p.dibuat limit 1) dobel from warung w join akun a on a.id = w.akun_id where w.id = $1`, [m.warung_id]);
   return { ...rows[0]!, bisa_google: adaGoogle(), qris: qris && 'id' in qris ? qris : null };
 }

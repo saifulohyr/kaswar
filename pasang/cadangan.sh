@@ -32,7 +32,6 @@ salin() {
   if [ -n "${CADANGAN_EMBER:-}" ]; then
     rclone copyto "/cadangan/$f" "jauh:$CADANGAN_EMBER/baru/$f"
     rclone copyto "/cadangan/$hari" "jauh:$CADANGAN_EMBER/harian/$hari"
-    [ ! -e /cadangan/kunci-notif.enc ] || rclone copyto /cadangan/kunci-notif.enc "jauh:$CADANGAN_EMBER/kunci-notif.enc"
     rclone delete --min-age 2d "jauh:$CADANGAN_EMBER/baru"
     rclone delete --min-age 30d "jauh:$CADANGAN_EMBER/harian"
   fi

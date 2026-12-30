@@ -1,18 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { bacaQris } from '@kaswar/inti/qris';
 import { struk, strukPrinter } from '@kaswar/inti/struk';
-import type { Notif as DataNotif, Transaksi } from '@kaswar/inti/skema';
+import type { Transaksi } from '@kaswar/inti/skema';
 import { api, klien, useStatus } from '../api.ts';
-import { kring } from '../gerak.ts';
 import { bacaGambar } from '../kamera.ts';
-import { Bantu, Ikon, jam, kabari, Kepala, Keterangan, Qr, Struk, Tombol, useKerja } from '../komponen.tsx';
+import { Bantu, kabari, Kepala, Keterangan, Struk, Tombol, useKerja } from '../komponen.tsx';
 import { bisaBluetooth, cetak, lepasPrinter, pilihPrinter, usePrinter } from '../printer.ts';
 import { segarkanStatus } from './Akun.tsx';
 import { useWarung } from './Menu.tsx';
 
 const gb = (k: string) => `${import.meta.env.BASE_URL}gambar/${k}.webp`;
-const PASANG_NOTIF = 'https://kaswar.my.id/unduh/kaswar-notif.apk';
 
 export function Qris() {
   const { data: w } = useWarung(), [baru, setBaru] = useState<{ isi: string; nama: string; kota: string }>(), [yakin, setYakin] = useState(false), [jalan, kerja] = useKerja();
@@ -32,21 +29,21 @@ export function Qris() {
   </div></div><div className="kk">{unggah(w.qris ? 'Ganti gambar QRIS' : 'Unggah gambar QRIS')}{w.qris && <Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk mencopot' : 'Copot QRIS'} mati={jalan} tekan={() => (yakin ? void kerja(async () => { await api('DELETE', '/qris'); await segar(); setYakin(false); kabari('QRIS dicopot'); }) : setYakin(true))} />}</div></section>;
 }
 
-export function Notif() {
-  const { data } = useQuery({ queryKey: ['notif'], queryFn: () => api<DataNotif>('GET', '/notif'), refetchInterval: 5000 }), hidup = useStatus().data!.notif, [tautan, setTautan] = useState(''), [yakin, setYakin] = useState(false), [jalan, kerja] = useKerja();
-  if (tautan && !data?.terpasang) return <section className="pan"><div className="a"><Kepala judul="Sambungkan" tutup={() => setTautan('')} /><div className="px"><p>Scan pakai kamera HP Android yang menerima notifikasi QRIS. Berlaku 15 menit.</p><Qr isi={tautan} label="QR untuk menyambungkan Kaswar Notif" /></div></div>
-    <div className="kk"><a className="tb" href={tautan} target="_blank" rel="noreferrer">HP ini yang menerima</a></div></section>;
-  return <section className="pan"><div className="a"><Kepala judul="Notifikasi uang masuk" balik="/menu" /><div className="px">
-    <div className="kot"><b>{data?.terpasang ? (hidup ? 'Aktif' : 'Terpasang, tapi tidak memberi kabar') : 'Belum dipasang'}</b><br />{data?.terakhir ? `Terakhir memberi kabar ${jam(data.terakhir)}` : 'Kasir harus mengecek uangnya sendiri'}{data?.terpasang && !hidup && '. Buka Kaswar Notif di HP itu dan pastikan ada internet.'}</div>
-    {!data?.terpasang && <><h2 className="jd">Cara pasang</h2>{([['device-mobile', 'Pasang aplikasi Kaswar Notif', 'Di HP Android yang menerima notifikasi QRIS'], ['qr-code', 'Sambungkan dari sini', 'Scan kodenya dengan kamera HP itu'], ['bell', 'Izinkan baca notifikasi', 'Hanya nominal dan jam yang dikirim']] as const).map(x => <div className="r" key={x[1]}><span className="bl"><Ikon n={x[0]} /></span><div><b>{x[1]}</b>{x[2]}</div></div>)}</>}
-  </div></div><div className="kk">{!data?.terpasang ? <Tombol t="Sambungkan HP" mati={jalan} tekan={() => void kerja(async () => { const { kunci } = await api<{ kunci: string }>('POST', '/notif'); setTautan(`${location.origin}${import.meta.env.BASE_URL}#notif=${kunci}`); })} />
-    : <><Tombol t="Coba bunyikan" tekan={kring} /><Tombol jenis="sk mrh" t={yakin ? 'Tekan sekali lagi untuk memutus' : 'Putuskan'} mati={jalan} tekan={() => (yakin ? void kerja(async () => { await api('DELETE', '/notif'); await Promise.all([segarkanStatus(), klien.invalidateQueries({ queryKey: ['notif'] })]); setYakin(false); setTautan(''); }) : setYakin(true))} /></>}</div></section>;
-}
-/** Dibuka di HP penerima notifikasi, dari QR di halaman Notif. */
-export function SambungNotif({ kunci }: { kunci: string }) {
-  const buka = `intent://sambung?server=${encodeURIComponent(location.origin)}&kunci=${kunci}#Intent;scheme=kaswarnotif;package=id.my.kaswar.notif;end`;
-  return <div className="app sempit"><section className="pan"><div className="a"><Kepala judul="Kaswar Notif" /><div className="px"><img className="koin" src={gb('spiker')} alt="" /><h1 className="bs siapa">Pasang dulu, lalu sambungkan</h1><p className="s">Aplikasi ini hanya untuk Android. Kalau HP bertanya, izinkan pemasangan dari browser ini. Yang dikirim ke Kaswar hanya nominal dan jam uang masuk.</p></div></div>
-    <div className="kk"><a className="sk tgh" href={PASANG_NOTIF}>1. Pasang aplikasinya</a><a className="tb" href={buka}>2. Sambungkan HP ini</a></div></section></div>;
+/** Android yang sudah bayar mendapat APK. Selain itu dipasang lewat browser, isinya sama. */
+export function Pasang() {
+  const apk = useStatus().data!.aktif && /Android/.test(navigator.userAgent), [jalan, kerja] = useKerja();
+  // Dicek dulu, supaya yang gagal tampil sebagai kabar, bukan halaman berisi kode.
+  const unduh = () => void kerja(async () => {
+    const r = await fetch('/api/apk', { method: 'HEAD' }).catch(() => { throw new Error('Internet terputus. Coba lagi.'); });
+    if (!r.ok) throw new Error(r.status === 404 ? 'Aplikasi Android-nya belum tersedia. Sementara ini pasang lewat Chrome.' : 'Belum bisa diunduh. Tutup Kaswar, buka lagi, lalu coba lagi.');
+    location.href = '/api/apk';
+  });
+  return <section className="pan"><div className="a"><Kepala judul="Pasang Kaswar" balik="/menu" /><div className="px"><div className="tny">
+    {apk && <p><b>Aplikasi Android</b>Tekan tombol di bawah, lalu buka file yang terunduh. Kalau HP bertanya, izinkan pemasangan dari browser ini.</p>}
+    <p><b>{apk ? 'Android, tanpa mengunduh' : 'Android'}</b>Buka Kaswar di Chrome, ketuk titik tiga di pojok kanan atas, lalu pilih Tambahkan ke layar utama.</p>
+    <p><b>iPhone</b>Buka Kaswar di Safari, ketuk tombol Bagikan, lalu pilih Tambah ke Layar Utama.</p>
+    <p><b>Laptop dan komputer</b>Buka Kaswar di Chrome atau Edge, lalu klik gambar pasang di ujung kanan bilah alamat.</p>
+  </div></div></div>{apk && <div className="kk"><Tombol t={jalan ? 'Menyiapkan' : 'Unduh aplikasi Android'} mati={jalan} tekan={unduh} /></div>}</section>;
 }
 
 const CONTOH: Transaksi = { id: '', waktu: new Date().toISOString(), cara: 'tunai', status: 'selesai', total: 7000, diterima: 10000, kasir: 'Contoh', orang_id: null, orang: null, dicek: null, isi: [{ barang_id: '', nama: 'Mi goreng', jumlah: 2, harga: 3500 }], pulsa: [] };

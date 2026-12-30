@@ -10,10 +10,11 @@ test('harga aktivasi sama di aplikasi, landing page, dan dokumen', () => {
   for (const f of file) {
     // Harga yang tertulis dekat kata-kata tentang aktivasi. Harga barang contoh dan rincian biaya tidak ikut.
     const isi = readFileSync(new URL(f, akar), 'utf8');
-    for (const m of isi.matchAll(/(?:cuma|bayar|sekali|aktivasi|dari tiap|warung|jumlahnya pas)[ *]{1,4}(Rp\d{2,3}\.000)|(Rp\d{2,3}\.000)[ ,*]{1,4}(?:sekali|satu kali|seumur|dihitung per warung)/gi)) {
+    for (const m of isi.matchAll(/(?:cuma|bayar|sekali|aktivasi|dari tiap|warung|jumlahnya pas)[ *]{1,4}(Rp\d{2,3}\.000)|(Rp\d{2,3}\.000)[ ,*]{1,4}(?:per tahun|untuk setahun|setahun)/gi)) {
       ketemu++;
       if ((m[1] ?? m[2]) !== benar) salah.push(`${f}: ${m[0]}`);
     }
+    if (/seumur hidup|sekali bayar|bayar sekali|selamanya/i.test(isi)) salah.push(`${f}: masih menulis harga sekali bayar`);
     if (/Rp ?99\.000|\b99[_]?000\b(?!\))|\b99 ?(?:k|rb|ribu)\b/i.test(isi) && !f.endsWith('pasang-db.ts')) salah.push(`${f}: harga lama`);
   }
   expect(salah).toEqual([]);

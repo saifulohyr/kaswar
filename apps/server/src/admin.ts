@@ -1,7 +1,7 @@
 // Perintah untuk mencoba dan membantu pelanggan, langsung ke database. Hanya bisa dijalankan pemegang DATABASE_URL.
 import { bacaQris } from '@kaswar/inti/qris';
 import { buatUndangan, terimaKode } from './akun.ts';
-import { alamat, cekKunci, cobaCaraBayar, daftarCara } from './aktivasi.ts';
+import { alamat, cekKunci, cobaCaraBayar, daftarCara, TAMBAH_SETAHUN } from './aktivasi.ts';
 import { db } from './db.ts';
 import { hapusWarung } from './salinan.ts';
 import { caraSnap, cekToken } from './snap.ts';
@@ -16,8 +16,8 @@ const warung = async (sql: string, siapa: string) => {
   console.log(rows.length ? `Selesai: ${rows.map(r => r.nama).join(', ')}` : 'Nomor atau email itu belum punya warung.');
 };
 if (perintah === 'wa' && nomor(b)) console.log(await terimaKode(a, { wa: nomor(b), bsuid: null }) ? 'Kode diterima. Lihat lagi aplikasinya.' : 'Kode tidak ditemukan atau sudah lewat 15 menit.');
-else if (perintah === 'habiskan' && a) await warung(`mulai_gratis = now() - interval '31 days', aktif_pada = null`, a);
-else if (perintah === 'aktifkan' && a) await warung('aktif_pada = coalesce(aktif_pada, now())', a);
+else if (perintah === 'habiskan' && a) await warung(`mulai_gratis = now() - interval '31 days', aktif_pada = null, aktif_sampai = null`, a);
+else if (perintah === 'aktifkan' && a) await warung(TAMBAH_SETAHUN, a);
 else if (perintah === 'doku') {
   const { diterima, jawaban } = await cekKunci();
   console.log(diterima ? 'Kunci DOKU diterima.' : `Kunci DOKU DITOLAK atau DOKU sedang tidak menjawab: ${jawaban}`);
@@ -60,7 +60,7 @@ else if (perintah === 'doku') {
   else for (const w of ada) console.log(`BELUM dihapus: ${w.nama}, ${w.transaksi} transaksi, ${w.barang} barang.\nIni permanen. Kalau yakin, jalankan: sudo kaswar admin hapus ${a} "${w.nama}"`);
 } else console.log(`npm run admin -- wa KODE 08123456789    anggap kode ini dikirim lewat WhatsApp dari nomor itu
 npm run admin -- habiskan 08123456789   habiskan masa gratisnya, untuk mencoba kuncinya. Nomornya boleh diganti email Google
-npm run admin -- aktifkan 08123456789   aktifkan tanpa DOKU, misalnya dibayar langsung
+npm run admin -- aktifkan 08123456789   tambah setahun tanpa DOKU, misalnya dibayar langsung. Tiap dijalankan bertambah setahun
 npm run admin -- doku                   cek apakah kunci DOKU diterima
 npm run admin -- doku cara              coba semua cara bayar DOKU, untuk tahu mana yang aktif
 npm run admin -- lepas-qris ISI_QR      lepaskan QRIS dari warung lain yang belum bayar

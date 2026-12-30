@@ -26,9 +26,8 @@ Lihat dengan `sudo grep SANDI_CADANGAN /opt/kaswar/.env`, dan jangan dikirim di 
 | `sudo kaswar google` | Memasang kunci masuk Google |
 | `sudo kaswar doku` | Memasang kunci pembayaran DOKU dan mengeceknya |
 | `sudo kaswar doku-cara` | Memilih cara bayar yang tampil langsung di Kaswar: Alfamart, Indomaret, bank, QRIS |
-| `sudo kaswar notif` | Menandatangani dan memasang APK Kaswar Notif terbaru di `/unduh` |
 | `sudo kaswar admin wa KODE NOMOR` | Menerima kode masuk selama WhatsApp belum tersambung |
-| `sudo kaswar admin aktifkan NOMOR` | Mengaktifkan warung yang dibayar langsung. Nomornya boleh diganti email Google pemilik |
+| `sudo kaswar admin aktifkan NOMOR` | Menambah masa aktif setahun untuk warung yang dibayar langsung. Tiap dijalankan bertambah setahun. Nomornya boleh diganti email Google pemilik |
 | `sudo kaswar admin dobel` | Melihat pembayaran yang masuk dua kali. Juga tampil tiap `periksa` dan `perbarui`. Setelah uangnya dikembalikan, tambahkan nomor tagihannya |
 | `sudo kaswar admin katalog BARCODE NAMA` | Membetulkan nama barang di katalog bersama. Isi `-` untuk menghapusnya |
 | `sudo kaswar admin salinan NOMOR` | Membuat tautan salinan data untuk pemilik warung, berlaku 3 hari. Nomornya boleh diganti email |
@@ -61,6 +60,7 @@ Selama kuncinya kosong, tombol bayar menjawab "Pembayaran belum dipasang di serv
 5. Tunggu tulisan **Kunci DOKU diterima**, lalu coba satu pembayaran sungguhan.
 
 Pembeli dibawa ke halaman DOKU, lalu kembali sendiri. Warung baru aktif setelah server menanyakan statusnya ke DOKU dan jumlahnya pas Rp105.000.
+Aktifnya setahun. Perpanjangan dibuka 30 hari sebelum habis. Pembayaran lain selama masa itu masih panjang masuk daftar dobel.
 
 ### Bayar langsung di layar Kaswar
 
@@ -85,18 +85,12 @@ jadi jangan dipakai selama akun DOKU masih ditinjau dan jumlah transaksinya diba
 Nomor WhatsApp di situs dan aplikasi memakai isi `VITE_WA_BANTUAN` di `.env`, ditulis dengan awalan 62. Kalau kosong, yang dipakai nomor di `pasang/compose.yaml`.
 Setelah diganti, jalankan `sudo kaswar perbarui`.
 
-## Aplikasi Kaswar Notif
+## Aplikasi Android
 
-GitHub membuat APK mentahnya tiap ada perubahan di `main`. Di VPS jalankan `sudo kaswar notif`, lalu APK resminya ada di
-`https://kaswar.my.id/unduh/kaswar-notif.apk`. Ulangi perintah itu kalau aplikasinya berubah.
+APK dibangun dan ditandatangani di komputer pemilik Kaswar, caranya di [`apps/apk`](../apps/apk/README.md). Taruh hasilnya di `/opt/kaswar/unduh/kaswar.apk`.
+Alamatnya tidak terbuka untuk umum: server mengirimnya lewat `/api/apk`, hanya ke HP yang tersambung ke warung yang sudah bayar.
 
-**Kuncinya harus sama selamanya.** Kalau berganti, HP yang sudah memasang harus menghapus aplikasinya dulu. Kunci itu dibuat sekali di
-`/opt/kaswar/kunci`, dan salinannya yang dikunci `SANDI_CADANGAN` ada di `/opt/kaswar/cadangan/kunci-notif.enc`. Saat pindah VPS, taruh file itu di
-folder yang sama sebelum menjalankan `sudo kaswar notif`.
-
-Di Android 13 ke atas, izin baca notifikasi ditahan untuk aplikasi dari luar Play Store. Langkah membukanya tertulis di aplikasinya.
-Indonesia juga termasuk negara yang mewajibkan verifikasi developer Google. Sebelum dijual luas, daftarkan nama paket `id.my.kaswar.notif` dan sidik jari
-kuncinya, yang ditampilkan oleh `sudo kaswar notif`.
+Kaswar Notif sudah dihentikan. Kunci lamanya di `/opt/kaswar/kunci` dan `/opt/kaswar/cadangan/kunci-notif.enc` tidak dihapus oleh pembaruan.
 
 ## Cadangan
 

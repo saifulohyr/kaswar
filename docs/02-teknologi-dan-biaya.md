@@ -22,7 +22,6 @@ Rancangan database, alamat server, dan versi teknologi ada di `docs/03-desain-te
 flowchart LR
   A[HP Ani] <--> P
   B[Laptop Fajar] <--> P
-  N[HP pemilik<br/>aplikasi Notif] -->|uang masuk| P
   P{Pemeriksa<br/>masuk? boleh? sudah bayar?} -->|boleh| D[(PostgreSQL)]
   P -->|terkunci| K[Popup bayar]
   D -->|salinan| C[Backup di penyedia lain]
@@ -48,10 +47,10 @@ warung dibaca.
 | Backup | Backblaze B2, terenkripsi | 10 GB pertama gratis, terpisah dari server utama |
 | Scan | BarcodeDetector, cadangan ZXing | Gratis |
 | QRIS pembeli | Kode sendiri di server | Tanpa gateway |
-| Aktivasi Rp105.000 | DOKU Checkout: transfer bank dan cara lain yang aktif, QRIS menyusul | Aktif otomatis setelah lunas |
+| Aktivasi Rp105.000 per tahun | DOKU Checkout: transfer bank dan cara lain yang aktif, QRIS menyusul | Aktif otomatis setelah lunas |
 | Verifikasi nomor | WhatsApp Cloud API, hanya menerima pesan | Pesan masuk gratis |
 | Struk | Web Bluetooth atau WhatsApp | iPhone hanya struk WhatsApp |
-| Notif uang masuk | Aplikasi Android kecil (Kotlin), dibagikan lewat APK | Play Store menyusul |
+| Aplikasi Android | Pembungkus PWA (Bubblewrap), dibagikan lewat APK ke warung yang sudah bayar | Tanpa Play Store |
 | Tes | Vitest, Playwright, GitHub Actions | Jalan otomatis tiap perubahan |
 
 ### Kenapa bukan Cloudflare
@@ -88,12 +87,11 @@ Mengubah tanggal HP juga tidak ada pengaruhnya. Cabang sungguhan yang memakai QR
 - Aplikasi menampilkan "Tidak ada internet". Isi keranjang tetap ada walaupun aplikasi tertutup.
 - Tiap transaksi punya id sejak keranjang dibuat. Menekan Selesai dua kali atau mengulang setelah putus hanya tercatat sekali.
 - Kalau putusnya lama, kasir mencatat di kertas lalu memasukkannya setelah tersambung.
-- Notif uang masuk disimpan dulu di HP pemilik dan dikirim ulang saat tersambung.
 - Landing page menyebut aplikasi ini butuh internet, supaya pembeli tahu sebelum membayar.
 
 ## Data
 
-`akun`, `warung` (mulai_gratis, aktif_pada, id_qris), `kasir`, `perangkat`, `barang`, `mutasi_stok`, `transaksi`, `transaksi_barang`,
+`akun`, `warung` (mulai_gratis, aktif_pada, aktif_sampai, id_qris), `kasir`, `perangkat`, `barang`, `mutasi_stok`, `transaksi`, `transaksi_barang`,
 `orang_kasbon`, `mutasi_kasbon`, `shift`, `kas_keluar`, `uang_masuk`, `pembayaran`, `katalog_barang`.
 
 - Uang selalu bilangan bulat rupiah.
@@ -131,7 +129,7 @@ tahun, dan disk 60 GB cukup. Kecepatannya diuji dengan beban tiruan 300 warung s
 |---|---|---|
 | Repositori GitHub | Rp0 | Sudah ada |
 | Database Neon | Rp0 | Paket gratis. Batasnya dijelaskan di `docs/03-desain-teknis.md` |
-| HP dan laptop | Rp0 | Pakai yang ada. Untuk Notif harus Android |
+| HP dan laptop | Rp0 | Pakai yang ada |
 | DOKU sandbox | Rp0 | Pembayaran pura-pura untuk pengujian |
 
 ### Sebelum dicoba di warung, sekitar minggu 3: wajib
@@ -175,7 +173,7 @@ Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) k
 
 - **Impas**: 2 warung yang bayar tiap bulan.
 - **QRIS**: MDR 0% sampai Rp100.000 sejak 1 Oktober 2026. Di https://www.doku.com/pricing (26 Desember 2026, belum PPN): transfer bank Rp4.000 dan BCA Rp4.500, QRIS di atas Rp100.000 0,7%, Alfamart Rp5.000, Indomaret Rp6.500. Tarif di akun sendiri bisa berbeda.
-- **Harga aktivasi Rp105.000** sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
+- **Harga aktivasi Rp105.000** per tahun sudah termasuk potongan itu, jadi yang diterima dari transfer bank sekitar Rp100.000. Biaya admin terpisah dilarang Pasal 52 ayat (1) PBI 23/6/PBI/2021.
 - **Pajak**: PPh final 0,5% dari omzet. Usaha orang pribadi bebas sampai omzet Rp500 juta setahun.
 - Sisihkan **Rp30.000 dari tiap Rp105.000** untuk server. Dari 300 warung terkumpul Rp9 juta, cukup lebih dari 4 tahun.
 
@@ -186,7 +184,7 @@ Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) k
 | 1. Kasir dan stok | Barang, scan, keranjang, tunai, stok | Dua kasir menjual barang yang sama bersamaan, stoknya benar. Selesai ditekan dua kali tercatat sekali |
 | 2. Akun dan kunci | WhatsApp, kasir, PIN, 30 hari, pembayaran, popup | Semua alamat server dicoba dengan warung terkunci dan semuanya menolak |
 | 3. Kasbon dan uang | Kasbon, shift, kas keluar, laporan, laba | Selisih shift dan sisa utang cocok dengan hitungan tangan |
-| 4. QRIS dan notif | QRIS nominal, aplikasi Android | QRIS terbaca aplikasi bank sungguhan, dan uang masuk menyelesaikan transaksi yang benar |
+| 4. QRIS | QRIS nominal | QRIS terbaca aplikasi bank sungguhan |
 | 5. Struk dan landing page | Printer, struk WhatsApp, privasi, syarat | Struk tercetak, dan semua janji di landing page ada di aplikasi |
 | 6. Server dan backup | VPS, pemantau, pemulihan, uji beban | Data dipulihkan ke server kosong dalam 1 jam |
 | 7. Uji coba | 3 sampai 5 warung selama 2 sampai 3 minggu | Tidak ada selisih uang yang tidak bisa dijelaskan |
@@ -194,7 +192,7 @@ Orang untuk membalas WhatsApp bantuan sekitar Rp1.500.000 per bulan (taksiran) k
 Jadwal: tahap 1 dan 2 di minggu 1, tahap 3 dan 4 di minggu 2, tahap 5 dan 6 di minggu 3, uji coba minggu 4 sampai 6, rilis minggu 7.
 Yang menentukan jadwal adalah pengecekan, persetujuan akun, dan uji coba di warung, bukan penulisan kodenya.
 
-Susunan repositori: `apps/web` (kasir dan landing page), `apps/server`, `apps/notif` (Android), `packages/inti` (hitungan uang, stok,
+Susunan repositori: `apps/web` (kasir dan landing page), `apps/server`, `apps/apk` (Android), `packages/inti` (hitungan uang, stok,
 kasbon, QRIS), `docs`.
 
 ## Risiko
@@ -205,7 +203,6 @@ kasbon, QRIS), `docs`.
 | Server mati | Backup, pemantau, latihan pemulihan |
 | Penyedia server menaikkan harga atau tutup | Docker dan PostgreSQL biasa, bisa pindah ke penyedia lain |
 | Meta menolak atau menunda akun | Dicoba di awal, cadangannya kode berbayar |
-| Tulisan notifikasi penyedia QRIS berubah | Mulai dari dua penyedia, polanya diperbarui dari server |
 | Android membatasi APK di luar toko | Daftar verifikasi developer dan pindah ke Google Play |
 | Nama Kaswar mirip KasWarung (kaswarung.com), aplikasi kasir yang sudah ada | Cek DJKI sebelum membeli domain dan mencetak promosi. Pendaftaran merek bisa ditolak kalau terlalu mirip |
 

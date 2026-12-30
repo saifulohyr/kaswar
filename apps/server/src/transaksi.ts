@@ -1,6 +1,6 @@
 import { total } from '@kaswar/inti';
 import { qrisBernominal } from '@kaswar/inti/qris';
-import type { Jual, Transaksi, TransaksiTunggu, UangMasuk, UangTercatat } from '@kaswar/inti/skema';
+import type { Jual, Transaksi, TransaksiTunggu } from '@kaswar/inti/skema';
 import type { PoolClient } from 'pg';
 import { dalamWarung } from './db.ts';
 import { Tolak } from './galat.ts';
@@ -73,22 +73,12 @@ const kunciBarang = (k: PoolClient, id: string) => k.query(
 
 // --- QRIS ---
 
-// Pencocokan uang masuk di satu warung dikerjakan bergantian, supaya satu kiriman uang tidak menutup dua transaksi.
+// "Sudah dicek" dan pembatalan di satu warung dikerjakan bergantian, supaya stoknya tidak berubah dua kali.
 const bergantian = (k: PoolClient) => k.query(`select pg_advisory_xact_lock(hashtextextended(current_setting('app.warung'), 1))`);
-const BARU = `waktu > now() - interval '30 minutes'`;
-const uangLepas = async (k: PoolClient, jumlah: number) => (await k.query<{ id: string }>(
-  `select id from uang_masuk where jumlah = $1 and transaksi_id is null and ${BARU} order by waktu limit 1`, [jumlah])).rows[0]?.id;
-
-async function selesaikan(k: PoolClient, id: string, uang?: string) {
-  await kunciBarang(k, id);
-  const { rowCount } = await k.query(`update transaksi set status = 'selesai' where id = $1 and status = 'tunggu'`, [id]);
-  if (rowCount) await ubahStok(k, id, -1);
-  if (uang) await k.query('update uang_masuk set transaksi_id = $2 where id = $1', [uang, id]);
-}
 
 export const lihat = (m: Masuk, id: string) => dalamWarung(m.warung_id, async k => {
-  const t = await harusAda(k, id), tunggu = t.status === 'tunggu';
-  return { ...t, qr: tunggu && m.qris_isi ? qrisBernominal(m.qris_isi, t.total) : null, uang: tunggu && !!await uangLepas(k, t.total) } satisfies TransaksiTunggu;
+  const t = await harusAda(k, id);
+  return { ...t, qr: t.status === 'tunggu' && m.qris_isi ? qrisBernominal(m.qris_isi, t.total) : null } satisfies TransaksiTunggu;
 });
 
 /** Kasir sudah melihat sendiri uangnya masuk. */
@@ -97,23 +87,12 @@ export const dicek = (m: Masuk, id: string) => dalamWarung(m.warung_id, async k 
   const t = await harusAda(k, id);
   if (t.status === 'batal') throw new Tolak(409, 'sudah_batal', 'Transaksi ini sudah dibatalkan.');
   if (t.status === 'tunggu') {
-    await selesaikan(k, id, await uangLepas(k, t.total));
-    await k.query('update transaksi set dicek_oleh = $2 where id = $1', [id, m.kasir_id]);
+    await kunciBarang(k, id);
+    await k.query(`update transaksi set status = 'selesai', dicek_oleh = $2 where id = $1`, [id, m.kasir_id]);
+    await ubahStok(k, id, -1);
   }
   return (await ambil(k, id))!;
 });
-
-/** Kabar dari aplikasi Notif. Hanya kalau pasangannya satu-satunya, transaksinya selesai sendiri. */
-export const terimaUang = (warung: string, u: UangMasuk) => dalamWarung(warung, async k => {
-  await bergantian(k);
-  const { rowCount } = await k.query(`insert into uang_masuk (id, warung_id, jumlah, waktu) values ($1, $2, $3, least(now(), to_timestamp($4 / 1000.0))) on conflict do nothing`, [u.id, warung, u.jumlah, u.waktu]);
-  if (!rowCount || Date.now() - u.waktu > 30 * 60_000) return; // kiriman ulang, atau kabar yang sudah basi
-  // Yang sudah ditandai "Sudah dicek" ikut dihitung, supaya kabar yang telat tidak menutup transaksi pembeli lain.
-  const { rows } = await k.query<{ id: string }>(`select id from transaksi t where cara = 'qris' and total = $1 and status <> 'batal' and ${BARU}
-    and not exists (select 1 from uang_masuk u where u.warung_id = t.warung_id and u.transaksi_id = t.id)`, [u.jumlah]);
-  if (rows.length === 1) await selesaikan(k, rows[0]!.id, u.id);
-});
-export const daftarUang = (m: Masuk) => dalamWarung(m.warung_id, async k => (await k.query<UangTercatat>('select id, waktu, jumlah, transaksi_id from uang_masuk order by waktu desc limit 100')).rows);
 
 // --- pembatalan ---
 

@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Barang, Transaksi } from '@kaswar/inti/skema';
 import { app, TANPA_MASUK, TETAP_TERBUKA } from '../src/aplikasi.ts';
@@ -103,10 +106,10 @@ test('barcode, katalog bersama, dan hapus', async () => {
   const kode = barcode(), b = await tambah({ kode, nama: 'Biskuit kelapa', harga_beli: 777 });
   expect((await minta(W.pemilik, 'POST', '/api/barang', barangBaru({ kode }))).isi.galat).toBe('kode_dipakai');
   const cek = async () => (await minta(L.pemilik, 'GET', `/api/katalog/${kode}`)).isi;
-  expect(await cek()).toBeNull(); // satu warung gratis belum cukup, supaya nama iseng tidak muncul di warung lain
   const usul = async (nama: string, bayar = false) => { const w = await buatWarung(); if (bayar) await db.query('update warung set aktif_pada = now() where id = $1', [w.id]); await minta(w.kasir, 'POST', '/api/barang', barangBaru({ kode, nama })); };
-  await usul('Nama iseng'); await usul('biskuit kelapa'); expect(await cek()).toBeNull();
-  await usul('Biskuit Kelapa'); expect(await cek()).toEqual({ nama: 'Biskuit Kelapa', satuan: 'bungkus' });
+  for (let i = 0; i < 3; i++) await usul('Nama iseng');
+  expect(await cek()).toBeNull(); // berapa pun akun gratisnya, namanya tidak muncul di warung lain
+  await usul('Biskuit Kelapa', true); expect(await cek()).toEqual({ nama: 'Biskuit Kelapa', satuan: 'bungkus' });
   await usul('Terlambat', true); expect((await cek()).nama).toBe('Biskuit Kelapa');
   const sendiri = 'TM-' + randomUUID().slice(0, 8);
   await tambah({ kode: sendiri });
@@ -162,6 +165,22 @@ test('warung lain tidak bisa membaca atau mengubah', async () => {
   expect(await stok(b.id)).toBe(99);
 });
 
+test('APK hanya untuk HP yang tersambung ke warung yang sudah bayar', async () => {
+  const w = await buatWarung(), folder = await mkdtemp(join(tmpdir(), 'kaswar-apk-')), unduh = (kunci: string) => minta(kunci, 'GET', '/api/apk');
+  process.env.FOLDER_UNDUH = folder;
+  try {
+    expect((await unduh('palsu')).status).toBe(401);
+    expect(await unduh(w.pemilik)).toMatchObject({ status: 403, isi: { galat: 'belum_bayar' } });
+    await db.query(`update warung set aktif_sampai = now() + interval '1 year' where id = $1`, [w.id]);
+    expect((await minta(w.kasir, 'GET', '/api/status')).isi.aktif).toBe(true);
+    expect(await unduh(w.pemilik)).toMatchObject({ status: 404, isi: { galat: 'belum_ada' } });
+    await writeFile(join(folder, 'kaswar.apk'), 'PK-uji');
+    for (const kunci of [w.pemilik, w.kasir]) expect(await unduh(kunci)).toEqual({ status: 200, isi: 'PK-uji' });
+    await db.query(`update warung set aktif_sampai = now(), mulai_gratis = now() - interval '31 days' where id = $1`, [w.id]);
+    expect((await unduh(w.pemilik)).status).toBe(402);
+  } finally { delete process.env.FOLDER_UNDUH; await rm(folder, { recursive: true }); }
+});
+
 test('setiap alamat server menolak warung terkunci, HP asing, HP tanpa PIN, dan kasir di alamat pemilik', async () => {
   const K = await buatWarung('Terkunci', 30.01), id = randomUUID(), tanpaPin = await buatPerangkat(W.id, null);
   const alamat = [...new Set(app.routes.filter(r => r.method !== 'ALL').map(r => `${r.method} ${r.path}`))].filter(a => !TANPA_MASUK.includes(a));
@@ -175,9 +194,9 @@ test('setiap alamat server menolak warung terkunci, HP asing, HP tanpa PIN, dan 
     if (!bolehTanpaPin.includes(a)) expect([a, (await minta(tanpaPin, method, p, isi)).isi.galat]).toEqual([a, 'belum_pin']);
     if (!TETAP_TERBUKA.includes(a) && a !== 'POST /api/ganti-orang' && (await minta(W.kasir, method, p, isi)).isi?.galat === 'bukan_pemilik') khususPemilik.push(a);
   }
-  expect(khususPemilik.sort()).toEqual(['DELETE /api/barang/:id', 'DELETE /api/kasir/:id', 'DELETE /api/notif', 'DELETE /api/qris', 'GET /api/laporan', 'GET /api/notif', 'GET /api/setoran', 'GET /api/warung', 'PATCH /api/kasir/:id', 'PATCH /api/warung', 'POST /api/kasir', 'POST /api/notif',
+  expect(khususPemilik.sort()).toEqual(['DELETE /api/barang/:id', 'DELETE /api/kasir/:id', 'DELETE /api/qris', 'GET /api/laporan', 'GET /api/setoran', 'GET /api/warung', 'PATCH /api/kasir/:id', 'PATCH /api/warung', 'POST /api/kasir',
     'POST /api/perangkat/keluarkan', 'POST /api/undangan', 'POST /api/warung/google', 'PUT /api/pulsa/saldo', 'PUT /api/qris']);
-  expect((await minta(K.pemilik, 'GET', '/api/status')).isi).toEqual({ terbuka: false, warung: 'Terkunci', alamat: '', orang: 'Pemilik', peran: 'pemilik', qris: false, notif: false }); // tidak ada hitung mundur
+  expect((await minta(K.pemilik, 'GET', '/api/status')).isi).toEqual({ terbuka: false, warung: 'Terkunci', alamat: '', orang: 'Pemilik', peran: 'pemilik', qris: false, aktif: false }); // tidak ada hitung mundur
   const H = await buatWarung('Hampir', 29.99);
   expect((await minta(H.kasir, 'GET', '/api/barang')).status).toBe(200);
 });

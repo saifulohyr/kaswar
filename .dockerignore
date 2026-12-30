@@ -4,7 +4,7 @@
 .git
 .env
 docs
-apps/notif
+apps/apk
 apps/*/tes
 apps/server/src/warung-uji.ts
 apps/situs/public/gambar

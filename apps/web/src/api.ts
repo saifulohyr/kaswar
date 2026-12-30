@@ -34,4 +34,4 @@ export const useShift = () => useQuery({ queryKey: ['shift'], queryFn: () => api
 export const useKasbon = () => useQuery({ queryKey: ['kasbon'], queryFn: () => api<Pengutang[]>('GET', '/kasbon') });
 export const usePulsa = () => useQuery({ queryKey: ['pulsa'], queryFn: () => api<Pulsa>('GET', '/pulsa') });
 /** Setelah ada yang dicatat. Satu belanja bisa mengubah stok, laci, kasbon, dan laporan sekaligus. */
-export const segarkan = () => Promise.all(['barang', 'transaksi', 'shift', 'kasbon', 'pulsa', 'laporan', 'setoran', 'uang-masuk'].map(k => klien.invalidateQueries({ queryKey: [k] })));
+export const segarkan = () => Promise.all(['barang', 'transaksi', 'shift', 'kasbon', 'pulsa', 'laporan', 'setoran'].map(k => klien.invalidateQueries({ queryKey: [k] })));

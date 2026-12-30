@@ -61,8 +61,8 @@ const TOKO: Record<string, string> = { Alfamart: 'alfa', Indomaret: 'indomaret' 
 export const daftarCara = () => [...caraSnap(), ...(klien() && rahasia() ? (process.env.DOKU_TOKO ?? '').split(/\s+/).filter(t => t in TOKO) : [])];
 async function buatToko(toko: string, order: string, warung: string) {
   const j = await doku('POST', `/${TOKO[toko]}-online-to-offline/v2/payment-code`, {
-    order: { invoice_number: order, amount: HARGA_AKTIVASI }, online_to_offline_info: { expired_time: MENIT, reusable_status: false, info: 'Kaswar seumur hidup' },
-    customer: { name: warung.replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 60) || 'Kaswar' }, ...(toko === 'Indomaret' && { indomaret_info: { receipt: { description: 'Kaswar seumur hidup' } } }),
+    order: { invoice_number: order, amount: HARGA_AKTIVASI }, online_to_offline_info: { expired_time: MENIT, reusable_status: false, info: 'Kaswar 1 tahun' },
+    customer: { name: warung.replace(/[^a-zA-Z0-9 ]/g, '').trim().slice(0, 60) || 'Kaswar' }, ...(toko === 'Indomaret' && { indomaret_info: { receipt: { description: 'Kaswar 1 tahun' } } }),
   });
   const kode = j.online_to_offline_info?.payment_code ?? '';
   if (!/^\d{6,20}$/.test(kode)) throw new Error(`kode bayar tidak wajar: ${JSON.stringify(j).slice(0, 300)}`);
@@ -74,11 +74,16 @@ type Bayar = { order_id: string; warung_id: string; jumlah: number; status: stri
 const KOLOM = 'order_id, warung_id, jumlah, status, qr_isi, habis, cara, kode, rujukan';
 const lewatSnap = (b: Bayar) => !!b.cara && !(b.cara in TOKO);
 
+/** Menyambung sisa masa aktif, jadi memperpanjang lebih awal tidak rugi. */
+export const TAMBAH_SETAHUN = `aktif_pada = coalesce(aktif_pada, now()), aktif_sampai = greatest(aktif_sampai, now()) + interval '1 year'`;
+/** Perpanjangan dibuka 30 hari terakhir. Di luar itu uang yang masuk lagi dianggap bayar dobel. */
+export const BISA_BAYAR = `coalesce(aktif_sampai < now() + interval '30 days', true)`;
+
 async function lunaskan(b: Bayar) {
   await transaksiPusat(async k => {
     const { rowCount } = await k.query(`update pembayaran set status = 'lunas', lunas_pada = now() where order_id = $1 and status <> 'lunas'`, [b.order_id]);
-    const dulu = await k.query('update warung set aktif_pada = now() where id = $1 and aktif_pada is null', [b.warung_id]);
-    if (!rowCount || dulu.rowCount) return;
+    if (!rowCount) return; // kabar yang sama datang lagi: tidak boleh menambah setahun lagi
+    if ((await k.query(`update warung set ${TAMBAH_SETAHUN} where id = $1 and ${BISA_BAYAR}`, [b.warung_id])).rowCount) return;
     await k.query('update pembayaran set dobel = true where order_id = $1', [b.order_id]);
     console.error('dibayar dua kali, perlu dikembalikan:', b.order_id);
   });
@@ -99,7 +104,9 @@ async function periksa(b: Bayar) {
   return false;
 }
 
-const sudahAktif = async (p: Perangkat) => (await db.query<{ aktif: boolean }>('select aktif_pada is not null aktif from warung where id = $1', [p.warung_id])).rows[0]!.aktif;
+const tanyaWarung = async (p: Perangkat, syarat: string) => (await db.query<{ ya: boolean }>(`select ${syarat} ya from warung where id = $1`, [p.warung_id])).rows[0]!.ya;
+export const AKTIF = 'coalesce(aktif_sampai > now(), false)';
+export const sudahAktif = (p: Perangkat) => tanyaWarung(p, AKTIF);
 /** Yang terbaru di depan. Pembeli bisa sempat membuat nomor BRI lalu pindah ke BNI, jadi semuanya diperiksa. */
 const tertunda = async (p: Perangkat) => (await db.query<Bayar>(`select ${KOLOM} from pembayaran where warung_id = $1 and status = 'tunggu' and coalesce(qr_isi, kode) is not null and habis > now() - interval '1 day' order by dibuat desc limit 12`, [p.warung_id])).rows;
 const adaLunas = async (s: Bayar[]) => {
@@ -123,7 +130,7 @@ const bolehTanya = (warung: string) => {
 };
 
 export async function lihatAktivasi(p: Perangkat): Promise<Aktivasi> {
-  if (await sudahAktif(p)) return LUNAS;
+  if (!await tanyaWarung(p, BISA_BAYAR)) return LUNAS;
   const s = await tertunda(p);
   if (s.length && bolehTanya(p.warung_id) && await adaLunas(s)) return LUNAS;
   return jawab(s[0]);
@@ -137,7 +144,7 @@ export function mulaiAktivasi(p: Perangkat, cara: string): Promise<Aktivasi> {
   return kerja;
 }
 async function buat(p: Perangkat, cara: string): Promise<Aktivasi> {
-  if (await sudahAktif(p)) return LUNAS;
+  if (!await tanyaWarung(p, BISA_BAYAR)) return LUNAS;
   terpasang();
   if (cara !== 'lain' && !daftarCara().includes(cara)) throw new Tolak(400, 'cara', 'Cara bayar ini belum tersedia. Pilih yang lain.');
   const s = await tertunda(p);
